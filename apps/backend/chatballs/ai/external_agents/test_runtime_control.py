@@ -55,6 +55,45 @@ class RuntimeControlTests(RuntimeData, TestCase):
         self.client.post(self.url + f"connections/{self.connection.pk}/key/", {}, format="json")
         self.assertEqual(self.callback(row, result).status_code, 401)
 
+    def test_refusal_and_incompatibility_fence_an_older_success(self):
+        from chatballs.integrations.adapters.transport import TransportResponse
+
+        check = self.url + f"connections/{self.connection.pk}/check/"
+        success = self.transport.return_value
+        for failed, code in [(TransportResponse(403, "", ""), "access"),
+                             (TransportResponse(200, "application/json", "", body=b"{}"), "incompatible")]:
+            with self.subTest(failure=code):
+                row = self.request()
+                self.claim()
+
+                def older_check(*args, **kwargs):
+                    self.transport.side_effect = None
+                    self.transport.return_value = failed
+                    self.assertEqual(self.client.post(check, {}, format="json").json()["failure"], code)
+                    return success
+
+                self.transport.side_effect = older_check
+                self.assertEqual(self.client.post(check, {}, format="json").status_code, 400)
+                current = self.client.get(self.url).json()["connections"][0]
+                self.assertFalse(current["compatible"])
+                self.assertEqual(current["checkFailure"], code)
+                self.transport.return_value = success
+                self.assertEqual(self.client.post(check, {}, format="json").status_code, 200)
+                self.assertEqual(self.callback(row, self.result(row)).json()["state"], "suppressed")
+
+    def test_changed_capabilities_advance_authority_and_suppress_old_result(self):
+        row = self.request()
+        self.claim()
+        previous = self.client.get(self.url).json()["connections"][0]
+        response = self.transport.return_value
+        self.transport.return_value = type(response)(response.status, response.content_type, response.url,
+            body=response.body.replace(b"2592000", b"2592001"))
+        check = self.client.post(self.url + f"connections/{self.connection.pk}/check/", {}, format="json")
+        self.assertEqual(check.status_code, 200, check.content)
+        self.assertGreater(check.json()["connection"]["revision"], previous["revision"])
+        self.assertEqual(self.callback(row, self.result(row)).json()["state"], "suppressed")
+        self.assertNotEqual(self.request("Fresh request").authorization_id, row.authorization_id)
+
     def test_takeover_before_send_suppresses_remaining_items(self):
         row = self.request()
         self.claim()

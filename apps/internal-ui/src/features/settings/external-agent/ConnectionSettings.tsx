@@ -43,11 +43,11 @@ export function ConnectionSettings({ organization, connection, catalog, enabled,
   const policy = binding ? { name: draft.name, bindings: draft.bindings, binding, catalog, disabled: bindingDisabled,
     select: setSelectedId, change: updateBinding } : null;
   return <>
-    <ExternalAgentConnectionFields sectionRef={connectionSection} connection={draft} disabled={disabled} retained={!enabled} review={review} checking={checking}
+    <ExternalAgentConnectionFields sectionRef={connectionSection} connection={{ ...draft, keyConfigured: connection.keyConfigured }} disabled={disabled} retained={!enabled} review={review} checking={checking}
       failed={targeted && state.error === "check" || !!connection.checkFailure} failure={connection.checkFailure ?? state.checkFailure} dirty={edited} accessDirty={accessDirty}
       change={patch => setDraft(current => ({ ...current, ...patch }))}
       check={() => void state.action(connection.id, "check", "POST", acceptCheck)}
-      keyAction={action => { if (action === "create") void state.action(connection.id, "key"); else setConfirmation(action); }} />
+      keyAction={action => { if (action === "create") void state.action(connection.id, "key", "POST", undefined, true); else setConfirmation(action); }} />
     <BindingCard bindings={draft.bindings} agents={catalog.agents} disabled={bindingDisabled} review={review}
       change={bindings => setDraft(current => ({ ...current, bindings }))} />
     {binding && <ProcessingCard binding={binding} connection={draft.name} disabled={bindingDisabled} change={updateBinding} />}

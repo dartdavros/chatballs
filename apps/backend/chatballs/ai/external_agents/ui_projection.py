@@ -5,7 +5,7 @@ from django.utils import timezone
 from chatballs.ai.external_agents.delivery_models import ExternalAgentDeliveryItem
 from chatballs.ai.external_agents.notice_models import ExternalAgentNotice
 from chatballs.ai.external_agents.request_models import ExternalAgentRequest
-from chatballs.ai.external_agents.state import FINAL, applicable
+from chatballs.ai.external_agents.state import applicable, pending_requests
 from chatballs.tenancy.context import TenantContext
 
 
@@ -34,14 +34,19 @@ def conversation_status(conversation):
                    conversation=conversation, organization_id=conversation.organization_id,
                    kind__in=["handoff", "unavailable", "timeout", "voiceFailure", "suppressed"],
                ).order_by("-pk")[:100]]
-    row = ExternalAgentRequest.objects.filter(conversation=conversation,
-        organization_id=conversation.organization_id).select_related("session__agent__external_binding").order_by("-pk").first()
+    pending = pending_requests(conversation.pk).filter(organization_id=conversation.organization_id).select_related(
+        "session__agent__external_binding",
+    ).first()
+    row = pending or ExternalAgentRequest.objects.filter(
+        conversation=conversation, organization_id=conversation.organization_id,
+    ).order_by("-pk").first()
     waiting = None
     if row:
         states = list(ExternalAgentDeliveryItem.objects.filter(delivery__request=row).values_list("state", flat=True))
         if "unknown" in states or ExternalAgentDeliveryItem.objects.filter(delivery__request=row, sending=True).exists():
             notices.append({"id": f"delivery:{row.pk}", "kind": "partial" if "transport_accepted" in states else "unknown",
                             "summary": "", "createdAt": (row.terminal_at or row.created_at).isoformat()})
-        if row.state not in FINAL and row.state != "delivering" and applicable(row, TenantContext.for_resource(conversation.organization)):
-            waiting = "long" if (timezone.now() - row.created_at).total_seconds() > row.session.agent.external_binding.ordinary_timeout else "ordinary"
+    if pending and pending.state != "delivering" and applicable(pending, TenantContext.for_resource(conversation.organization)):
+        elapsed = (timezone.now() - pending.created_at).total_seconds()
+        waiting = "long" if elapsed > pending.session.agent.external_binding.ordinary_timeout else "ordinary"
     return {"notices": sorted(notices, key=lambda item: item["createdAt"]), "waiting": waiting}

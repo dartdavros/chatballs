@@ -62,9 +62,10 @@ class CheckView(SettingsView):
 
 class KeyView(SettingsView):
     def post(self, request, connection_id):
-        if request.data:
+        if not isinstance(request.data, dict) or (request.data and
+                (set(request.data) != {"onlyIfMissing"} or request.data["onlyIfMissing"] is not True)):
             invalid()
-        return Response(config_keys.change_key(request.tenant_context, connection_id))
+        return Response(config_keys.change_key(request.tenant_context, connection_id, only_if_missing=bool(request.data)))
 
     def delete(self, request, connection_id):
         config_keys.change_key(request.tenant_context, connection_id, revoke=True)

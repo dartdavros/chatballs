@@ -140,12 +140,14 @@ class RecoveryTests(RuntimeData, TestCase):
         row.refresh_from_db()
         self.assertEqual(row.snapshot_ciphertext, "")
         self.assertEqual(ExternalAgentReceipt.objects.get().payload_ciphertext, "")
-        self.assertEqual(self.accept(row, result)[0], ack)
+        completed = {**ack, "state": "transport_accepted",
+                     "items": [{**item, "state": "transport_accepted"} for item in ack["items"]]}
+        self.assertEqual(self.accept(row, result)[0], completed)
         with tenant_atomic(self.context), patch("chatballs.ai.external_agents.retention.timezone.now", return_value=timezone.now() + timedelta(days=31)):
             retention.cleanup(self.context)
         self.assertFalse(ExternalAgentRequest.objects.exists())
         self.assertEqual(ExternalAgentTombstone.objects.count(), 1)
-        self.assertEqual(self.accept(row, result)[0], ack)
+        self.assertEqual(self.accept(row, result)[0], completed)
         from chatballs.conversations.ai_turn_state import request_ai_turn
 
         with tenant_atomic(self.context):

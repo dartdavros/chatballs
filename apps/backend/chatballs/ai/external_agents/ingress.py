@@ -12,6 +12,7 @@ from chatballs.ai.external_agents.contracts import validate
 from chatballs.ai.external_agents.handoff import handoff
 from chatballs.ai.external_agents.normalization import normalize
 from chatballs.ai.external_agents.payloads import seal
+from chatballs.ai.external_agents.receipt_delivery import current_ack
 from chatballs.ai.external_agents.receipt_models import ExternalAgentReceipt, ExternalAgentTombstone
 from chatballs.ai.external_agents.request_models import ExternalAgentRequest
 from chatballs.ai.external_agents.state import (
@@ -54,7 +55,7 @@ def accept(context, connection, request_id, body, *, fence=None):
     if tombstone.digest:
         if tombstone.digest != hashed:
             raise Conflict()
-        return tombstone.ack, 200
+        return current_ack(tombstone), 200
     if ExternalAgentTombstone.objects.filter(connection=connection, result_id=body["resultId"]).exists():
         raise Conflict()
     if fence is not None and row is not None and row.fence != fence:

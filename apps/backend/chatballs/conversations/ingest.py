@@ -15,6 +15,7 @@ import logging
 from django.db import transaction
 from django.utils import timezone
 
+from chatballs.channels.models import Channel
 from chatballs.conversations import transports
 from chatballs.conversations.ai_turn import request_ai_turn
 from chatballs.conversations.contact_avatars import refresh_contact_avatar
@@ -57,11 +58,13 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
 
     if ingest_email_continuation(integration, inbound):
         return
-    channel = integration.channel
+    # A poll batch can reuse the integration and its cached channel across
+    # messages. Resolve the current execution mode under the organization lock.
+    channel = Channel.objects.filter(pk=integration.channel_id, organization=organization).select_related("ai_agent").first()
     if channel is None:
         logger.warning("Integration %s has no channel — inbound dropped", integration.id)
         return
-    context = TenantContext.for_resource(channel.organization)
+    context = TenantContext.for_resource(organization)
     agent = getattr(channel, "ai_agent", None)
     ai_available = autonomous_allowed(channel, organization=organization, connection=integration)
     if not ai_available:
@@ -86,6 +89,9 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
         or inbound.voice_unavailable
     )
     files = tuple(inbound.files or ())
+    external_files = bool(files and ai_available and agent.execution_mode == "external"
+                          and not is_contact_share and not is_voice)
+    caption_on_file = external_files and not inbound.content_html
     # Файлы без текста: сообщение-контейнер не создаём, каждый файл — своя реплика.
     files_only = bool(files) and not inbound.text and not is_contact_share and not is_voice
     message_text = inbound.text or (
@@ -102,7 +108,7 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
         )
         if identity is None:
             contact = Contact.objects.create(
-                organization=channel.organization,
+                organization=organization,
                 name=inbound.display_name,
                 avatar_url=inbound.avatar_url,
             )
@@ -145,7 +151,7 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
             # связанный с предыдущим для навигации по истории.
             previous = Conversation.objects.filter(channel=channel, contact=contact).order_by("-created_at").first()
             conversation = Conversation.objects.create(
-                organization=channel.organization,
+                organization=organization,
                 channel=channel,
                 # Диалог наследует группу канала при создании (ADR-CHATBALLS-0043 §3).
                 group=channel.group,
@@ -163,7 +169,8 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
         elif inbound.chat_id and not conversation.external_chat_id:
             conversation.external_chat_id = inbound.chat_id
 
-        if not files_only:
+        message = None
+        if not (files_only or caption_on_file):
             message = Message.objects.create(
                 conversation=conversation,
                 author_type=MessageAuthor.CONTACT,
@@ -180,14 +187,18 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
             )
             if is_voice:
                 _store_voice(integration, inbound, message)
+        attachments = []
         for index, inbound_file in enumerate(files):
             file_message = Message.objects.create(
                 conversation=conversation,
                 author_type=MessageAuthor.CONTACT,
                 kind=MessageKind.FILE,
-                external_id=f"{inbound.external_id}:file:{index}" if not files_only or index else inbound.external_id,
+                text=inbound.text if caption_on_file and index == 0 else "",
+                external_id=(inbound.external_id if index == 0 and message is None
+                             else f"{inbound.external_id}:file:{index}"),
             )
             _store_attachment(integration, inbound_file, file_message)
+            attachments.append(file_message)
         conversation.last_activity_at = timezone.now()
         update_fields = ["external_chat_id", "last_activity_at"]
         if conversation.control_mode == ControlMode.AI and not ai_available:
@@ -226,7 +237,7 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
     # Файлы без текста: отвечать не на что — диалог уходит оператору, как при
     # недоступном AI, но без имитации сбоя. Голосовое сюда не попадает: его
     # расшифровка — это обращение к провайдеру, и она идёт ходом AI.
-    if files_only:
+    if files_only and not external_files:
         if conversation.control_mode == ControlMode.AI:
             entered = enter_queue(conversation)
             conversation.save(update_fields=QUEUE_FIELDS)
@@ -257,9 +268,13 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
     # Ход AI — отдельная работа: обращение к модели ждёт ответа секунды и
     # десятки секунд, а приём входящих столько ждать не может. Здесь только
     # заявка; считает ход роль событий (chatballs.conversations.ai_turn).
-    request_ai_turn(
-        message=message,
-        user_id=inbound.user_id,
-        context=context,
-        is_new_conversation=is_new,
-    )
+    triggers = [message] if message is not None else []
+    if external_files:
+        triggers.extend(attachments)
+    for trigger in triggers:
+        request_ai_turn(
+            message=trigger,
+            user_id=inbound.user_id,
+            context=context,
+            is_new_conversation=is_new,
+        )

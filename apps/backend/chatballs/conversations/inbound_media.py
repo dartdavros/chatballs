@@ -21,8 +21,9 @@ def _store_attachment(integration, inbound_file, message: Message) -> None:
         logger.warning("Attachment download failed for message %s: %s", message.id, error)
         message.kind = MessageKind.TEXT
         language = customer_language(integration.organization)
-        message.text = t("conversations.file_download_failed", language=language,
-                         name=inbound_file.name or t("conversations.unnamed_file", language=language))
+        note = t("conversations.file_download_failed", language=language,
+                 name=inbound_file.name or t("conversations.unnamed_file", language=language))
+        message.text = "\n\n".join(filter(None, (message.text, note)))
         message.save(update_fields=["kind", "text"])
         return
     name = inbound_file.name or ("photo.jpg" if inbound_file.is_image else "file")

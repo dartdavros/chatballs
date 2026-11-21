@@ -33,7 +33,7 @@ export const changeFeature = (organization: string, enabled: boolean) => api<Ext
 export const createConnection = (organization: string, draft: AccessDraft) => api<{ connection: ExternalConnection }>(
   `${pathFor(organization)}connections/`, { method: "POST", body: JSON.stringify(draft) },
 );
-export const connectionAction = (organization: string, id: number, action: "check" | "key", method = "POST") =>
+export const connectionAction = (organization: string, id: number, action: "check" | "key", method = "POST", onlyIfMissing = false) =>
   api<{ connection: ExternalConnection; incomingKey?: string } | undefined>(`${pathFor(organization)}connections/${id}/${action}/`, {
-    method, ...(method === "POST" ? { body: "{}" } : {}),
+    method, ...(method === "POST" ? { body: JSON.stringify(onlyIfMissing ? { onlyIfMissing } : {}) } : {}),
   });

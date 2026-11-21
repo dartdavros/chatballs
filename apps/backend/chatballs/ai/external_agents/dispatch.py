@@ -15,7 +15,7 @@ from chatballs.ai.external_agents.ingress import Conflict, accept
 from chatballs.ai.external_agents.json_payloads import dumps
 from chatballs.ai.external_agents.payloads import open_payload
 from chatballs.ai.external_agents.request_models import ExternalAgentRequest
-from chatballs.ai.external_agents.send_guards import request_current
+from chatballs.ai.external_agents.send_guards import request_current, request_handoff
 from chatballs.ai.external_agents.state import (
     LEASE_SECONDS,
     applicable,
@@ -190,7 +190,8 @@ def run(context, conversation_id):
             work = claim(context, conversation_id)
     if work is not None:
         try:
-            with execution_guard(lambda: request_current(work, context)):
+            with execution_guard(lambda: request_current(work, context),
+                                 handoff=lambda: request_handoff(work, context)):
                 response = GuardedTransport().send(work.request, limits=Limits(
                     timeout_seconds=work.timeout, max_response_bytes=262144, max_file_bytes=262144,
                 ))

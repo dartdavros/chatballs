@@ -17,6 +17,14 @@ from chatballs.integrations.service_connections.binding import load_credentials
 from chatballs.tenancy.database import tenant_atomic
 
 
+def _capability_signature(capabilities):
+    return {
+        **capabilities,
+        **{key: frozenset(capabilities.get(key, ())) for key in ("versions", "contentTypes")},
+        "directions": {key: frozenset(value) for key, value in capabilities.get("directions", {}).items()},
+    }
+
+
 def check_connection(context, connection_id):
     with tenant_atomic(context):
         organization = owner(context)
@@ -49,18 +57,22 @@ def check_connection(context, connection_id):
         row = connection_for(context, connection_id, lock=True)
         if version != (organization.external_execution_version, row.revision):
             invalid()
-        row.capabilities, row.checked_at = capabilities, timezone.now()
-        row.save(update_fields=["capabilities", "checked_at"])
-        row.refresh_from_db()
+        checked_at = timezone.now()
+        # Refresh diagnostics without advancing the generation of an unchanged
+        # authorization. A newly valid or changed capability set still fences old work.
+        if row.checked_at is None or _capability_signature(row.capabilities) != _capability_signature(capabilities):
+            row.capabilities, row.checked_at = capabilities, checked_at
+            row.save(update_fields=["capabilities", "checked_at"])
+            row.refresh_from_db()
         row.integration.status = "OK"
         row.integration.last_error_code = row.integration.last_error = ""
-        row.integration.last_checked_at = row.checked_at
+        row.integration.last_checked_at = checked_at
         row.integration.save(update_fields=["status", "last_error_code", "last_error", "last_checked_at"])
         audit(context, organization, "external.connection_checked", row.pk)
         return {"connection": connection_payload(row)}
 
 
-def change_key(context, connection_id, *, revoke=False):
+def change_key(context, connection_id, *, revoke=False, only_if_missing=False):
     from chatballs.ai.external_agents.auth import key_hash
 
     with tenant_atomic(context):
@@ -68,6 +80,8 @@ def change_key(context, connection_id, *, revoke=False):
         row = connection_for(context, connection_id, lock=True)
         if not revoke:
             require_enabled(organization)
+            if only_if_missing and row.inbound_key_hash:
+                return {"connection": connection_payload(row)}
         token = None if revoke else secrets.token_urlsafe(48)
         row.inbound_key_hash = None if token is None else key_hash(token)
         row.save(update_fields=["inbound_key_hash"])

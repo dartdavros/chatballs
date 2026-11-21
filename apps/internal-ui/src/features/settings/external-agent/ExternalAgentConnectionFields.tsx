@@ -19,11 +19,13 @@ export function ExternalAgentConnectionFields({ sectionRef, connection, disabled
   const names = connection.bindings.map(binding => binding.agentName);
   const disabledHelp = names.length ? tn("external.settings.connectionDisabledLead", names.length, { agents: names.join(" · ") }) : et("settings.disabledLead");
   const displayFailure = failed && !retained;
-  const status = inactive || retained ? "archived" : checking ? "pending" : displayFailure ? "error" : review ? "pending" : connection.compatible ? "healthy" : "unchecked";
+  const ready = connection.compatible && connection.keyConfigured;
+  const status = inactive || retained ? "archived" : checking ? "pending" : displayFailure ? "error" : review ? "pending" : ready ? "healthy" : "unchecked";
   const statusKey = inactive ? "connectionDisabled" : retained ? "statusRetained" : checking ? "statusChecking" : displayFailure ? "statusError"
-    : review ? "statusReview" : connection.compatible ? "statusReady" : "statusReview";
+    : ready && !review ? "statusReady" : "statusReview";
   return <section ref={sectionRef} className="administration-card" data-connection-active={!inactive}
-    data-connection-check={inactive ? "disabled" : retained ? "retained" : checking ? "pending" : displayFailure ? "failed" : review ? "review-required" : "ready"}>
+    data-connection-check={inactive ? "disabled" : retained ? "retained" : checking ? "pending" : displayFailure ? "failed"
+      : review ? "review-required" : ready ? "ready" : "unchecked"}>
     <div className="settings-card-head"><div><HelpTitle title={et("settings.connection")} topic="keys" /></div>
       <StatusPill status={status} label={et(`settings.${statusKey}`)} /></div>
     {inactive && <div className="service-connection-access" data-connection-disabled><div><strong>{et("settings.connectionActive")}</strong></div>
