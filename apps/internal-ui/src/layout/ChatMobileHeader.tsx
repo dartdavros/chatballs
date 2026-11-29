@@ -4,6 +4,7 @@ import { useState } from "react";
 import { canViewRuleJournal, isManager } from "../auth/access";
 import type { RouteKey, SessionUser } from "../types";
 import { Icon } from "../shared/icons";
+import { PaneToggle } from "../shared/PaneToggle";
 import { Avatar } from "../shared/ui";
 import { scopeLabel, type DialogScope } from "../features/conversations/ConversationWorkspace";
 import { t, tn } from "../i18n";
@@ -26,7 +27,7 @@ export function ChatMobileHeader({ user, scope, total, setRoute, onLogout, onOpe
   const title = scope.kind === "all" ? t("profile.all_conversations") : scopeLabel(scope);
   return (
     <div className="chat-mobile-header">
-      <button className="chat-mobile-menu" type="button" aria-label={t("profile.menu")} onClick={onOpenMenu}><Icon name="list" size={20} /></button>
+      <PaneToggle label={t("profile.expand_menu")} expanded={false} mirrored onClick={onOpenMenu} />
       <button className="chat-mobile-title" type="button" onClick={onOpenMenu}>
         <strong><span>{title}</span><Icon name="chevron" size={14} /></strong>
         <small>{user.organizationName || "Chatballs"} · {tn("plural.conversations", total)}</small>

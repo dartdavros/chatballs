@@ -24,8 +24,8 @@ export function QualityConclusionCard({ job, conclusion, organizationId, accept,
   const latest = job.corrections.filter(row => row.criterionCode === conclusion.code).at(-1);
   return <section className={`quality-conclusion quality-card ${state.open ? "is-editing" : ""}`}>
     <header><div><h3>{criterionName(criterion)}</h3><small>{t("quality.scale_note", { description: criterion.description, scale: scaleLabel(criterion.scale) })}</small></div>
-      <div className="quality-values">{latest && <><del title={t("quality.original")}>AI {valueLabel(conclusion.originalValue)}</del><Icon name="arrow" size={13} /></>}
-        <b className={`quality-value ${latest ? "is-corrected" : ""}`} title={t(latest ? "quality.effective" : "quality.ai_value")}>{!latest && <Icon name="sparkles" size={13} />}{valueLabel(conclusion.effectiveValue)}</b>
+      <div className="quality-values">{latest && <><del data-tip={t("quality.original")}>AI {valueLabel(conclusion.originalValue)}</del><Icon name="arrow" size={13} /></>}
+        <b className={`quality-value ${latest ? "is-corrected" : ""}`} data-tip={t(latest ? "quality.effective" : "quality.ai_value")}>{!latest && <Icon name="sparkles" size={13} />}{valueLabel(conclusion.effectiveValue)}</b>
         {!state.open && <Button variant="secondary" onClick={state.edit}>{t("quality.correct")}</Button>}</div>
     </header>
     {latest && <p className="quality-correction-note"><b>{latest.author?.name || t("common.operator")}, {fmt.shortDateTime(latest.createdAt)}:</b> {latest.reason}</p>}

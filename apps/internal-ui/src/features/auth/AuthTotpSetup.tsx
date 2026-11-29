@@ -62,7 +62,7 @@ export function AuthTotpSetup({ user: _user, onConfirmed }: { user: SessionUser;
         <p className="auth-secret-caption">{t("admin.cannot_scan_enter_key_manually")}</p>
         <div className="auth-secret-row">
           <code>{secret || <LogoSpinner size={16} />}</code>
-          <button type="button" onClick={copySecret} title={t("common.copy_clipboard")} disabled={!secret}><Icon name={copied ? "check" : "copy"} size={15} /></button>
+          <button type="button" onClick={copySecret} aria-label={t("common.copy_clipboard")} data-tip={t("common.copy_clipboard")} disabled={!secret}><Icon name={copied ? "check" : "copy"} size={15} /></button>
         </div>
         <div className="auth-totp-divider" />
         <div className="auth-totp-step second"><span>2</span><strong>{t("admin.enter_code_from_app")}</strong></div>

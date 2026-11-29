@@ -85,8 +85,8 @@ describe("baseline quality views", () => {
     const before = JSON.stringify(job);
     const card = renderToStaticMarkup(<QualityConclusionCard job={job} conclusion={job.conclusions[0]} organizationId="org"
       accept={noop} fail={noop} reportConflict={noop} />);
-    expect(card).toContain(`<del title="${t("quality.original")}">AI 4</del>`);
-    expect(card).toContain(`title="${t("quality.effective")}">5</b>`);
+    expect(card).toContain(`<del data-tip="${t("quality.original")}">AI 4</del>`);
+    expect(card).toContain(`data-tip="${t("quality.effective")}">5</b>`);
     expect(card).toContain("Клиенту отправлен чек.");
     expect(card).toContain("Уточните, нужно ли что-то ещё.");
     expect(card).toContain("Анна Ким");

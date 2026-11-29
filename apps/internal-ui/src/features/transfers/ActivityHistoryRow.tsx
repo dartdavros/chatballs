@@ -14,7 +14,7 @@ export function ActivityHistoryRow({ item }: { item: ActivityRecord }) {
     </span>
     <div>
       <div className="activity-history-meta"><strong>{title}</strong>
-        <time dateTime={item.occurredAt} title={fmt.shortDateTime(item.occurredAt)}>{fmt.time(item.occurredAt)}</time>
+        <time dateTime={item.occurredAt} data-tip={fmt.shortDateTime(item.occurredAt)}>{fmt.time(item.occurredAt)}</time>
       </div>
       <div className="activity-history-reason"><b>{item.reason?.name ?? t("transfers.from_queue")}</b>
         {item.kind === "TRANSFER" && item.reason?.isActive === false && <small>{t("transfers.reason_disabled")}</small>}

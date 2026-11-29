@@ -74,7 +74,7 @@ export function OnboardingOverlay() {
  *  строке рядом с чипом шага. */
 function CloseButton({ floating = false, onClick }: { floating?: boolean; onClick: () => void }) {
   return (
-    <button className={`ob-close ${floating ? "is-floating" : ""}`} type="button" aria-label={t("common.close")} title={t("common.close")} onClick={onClick}>
+    <button className={`ob-close ${floating ? "is-floating" : ""}`} type="button" aria-label={t("common.close")} data-tip={t("common.close")} onClick={onClick}>
       <Icon name="close" size={17} strokeWidth={1.8} />
     </button>
   );

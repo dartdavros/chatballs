@@ -6,6 +6,7 @@ import { Loader } from "@chatballs/ui";
 import { App } from "./App";
 import { closeServiceOAuthWindow } from "./features/integrations/services/oauthPopup";
 import { surfaceForHost, type Surface } from "./surface";
+import { TooltipHost } from "./shared/TooltipHost";
 import "./styles";
 
 const HelpCenterApp = lazy(() => import("./features/help-center/HelpCenterApp").then(
@@ -41,6 +42,7 @@ if (!closeServiceOAuthWindow()) {
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
       <SurfaceApp />
+      <TooltipHost />
     </React.StrictMode>,
   );
 }

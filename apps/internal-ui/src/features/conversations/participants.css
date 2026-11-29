@@ -40,7 +40,7 @@
 .sales-conversation-head:has(.participant-chip) .sales-conversation-person { overflow: hidden; }
 .composer-foot.is-participant { color: var(--primary-text); }
 .composer-foot.is-participant i { background: var(--primary); }
-.participant-access-lost { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 28px; text-align: center; }
+.participant-access-lost { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 28px; text-align: center; }
 .participant-access-lost > span { width: 44px; height: 44px; border-radius: 50%; background: var(--n-9); color: var(--n-4); display: inline-flex; align-items: center; justify-content: center; }
 .participant-access-lost strong { font-size: 14px; color: var(--n-2); }
 .participant-access-lost p { margin: 0; max-width: 340px; font-size: 12.5px; line-height: 1.5; color: var(--n-4); }

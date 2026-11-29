@@ -40,7 +40,7 @@ export function KnowledgeBulkBar({
       <button className="is-danger" disabled={busy} type="button" onClick={onRemove}>
         <Icon name="trash" size={14} strokeWidth={1.9} />{t("common.delete")}</button>
       <i className="knowledge-bulk-divider" />
-      <button aria-label={t("ai.clear_selection")} className="knowledge-bulk-close" title={t("ai.clear_selection")} type="button" onClick={onClear}>
+      <button aria-label={t("ai.clear_selection")} className="knowledge-bulk-close" data-tip={t("ai.clear_selection")} type="button" onClick={onClear}>
         <Icon name="close" size={15} strokeWidth={2.2} />
       </button>
     </div>

@@ -43,5 +43,5 @@ export function DirectoryWorkStatus({ value, online }: { value?: WorkStatus | nu
 export function PresenceDot({ online, own = false }: { online?: boolean; own?: boolean }) {
   if (online === undefined) return null;
   const title = online ? t("work_status.app_open") : t(own ? "work_status.no_connection" : "work_status.app_closed");
-  return <i className={`presence-dot ${online ? "is-online" : ""}`} title={title} />;
+  return <i className={`presence-dot ${online ? "is-online" : ""}`} data-tip={title} />;
 }

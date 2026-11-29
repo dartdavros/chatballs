@@ -24,12 +24,12 @@ export function JournalRows({ entries, names, timezone, openConversation }: {
           : entry.recipients.map(recipient => recipient.name || `#${fmt.number(recipient.userId)}`).join(", ") || "—";
       return <tr key={entry.id}>
         <td><strong>{ruleName(entry.rule.kind)}</strong><small>{t("handling_rules.version", { version: fmt.number(entry.rule.version) })}</small></td>
-        <td><span title={instantLabel(entry.sourceEvent.occurredAt, timezone)}>{eventLabel(entry)}</span>
-          <button className="link is-neutral" type="button" onClick={() => openConversation(entry.conversationId)} title={`#${entry.conversationId}`}>
+        <td><span data-tip={instantLabel(entry.sourceEvent.occurredAt, timezone)}>{eventLabel(entry)}</span>
+          <button className="link is-neutral" type="button" onClick={() => openConversation(entry.conversationId)} data-tip={`#${entry.conversationId}`}>
             {names[entry.conversationId] || `#${entry.conversationId}`}
           </button></td>
-        <td title={instantLabel(entry.scheduledFor, timezone)}>{timeLabel(entry.scheduledFor, timezone)}</td>
-        <td title={performedAt ? instantLabel(performedAt, timezone) : undefined}>{performedAt ? timeLabel(performedAt, timezone) : "—"}</td>
+        <td data-tip={instantLabel(entry.scheduledFor, timezone)}>{timeLabel(entry.scheduledFor, timezone)}</td>
+        <td data-tip={performedAt ? instantLabel(performedAt, timezone) : undefined}>{performedAt ? timeLabel(performedAt, timezone) : "—"}</td>
         <td>{recipients}</td>
         <td><span className={`handling-journal-status is-${status.toLowerCase()}`}>{t(`handling_rules.status_${status}`)}</span></td>
         <td>{entry.reasonLabel || "—"}</td>

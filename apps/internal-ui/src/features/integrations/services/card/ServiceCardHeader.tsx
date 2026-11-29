@@ -44,7 +44,7 @@ export function ServiceCardHeader({ connection, adapter, onBack, onToggleActive,
         <div className="service-card-tools">
           {adapter && <ServiceLogo adapter={adapter} height={22} />}
           <Dropdown menu={{ items }} open={open} onOpenChange={setOpen} trigger={["click"]} overlayClassName="app-dropdown">
-            <button className="row-menu-button" type="button" title={t("services.menu")} aria-label={t("services.menu")}><Icon name="more" /></button>
+            <button className="row-menu-button" type="button" data-tip={t("services.menu")} aria-label={t("services.menu")}><Icon name="more" /></button>
           </Dropdown>
         </div>
       </header>

@@ -35,7 +35,7 @@ export function KnowledgeCategoryDialog({
             <h3>{t("ai.move_category")}</h3>
             <p>{t("ai.selected_category_note", { count: tn("plural.knowledge", count) })}</p>
           </div>
-          <button aria-label={t("common.close")} className="knowledge-dialog-close" title={t("common.close")} type="button" onClick={onCancel}>
+          <button aria-label={t("common.close")} className="knowledge-dialog-close" data-tip={t("common.close")} type="button" onClick={onCancel}>
             <Icon name="close" size={15} strokeWidth={2.2} />
           </button>
         </div>
@@ -49,7 +49,7 @@ export function KnowledgeCategoryDialog({
               className={`knowledge-move-row${category.id === categoryId ? " is-picked" : ""}`}
               key={category.id}
               style={{ paddingLeft: 11 + depth * 16 }}
-              title={knowledgeCategoryPath(categories, category.id)}
+              data-tip={knowledgeCategoryPath(categories, category.id)}
               type="button"
               onClick={() => setCategoryId(category.id)}
             >

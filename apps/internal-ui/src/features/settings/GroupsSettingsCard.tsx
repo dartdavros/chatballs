@@ -92,8 +92,8 @@ export function GroupsSettingsCard({ groups, reload }: { groups: EmployeeGroup[]
             <small>{t("admin.people_count", { count: group.memberCount })}</small>
             <small className="settings-group-dialogs">{tn("plural.conversations", dialogs[group.id] ?? 0)}</small>
             <div className="settings-group-actions">
-              <button aria-label={t("common.edit")} title={t("common.edit")} type="button" onClick={() => { setModalError(""); setRenaming(group); setRenameValue(group.name); setRenameColor(group.color || groupColorOf(group.id)); }}><Icon name="edit" size={14} /></button>
-              <button aria-label={t("common.delete")} title={t("common.delete")} className="is-danger" type="button" onClick={() => { setModalError(""); setDeleting(group); }}><Icon name="trash" size={14} /></button>
+              <button aria-label={t("common.edit")} data-tip={t("common.edit")} type="button" onClick={() => { setModalError(""); setRenaming(group); setRenameValue(group.name); setRenameColor(group.color || groupColorOf(group.id)); }}><Icon name="edit" size={14} /></button>
+              <button aria-label={t("common.delete")} data-tip={t("common.delete")} className="is-danger" type="button" onClick={() => { setModalError(""); setDeleting(group); }}><Icon name="trash" size={14} /></button>
             </div>
           </div>
         ))}

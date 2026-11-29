@@ -48,23 +48,6 @@
   gap: 4px;
 }
 
-.sales-dialog-list-tools button {
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 7px;
-  color: var(--n-4);
-  background: transparent;
-}
-
-.sales-dialog-list-tools button:hover {
-  color: var(--n-2);
-  background: var(--n-9);
-}
-
 /* Поиск боковой панели — общий контрол на фоне панели (кадр «Чат сотрудника»). */
 .sales-dialog-search {
   background: var(--n-10);
@@ -150,7 +133,7 @@
   overflow-y: auto;
 }
 
-.sales-dialog-list > .notice-anchor > .hub-hint {
+.sales-dialog-list-content > .notice-anchor > .hub-hint {
   position: absolute;
   inset-block-start: 10px;
   inset-inline: 12px;
@@ -391,7 +374,6 @@ img.sales-dialog-avatar {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-left: -6px;
   padding: 0 8px 0 6px;
   border: none;
   border-radius: 8px;

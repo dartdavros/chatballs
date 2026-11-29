@@ -44,7 +44,7 @@ export function KnowledgeCard({ card, canManage, openKnowledge, reload }: {
               {row.chip && <small className={`agent-chip is-${row.chipTone}`}>{row.chip}</small>}
               <small className="agent-knowledge-meta">{row.meta}</small>
               {canManage && (
-                <button className="agent-knowledge-remove" type="button" aria-label={t("common.remove")} title={t("common.remove")} onClick={() => void detach(row.kind, row.id)}>
+                <button className="agent-knowledge-remove" type="button" aria-label={t("common.remove")} data-tip={t("common.remove")} onClick={() => void detach(row.kind, row.id)}>
                   <Icon name="close" size={12} strokeWidth={2.4} />
                 </button>
               )}

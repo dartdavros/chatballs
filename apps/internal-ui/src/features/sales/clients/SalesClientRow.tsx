@@ -27,7 +27,7 @@ export function SalesClientRow({ client, menu, openClient, setMenu }: { client: 
       </div>
       <div className="sales-client-channels">
         {client.channels.map((channel) => (
-          <span style={{ background: channel.bg, color: channel.color }} title={channel.full} key={channel.code}>
+          <span style={{ background: channel.bg, color: channel.color }} data-tip={channel.full} key={channel.code}>
             <ChannelGlyph provider={channel.code} size={14} />
           </span>
         ))}

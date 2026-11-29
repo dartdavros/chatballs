@@ -1,0 +1,89 @@
+:root {
+  --pane-time: 140ms;
+  --pane-ease: cubic-bezier(.2, .75, .3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --pane-time: 0ms;
+  }
+}
+
+.hub-sidebar {
+  transition: width var(--pane-time) var(--pane-ease);
+}
+
+.hub-sidebar.is-resizing {
+  transition: none;
+}
+
+.hub-sidebar.is-collapsed {
+  width: 60px;
+}
+
+.hub-sidebar.is-collapsed > .pane-resizer,
+.hub-sidebar.is-collapsed .hub-brand-switch,
+.hub-sidebar.is-collapsed .hub-sidebar-toggle,
+.hub-sidebar.is-collapsed .profile-details,
+.hub-sidebar.is-collapsed .profile-more {
+  visibility: hidden;
+}
+
+.hub-sidebar-expand {
+  align-self: center;
+  margin-bottom: 4px;
+}
+
+.profile-avatar-trigger {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.hub-sidebar:not(.is-collapsed) .profile-avatar-trigger {
+  pointer-events: none;
+}
+
+@media (min-width: 1025px) {
+  .hub-sidebar-body {
+    overflow-x: clip;
+  }
+
+  .hub-sidebar :is(.hub-nav-item, .chat-scope-item) {
+    overflow: clip;
+    white-space: nowrap;
+  }
+
+  .hub-sidebar :is(.hub-nav-item > span, .hub-nav-badge, .hub-nav-help > svg:last-child, .hub-nav-label, .chat-scope-item > small) {
+    transition: opacity var(--pane-time) var(--pane-ease);
+  }
+
+  .hub-sidebar.is-collapsed :is(.hub-nav-item > span, .hub-nav-badge, .hub-nav-help > svg:last-child, .hub-nav-label, .chat-scope-item > small) {
+    opacity: 0;
+  }
+
+  .hub-sidebar .chat-scope-item {
+    transition: margin-left var(--pane-time) var(--pane-ease), padding-left var(--pane-time) var(--pane-ease);
+  }
+
+  .hub-sidebar.is-collapsed .chat-scope-item {
+    margin-left: 0;
+    padding-left: 11px;
+  }
+
+  .hub-sidebar :is(.chat-scope-head, .chat-scope-section) {
+    flex: none;
+    overflow: clip;
+    white-space: nowrap;
+    transition: height var(--pane-time) var(--pane-ease), margin-top var(--pane-time) var(--pane-ease);
+  }
+
+  .hub-sidebar.is-collapsed :is(.chat-scope-head, .chat-scope-section) {
+    height: 0;
+    margin-top: 0;
+  }
+
+  .hub-sidebar.is-collapsed .chat-supervision-note {
+    display: none;
+  }
+}

@@ -1,0 +1,132 @@
+.sales-dialog-list-heading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.dialog-list-sidebar-control {
+  display: flex;
+  flex: none;
+  width: 0;
+  overflow: clip;
+  transition: width var(--pane-time) var(--pane-ease), margin var(--pane-time) var(--pane-ease);
+}
+
+.dialog-list-sidebar-control.is-visible {
+  width: 28px;
+  /* У кнопки 28px значок оптически утоплен на 8px. */
+  margin-inline-start: -8px;
+  margin-inline-end: 6px;
+}
+
+.sales-dialog-list-viewport,
+.conversation-context-viewport {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+}
+
+.sales-dialog-list-content {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--dialog-list-width, 323px);
+  min-height: 0;
+}
+
+.sales-dialogs .ctx-backdrop {
+  display: none;
+}
+
+.conversation-context-pane {
+  --docked-context-width: min(var(--context-width, 320px), 44vw);
+  position: relative;
+  display: flex;
+  flex: none;
+  width: var(--docked-context-width);
+  min-height: 0;
+  transition: width var(--pane-time) var(--pane-ease);
+}
+
+.conversation-context-pane.is-resizing {
+  transition: none;
+}
+
+.conversation-context-viewport > .sales-context {
+  width: var(--docked-context-width);
+}
+
+@media (min-width: 1025px) {
+  .sales-dialogs:not(.is-ctx-open) .conversation-context-pane {
+    width: 0;
+    pointer-events: none;
+  }
+
+  .sales-dialogs:not(.is-ctx-open) .conversation-context-pane > .pane-resizer {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 1024px) {
+  .sales-dialogs .ctx-backdrop {
+    position: absolute;
+    inset: var(--conversation-header-height) 0 0;
+    z-index: 3;
+    display: block;
+    border: 0;
+    padding: 0;
+    background: rgb(0 0 0 / 18%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--pane-time) var(--pane-ease);
+  }
+
+  .conversation-context-pane {
+    position: absolute;
+    inset: var(--conversation-header-height) 0 0 auto;
+    z-index: 4;
+    width: min(var(--context-width, 320px), 100%);
+    transform: translateX(100%);
+    pointer-events: none;
+    transition: transform var(--pane-time) var(--pane-ease);
+  }
+
+  .conversation-context-viewport > .sales-context {
+    width: 100%;
+  }
+
+  .sales-dialogs.is-ctx-open .conversation-context-pane {
+    transform: none;
+    pointer-events: auto;
+    box-shadow: -8px 0 24px rgb(0 0 0 / 10%);
+  }
+
+  .sales-dialogs.is-ctx-open .ctx-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (min-width: 769px) {
+  .sales-dialogs .sales-dialog-list:not(.is-resizing) {
+    transition: width var(--pane-time) var(--pane-ease);
+  }
+
+  .sales-dialogs.is-list-collapsed .sales-dialog-list {
+    width: 0;
+    border-right-width: 0;
+    pointer-events: none;
+  }
+
+  .sales-dialogs.is-list-collapsed .sales-dialog-list > .pane-resizer {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 768px) {
+  .sales-dialog-list-content {
+    width: 100%;
+  }
+}

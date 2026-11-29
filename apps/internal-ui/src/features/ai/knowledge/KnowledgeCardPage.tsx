@@ -147,7 +147,7 @@ export function KnowledgeCardPage({
             )}
             {canManage && (
               <Dropdown menu={{ items: menuItems }} overlayClassName="app-dropdown is-knowledge-menu" placement="bottomRight" trigger={["click"]}>
-                <button aria-label={t("common.more")} className="knowledge-more-button" title={t("common.more")} type="button">
+                <button aria-label={t("common.more")} className="knowledge-more-button" data-tip={t("common.more")} type="button">
                   <Icon name="more" size={16} strokeWidth={2} />
                 </button>
               </Dropdown>

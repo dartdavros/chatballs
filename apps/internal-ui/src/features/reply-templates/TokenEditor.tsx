@@ -53,7 +53,7 @@ export function TokenEditor({ value, onChange, variables, invalidKeys = [], chip
       chip.contentEditable = "false";
       chip.className = `template-variable-chip ${invalidKeys.includes(key) ? "is-invalid" : ""}`.trim();
       chip.textContent = variables.find((item) => item.key === key)?.label ?? match[0];
-      chip.title = match[0];
+      chip.dataset.tip = match[0];
       fragment.append(chip);
       offset = match.index + match[0].length;
     }

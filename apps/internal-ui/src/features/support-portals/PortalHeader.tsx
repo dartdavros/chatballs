@@ -93,7 +93,7 @@ export function PortalHeader({
                   href={portal.publicUrl}
                   rel="noreferrer"
                   target="_blank"
-                  title={t("portals.open_portal_new_tab")}
+                  aria-label={t("portals.open_portal_new_tab")} data-tip={t("portals.open_portal_new_tab")}
                 >
                   <Icon name="external" size={14} strokeWidth={2} />
                 </a>
@@ -116,7 +116,7 @@ export function PortalHeader({
               <Button variant="primary" className="portal-primary-action" icon="plus" onClick={onCreateArticle}>{t("portals.new_article")}</Button>
             )}
             <Dropdown menu={{ items: menuItems }} overlayClassName="app-dropdown is-portal-menu" placement="bottomRight" trigger={["click"]}>
-              <button aria-label={t("common.more")} className="portal-more-button" title={t("common.more")} type="button">
+              <button aria-label={t("common.more")} className="portal-more-button" data-tip={t("common.more")} type="button">
                 <Icon name="more" size={16} strokeWidth={2} />
               </button>
             </Dropdown>

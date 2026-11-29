@@ -6,19 +6,23 @@ import { DialogListItem } from "./DialogListItem";
 import { Icon } from "../../shared/icons";
 import { useResizableWidth } from "../../shared/useResizableWidth";
 
-import { scopeLabel, type DialogScope } from "./ConversationWorkspace";
-import { agentColorOf, groupColorOf } from "./model";
+import { scopeLabel, type DialogScope } from "./workspaceScope";
+import { DialogScopeSwitcher } from "./DialogScopeSwitcher";
 import type { ConversationCounters } from "./model";
 import type { ConversationListItem, ListSort, ListTab } from "./types";
 import { SearchInput } from "../../shared/ui-controls";
+import { PaneToggle } from "../../shared/PaneToggle";
+import { PanelIconButton } from "../../shared/PanelIconButton";
 import { t } from "../../i18n";
 
-export function DialogList({ title = t("common.conversations"), searchPlaceholder = t("conversations.search_by_contact_or_message"), viewerId = null, scope, counters, setScope, showScopeSwitcher = true, mobileHeader, hint, dialogs, total, hasMore, onLoadMore, narrowed, listTab, selectedId, search, errorText, sort, setSort, onCollapse, setSearch, setListTab, setSelectedId }: {
+export function DialogList({ title = t("common.conversations"), searchPlaceholder = t("conversations.search_by_contact_or_message"), viewerId = null, scope, counters, setScope, showScopeSwitcher = true, mobileHeader, hint, dialogs, total, hasMore, onLoadMore, narrowed, listTab, selectedId, search, errorText, sort, setSort, onCollapse, onExpandSidebar, collapsed = false, setSearch, setListTab, setSelectedId }: {
   title?: string;
   searchPlaceholder?: string;
   sort: ListSort;
   setSort: (sort: ListSort) => void;
   onCollapse?: () => void;
+  onExpandSidebar?: () => void;
+  collapsed?: boolean;
   scope: DialogScope;
   counters: ConversationCounters | null;
   setScope: (scope: DialogScope) => void;
@@ -54,14 +58,21 @@ export function DialogList({ title = t("common.conversations"), searchPlaceholde
   // Ширина списка: тянется за правый край (280–520px), запоминается в браузере.
   const listWidth = useResizableWidth("dialogList", { fallback: 323, min: 280, max: 520 });
   return (
-    <section className={`sales-dialog-list ${listWidth.dragging ? "is-resizing" : ""}`} data-search-scope data-onboarding-target="chat-list" style={{ "--dialog-list-width": `${listWidth.width}px` } as CSSProperties}>
-      <div className="pane-resizer" role="separator" aria-orientation="vertical" aria-label={t("conversations.conversation_list_width")} title={t("profile.drag_resize_double_click_reset")} onPointerDown={listWidth.onPointerDown} onDoubleClick={listWidth.reset} />
+    <section className={`sales-dialog-list ${listWidth.dragging ? "is-resizing" : ""}`} inert={collapsed} data-search-scope data-onboarding-target="chat-list" style={{ "--dialog-list-width": `${listWidth.width}px` } as CSSProperties}>
+      <div className="pane-resizer" role="separator" aria-orientation="vertical" aria-label={t("conversations.conversation_list_width")} data-tip={t("profile.drag_resize_double_click_reset")} onPointerDown={listWidth.onPointerDown} onDoubleClick={listWidth.reset} />
+      <div className="sales-dialog-list-viewport"><div className="sales-dialog-list-content">
       {mobileHeader?.({ total })}
       <div className="sales-dialog-list-head">
         <div>
-          {showScopeSwitcher
-            ? <ScopeSwitcher scope={scope} counters={counters} setScope={setScope} fallbackTitle={title} total={total} viewerId={viewerId} />
+          <div className="sales-dialog-list-heading">
+            <span className={`dialog-list-sidebar-control ${onExpandSidebar ? "is-visible" : ""}`}
+              inert={!onExpandSidebar} aria-hidden={!onExpandSidebar}>
+              <PaneToggle label={t("profile.expand_menu")} expanded={false} mirrored onClick={() => onExpandSidebar?.()} />
+            </span>
+            {showScopeSwitcher
+            ? <DialogScopeSwitcher scope={scope} counters={counters} setScope={setScope} fallbackTitle={title} total={total} viewerId={viewerId} />
             : <h2 className="sales-dialog-list-title">{scope.kind === "all" ? title : scopeLabel(scope)}<small>{total}</small></h2>}
+          </div>
           <span className="sales-dialog-list-tools">
             <Dropdown
               trigger={["click"]}
@@ -74,9 +85,10 @@ export function DialogList({ title = t("common.conversations"), searchPlaceholde
                 ],
               }}
             >
-              <button type="button" aria-label={t("conversations.sorting")} title={sort === "activity" ? t("conversations.sorting_by_last_message") : t("conversations.sorting_by_waiting_time")}><Icon name="sort" size={15} /></button>
+              <PanelIconButton icon="sort" label={t("conversations.sorting")}
+                tip={t(sort === "activity" ? "conversations.sorting_by_last_message" : "conversations.sorting_by_waiting_time")} />
             </Dropdown>
-            {onCollapse && <button type="button" aria-label={t("conversations.hide_list")} title={t("conversations.hide_list")} onClick={onCollapse}><Icon name="collapseLeft" size={15} /></button>}
+            {onCollapse && <PaneToggle label={t("conversations.hide_list")} expanded onClick={onCollapse} />}
           </span>
         </div>
         <SearchInput className="sales-dialog-search" placeholder={searchPlaceholder} value={search} onChange={setSearch} hotkey="/" />
@@ -104,6 +116,7 @@ export function DialogList({ title = t("common.conversations"), searchPlaceholde
         )}
         {dialogs.map((dialog) => <DialogListItem dialog={dialog} active={dialog.id === selectedId} setSelectedId={setSelectedId} key={dialog.id} />)}
       </div>
+      </div></div>
     </section>
   );
 }
@@ -124,63 +137,10 @@ export function PriorityBars({ priority, placeholder = false }: { priority: "HIG
   const on = PRIORITY_ON[priority] ?? 0;
   const color = PRIORITY_COLOR[priority];
   return (
-    <span className="sales-priority-bars" title={PRIORITY_TITLE[priority]}>
+    <span className="sales-priority-bars" data-tip={PRIORITY_TITLE[priority]}>
       {[5, 8, 11].map((height, index) => (
         <i key={height} style={{ height, background: index < on ? color : "var(--n-7)" }} />
       ))}
     </span>
   );
-}
-
-// Переключатель охвата (дизайн-базлайн v2 A1): Все диалоги · Группы · Агенты ·
-// Ответственный. Дерево фильтров живёт в заголовке списка, сайдбар остаётся плоским.
-function ScopeSwitcher({ scope, counters, setScope, fallbackTitle, total, viewerId }: { scope: DialogScope; counters: ConversationCounters | null; setScope: (scope: DialogScope) => void; fallbackTitle: string; total: number; viewerId: number | null }) {
-  const heading = scope.kind === "all" ? (counters ? t("profile.all_conversations") : fallbackTitle) : scopeLabel(scope);
-  if (!counters || (counters.groups.length === 0 && counters.agents.length <= 1 && counters.assignees.length === 0)) {
-    return <h2 className="sales-dialog-list-title">{heading}<small>{total}</small></h2>;
-  }
-  const checked = (candidate: DialogScope) =>
-    scope.kind === candidate.kind && ("id" in scope && "id" in candidate ? scope.id === candidate.id : true) ? "is-checked" : "";
-  const item = (key: string, target: DialogScope, icon: ReactNode, label: string, count: number) => ({
-    key,
-    label: <button type="button" className={checked(target)} onClick={() => setScope(target)}>{icon}<span>{label}</span><small>{count}</small></button>,
-  });
-  const head = (key: string, label: string) => ({ key, type: "group" as const, label });
-  const items = [
-    item("all", { kind: "all" }, <Icon name="inbox" size={15} />, t("profile.all_conversations"), counters.all),
-    ...(counters.groups.length > 0
-      ? [
-          head("groups-head", t("common.groups")),
-          ...counters.groups.map((group) => item(`group-${group.id}`, { kind: "group", id: group.id, label: group.name }, <i className="scope-dot" style={{ background: groupColorOf(group.id, group.color) }} />, group.name, group.count)),
-          item("ungrouped", { kind: "ungrouped" }, <i className="scope-dot is-muted" />, t("common.no_group"), counters.ungrouped),
-        ]
-      : []),
-    ...(counters.agents.length > 0
-      ? [
-          head("agents-head", t("common.agents")),
-          ...counters.agents.map((agent) => {
-            const color = agentColorOf(agent.id);
-            return item(`agent-${agent.id}`, { kind: "agent", id: agent.id, label: agent.name }, <span className="scope-agent" style={{ color, background: `color-mix(in srgb, ${color} 16%, var(--surface-card))` }}><Icon name="robot" size={11} /></span>, agent.name, agent.count);
-          }),
-        ]
-      : []),
-    ...(counters.assignees.length > 0
-      ? [
-          head("assignees-head", t("common.assignee")),
-          ...counters.assignees.map((assignee) => item(`assignee-${assignee.id}`, { kind: "assignee", id: assignee.id, label: assignee.name }, <span className={`scope-avatar ${assignee.avatarUrl ? "has-photo" : ""}`}>{assignee.avatarUrl ? <img src={assignee.avatarUrl} alt="" /> : initialsOf(assignee.name)}</span>, assignee.id === viewerId ? `${assignee.name}${t("common.you_suffix")}` : assignee.name, assignee.count)),
-        ]
-      : []),
-  ];
-  return (
-    <Dropdown menu={{ items }} trigger={["click"]} placement="bottomLeft" overlayClassName="app-dropdown scope-dropdown">
-      <button className="sales-scope-switcher" type="button">
-        <h2 className="sales-dialog-list-title">{heading}<small>{total}</small></h2>
-        <Icon name="chevron" size={14} />
-      </button>
-    </Dropdown>
-  );
-}
-
-function initialsOf(name: string): string {
-  return name.split(/\s+/).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase();
 }

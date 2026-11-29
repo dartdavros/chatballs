@@ -33,7 +33,7 @@ export function ServiceConnectModal({ adapter, mode, onClose, onDone }: {
       <header className="service-connect-head">
         <div><h3>{title}</h3><p>{lead}</p></div>
         <ServiceLogo adapter={adapter} height={20} />
-        <button className="service-connect-close" type="button" title={t("services.close")} aria-label={t("services.close")} onClick={onClose}><Icon name="close" size={16} /></button>
+        <button className="service-connect-close" type="button" data-tip={t("services.close")} aria-label={t("services.close")} onClick={onClose}><Icon name="close" size={16} /></button>
       </header>
       <div className="service-connect-body">
         {form.error && <ServiceAlert tone="error" title={form.error.title} text={form.error.text} />}

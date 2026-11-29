@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { isManager } from "../../auth/access";
 import { ChatMobileHeader } from "../../layout/ChatMobileHeader";
 import { Hint } from "../../shared/Hint";
-import { Icon } from "../../shared/icons";
+import { PaneToggle } from "../../shared/PaneToggle";
 
 import { ConversationWorkspace, type DialogScope } from "../conversations/ConversationWorkspace";
 import { fetchChatDirectory, type ApiConversation, type ChatDirectory, type ConversationCounters } from "../conversations/model";
@@ -29,6 +29,7 @@ export function ChatPage({
   setRoute,
   onLogout,
   onOpenMenu,
+  onExpandSidebar,
 }: {
   initialConversationId?: number | null;
   user: SessionUser;
@@ -39,6 +40,7 @@ export function ChatPage({
   setRoute: (route: RouteKey) => void;
   onLogout: () => void;
   onOpenMenu: () => void;
+  onExpandSidebar?: () => void;
 }) {
   const [rightTab, setRightTab] = useState<ChatRightTab>("client");
   const [directory, setDirectory] = useState<ChatDirectory>({ groups: [], employees: [] });
@@ -57,6 +59,7 @@ export function ChatPage({
       setScope={setScope}
       counters={counters}
       showScopeSwitcher={showScopeSwitcher}
+      onExpandSidebar={onExpandSidebar}
       mobileHeader={({ total }) => <ChatMobileHeader user={user} scope={scope} total={total} setRoute={setRoute} onLogout={onLogout} onOpenMenu={onOpenMenu} />}
       hint={showScopeSwitcher
         ? <Hint id="chat-visibility">{t("admin.see_every_conversation_organization_operators")}</Hint>
@@ -108,7 +111,7 @@ function ChatContextPanel({
       <div className="sales-context-tabs">
         <RightTabButton active={rightTab === "client"} onClick={() => setRightTab("client")}>{t("common.contact")}</RightTabButton>
         <RightTabButton active={rightTab === "history"} onClick={() => setRightTab("history")}>{t("common.history")}</RightTabButton>
-        <button className="ctx-close" type="button" aria-label={t("admin.close_panel")} onClick={closeContext}><Icon name="xCircle" size={16} /></button>
+        <PaneToggle className="ctx-close" label={t("admin.close_panel")} expanded mirrored onClick={closeContext} />
       </div>
       <div className="sales-context-body">
         {rightTab === "client" && (

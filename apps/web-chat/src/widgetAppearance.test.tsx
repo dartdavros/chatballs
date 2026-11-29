@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ChatHeader } from "./ChatHeader";
-import { Bubble } from "./ChatMessages";
+import { Bubble, Typing } from "./ChatMessages";
 import { ChatComposer } from "./ChatComposer";
 import { PhoneForm } from "./PhoneForm";
 import { StartChatFooter } from "./StartChatFooter";
@@ -57,6 +57,30 @@ describe("widget appearance", () => {
       expect(bubbleTag).not.toContain("background:");
       expect(bubbleTag).not.toContain("border-radius:");
     }
+  });
+
+  it("uses the theme-aware agent bubble for the typing indicator", () => {
+    const html = renderToStaticMarkup(<Typing accent="#1677ff" authorName="Agent" />);
+    expect(html).toContain('class="cb-bubble cb-bubble--agent"');
+    expect(html).not.toContain("background:#fff");
+  });
+
+  it("renders clickable labeled and bare web links without consuming surrounding punctuation", () => {
+    const text = "See [the site](https://example.org/docs_(new)) and (https://example.com), or www.example.net.";
+    for (const author of ["client", "operator", "ai"] as const) {
+      const html = renderToStaticMarkup(<Bubble author={author} authorName="" text={text} accent="#1677ff" />);
+      expect(html).toContain('href="https://example.org/docs_(new)" target="_blank" rel="noopener noreferrer">the site</a>');
+      expect(html).toContain('href="https://example.com/" target="_blank" rel="noopener noreferrer">https://example.com</a>),');
+      expect(html).toContain('href="https://www.example.net/" target="_blank" rel="noopener noreferrer">www.example.net</a>.');
+    }
+  });
+
+  it("keeps unsafe schemes as text and linkifies prepared plaintext fallbacks", () => {
+    const html = renderToStaticMarkup(<Bubble author="ai" authorName="" accent="#1677ff" snapshot={{ formatVersion: 1 }}
+      text="[Open](javascript:alert(1)) https://example.com" />);
+    expect(html).toContain("[Open](javascript:alert(1))");
+    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(html).toContain('href="https://example.com/"');
   });
 
   it("exposes input/start/form hooks without inline base styles", () => {

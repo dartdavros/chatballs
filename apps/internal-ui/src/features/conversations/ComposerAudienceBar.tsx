@@ -16,7 +16,7 @@ export function ComposerAudienceBar({ audience, channelLabel, compact, onChange,
     <div className="composer-audience-bar">
       <div className="composer-tabs" role="tablist">
         {tabs.filter((tab) => tab.key !== "comment" || canComment).map((tab) => (
-          <button key={tab.key} className={`composer-tab is-${tab.key}${tab.key === audience ? " is-active" : ""}${tab.key === "email" && !email?.available ? " is-unavailable" : ""}`} role="tab" aria-selected={tab.key === audience} title={tab.key === "reply" && replyDisabled ? t("supervision.reply_hint") : tab.title} type="button" disabled={email?.busy || (tab.key === "reply" && replyDisabled) || (tab.key === "email" && !email?.available)} onClick={() => onChange(tab.key)}>
+          <button key={tab.key} className={`composer-tab is-${tab.key}${tab.key === audience ? " is-active" : ""}${tab.key === "email" && !email?.available ? " is-unavailable" : ""}`} role="tab" aria-selected={tab.key === audience} data-tip={tab.key === "reply" && replyDisabled ? t("supervision.reply_hint") : tab.title} type="button" disabled={email?.busy || (tab.key === "reply" && replyDisabled) || (tab.key === "email" && !email?.available)} onClick={() => onChange(tab.key)}>
             <Icon name={tab.icon} size={compact ? 13 : 14} strokeWidth={compact ? 2 : 1.9} />{tab.label}
           </button>
         ))}

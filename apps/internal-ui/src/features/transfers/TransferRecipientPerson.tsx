@@ -10,7 +10,7 @@ export function recipientPresence(person: ChatDirectoryEmployee) {
 
 export function TransferRecipientAvatar({ person }: { person: ChatDirectoryEmployee }) {
   return <span className={`transfer-person-avatar ${person.online ? "is-online" : "is-offline"}`}
-    title={t(person.online ? "transfers.in_app" : "transfers.not_in_app")}>
+    data-tip={t(person.online ? "transfers.in_app" : "transfers.not_in_app")}>
     <SmallAvatar name={person.name} avatarUrl={person.avatarUrl} online={person.online} />
   </span>;
 }

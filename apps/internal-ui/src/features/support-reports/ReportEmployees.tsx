@@ -14,7 +14,7 @@ export function ReportEmployees({ report, employees }: { report: SupportReport; 
     {rows.map((row) => <tr key={row.employee} data-employee={row.employee}>
       <td><ReportEmployeeName row={row} employee={employees.find((item) => item.id === row.employee)} /></td>
       {(["accepted", "completed", "transferred"] as const).map((key) => <td key={key} data-metric={key}><ReportValue value={row.metrics.values[key]} title={!metricComplete(row.metrics, key) ? partialTitle : undefined} /></td>)}
-      {(["waiting", "handling", "firstResponse", "subsequentResponse"] as const).map((key) => <td key={key} data-metric={key} title={t(key.endsWith("Response") ? "reports.duration_mean" : "reports.duration_total")}>
+      {(["waiting", "handling", "firstResponse", "subsequentResponse"] as const).map((key) => <td key={key} data-metric={key} data-tip={t(key.endsWith("Response") ? "reports.duration_mean" : "reports.duration_total")}>
         <ReportValue value={metricDuration(row.metrics, key)} duration title={!metricComplete(row.metrics, key) ? partialTitle : undefined} />
       </td>)}
     </tr>)}

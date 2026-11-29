@@ -58,7 +58,7 @@ export function EmployeePasswordDialog({ issued, onClose }: { issued: IssuedPass
             <span>{t("admin.first_access_password")}</span>
             <span className="employee-password-value">
               <code>{masked ? "•".repeat(issued.password.length) : issued.password}</code>
-              <button className="employee-password-mask" type="button" title={masked ? t("common.show") : t("common.hide")} aria-label={masked ? t("common.show") : t("common.hide")} onClick={() => setMasked((value) => !value)}>
+              <button className="employee-password-mask" type="button" data-tip={masked ? t("common.show") : t("common.hide")} aria-label={masked ? t("common.show") : t("common.hide")} onClick={() => setMasked((value) => !value)}>
                 <Icon name={masked ? "eyeOff" : "eye"} size={16} strokeWidth={1.8} />
               </button>
               <CopyButton className="employee-password-copy" label={t("common.copy")} value={issued.password} />

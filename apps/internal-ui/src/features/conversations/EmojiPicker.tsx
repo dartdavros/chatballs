@@ -40,7 +40,7 @@ export function EmojiPicker({ onPick, disabled }: { onPick: (emoji: string) => v
         </div>
       )}
     >
-      <button className="composer-tool" title={t("common.emoji")} aria-label={t("common.emoji")} type="button" disabled={disabled}>
+      <button className="composer-tool" data-tip={t("common.emoji")} aria-label={t("common.emoji")} type="button" disabled={disabled}>
         <Icon name="smile" size={17} />
       </button>
     </Dropdown>

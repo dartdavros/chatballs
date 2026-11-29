@@ -80,7 +80,7 @@ export function PortalArticleFiles({ state, canManage }: {
               {image && !inserted && (
                 <button
                   className="portal-rail-file-insert"
-                  title={t("portals.insert_into_text")}
+                  aria-label={t("portals.insert_into_text")} data-tip={t("portals.insert_into_text")}
                   type="button"
                   onClick={() => insertText(`\n${fileMarkdown(file.name, file.path, true)}\n`)}
                 >
@@ -88,14 +88,14 @@ export function PortalArticleFiles({ state, canManage }: {
                 </button>
               )}
               <button
-                title={t("ai.copy_as_markdown")}
+                aria-label={t("ai.copy_as_markdown")} data-tip={t("ai.copy_as_markdown")}
                 type="button"
                 onClick={() => void navigator.clipboard?.writeText(fileMarkdown(file.name, file.path, image))}
               >
                 <Icon name="copy" size={13} strokeWidth={1.9} />
               </button>
               {canManage && (
-                <button className="portal-rail-file-remove" title={t("portals.delete_file")} type="button" onClick={() => void removeFile(file)}>
+                <button className="portal-rail-file-remove" aria-label={t("portals.delete_file")} data-tip={t("portals.delete_file")} type="button" onClick={() => void removeFile(file)}>
                   <Icon name="trash" size={13} strokeWidth={1.9} />
                 </button>
               )}

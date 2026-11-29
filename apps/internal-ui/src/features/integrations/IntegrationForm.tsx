@@ -21,7 +21,7 @@ export function IntegrationForm({ initial, kind, allowedProviders, title, onClos
     <Modal open title={title ?? (isEdit ? t("settings.edit_integration") : t("settings.new_integration"))} onCancel={onClose} footer={null} destroyOnClose>
       <div className="integration-form">
         {aiProvider ? (
-          <ProviderConnectionHeader provider={aiProvider} integration={initial ?? providerInfo} />
+          <ProviderConnectionHeader provider={aiProvider} integration={providerInfo ?? initial ?? undefined} />
         ) : isEdit || options.length === 1 ? (
           <FormField label={t("settings.type")} value={meta.label} />
         ) : (

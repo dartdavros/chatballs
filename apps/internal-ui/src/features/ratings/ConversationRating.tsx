@@ -31,7 +31,7 @@ function RatingResultCard({ result }: { result: RatingResult }) {
   return <section className="conversation-rating">
     <header><h4>{t("ratings.card_title")}</h4><small>{fmt.shortDateTime(result.receivedAt)}</small></header>
     <div className="conversation-rating-value"><strong>{fmt.number(result.value)}</strong><span>{t("ratings.out_of", { maximum: fmt.number(maximum) })}</span><b>{label}</b></div>
-    <div className="conversation-rating-scale">{result.scale.map(choice => <span key={choice.value} className={choice.value === result.value ? "is-selected" : ""} title={`${fmt.number(choice.value)} — ${choice.label}`}>{fmt.number(choice.value)}</span>)}</div>
+    <div className="conversation-rating-scale">{result.scale.map(choice => <span key={choice.value} className={choice.value === result.value ? "is-selected" : ""} data-tip={`${fmt.number(choice.value)} — ${choice.label}`}>{fmt.number(choice.value)}</span>)}</div>
     <small>{t("ratings.snapshot_scale", { minimum: fmt.number(minimum), maximum: fmt.number(maximum) })}</small>
     {result.comment && <p className="conversation-rating-comment">{result.comment}</p>}
     <div className="conversation-rating-responders"><span>{t("ratings.responders")}</span><div>{result.responders.map(person => <span key={person.id}>

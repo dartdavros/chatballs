@@ -14,6 +14,7 @@ export function ChatScopeTree({
   setScope,
   supervision,
   footer,
+  collapsed = false,
 }: {
   route: RouteKey;
   scope: DialogScope;
@@ -21,6 +22,7 @@ export function ChatScopeTree({
   setScope: (scope: DialogScope) => void;
   supervision?: OrganizationMembership;
   footer?: ReactNode;
+  collapsed?: boolean;
 }) {
   const inChat = route === "chat";
   const isActive = (candidate: DialogScope) =>
@@ -35,10 +37,13 @@ export function ChatScopeTree({
       <button
         className={`chat-scope-item is-top ${isActive({ kind: "all" }) ? "is-active" : ""}`}
         type="button"
+        aria-label={collapsed ? t("profile.all_conversations") : undefined}
+        data-tip={collapsed ? t("profile.all_conversations") : undefined}
+        data-tip-side="right"
         onClick={() => setScope({ kind: "all" })}
       >
         <Icon name="inbox" size={15} strokeWidth={1.9} />
-        <span>{t("profile.all_conversations")}</span>
+        <span className="hub-nav-label">{t("profile.all_conversations")}</span>
         {counters && <small>{counters.all}</small>}
       </button>
       {counters && (
@@ -49,10 +54,13 @@ export function ChatScopeTree({
               className={`chat-scope-item is-nested ${isActive({ kind: "group", id: group.id, label: group.name }) ? "is-active" : ""}`}
               key={group.id}
               type="button"
+              aria-label={collapsed ? group.name : undefined}
+              data-tip={collapsed ? group.name : undefined}
+              data-tip-side="right"
               onClick={() => setScope({ kind: "group", id: group.id, label: group.name })}
             >
               <i className="chat-scope-dot" style={{ background: groupColorOf(group.id, group.color) }} />
-              <span>{group.name}</span>
+              <span className="hub-nav-label">{group.name}</span>
               {supervision?.supervisionCapabilities?.includes("conversations.view") && supervision.supervisedGroups?.some((item) => item.id === group.id) && <Icon name="shield" size={13} />}
               <small>{group.count}</small>
             </button>
@@ -61,10 +69,13 @@ export function ChatScopeTree({
             <button
               className={`chat-scope-item is-nested ${isActive({ kind: "ungrouped" }) ? "is-active" : ""}`}
               type="button"
+              aria-label={collapsed ? t("common.no_group") : undefined}
+              data-tip={collapsed ? t("common.no_group") : undefined}
+              data-tip-side="right"
               onClick={() => setScope({ kind: "ungrouped" })}
             >
               <i className="chat-scope-dot is-muted" />
-              <span>{t("common.no_group")}</span>
+              <span className="hub-nav-label">{t("common.no_group")}</span>
               <small>{counters.ungrouped}</small>
             </button>
           )}
@@ -78,10 +89,13 @@ export function ChatScopeTree({
               className={`chat-scope-item is-nested ${isActive({ kind: "agent", id: agent.id, label: agent.name }) ? "is-active" : ""}`}
               key={agent.id}
               type="button"
+              aria-label={collapsed ? agent.name : undefined}
+              data-tip={collapsed ? agent.name : undefined}
+              data-tip-side="right"
               onClick={() => setScope({ kind: "agent", id: agent.id, label: agent.name })}
             >
               <span className="chat-scope-agent" style={{ color: agentColorOf(agent.id), background: `color-mix(in srgb, ${agentColorOf(agent.id)} 16%, var(--surface-card))` }}><Icon name="robot" size={11} strokeWidth={2.2} /></span>
-              <span>{agent.name}</span>
+              <span className="hub-nav-label">{agent.name}</span>
               <small>{agent.count}</small>
             </button>
           ))}

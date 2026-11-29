@@ -11,7 +11,7 @@ import { PresenceDot } from "../features/work-status/WorkStatusLabel";
 import { WorkStatusSaveError, WorkStatusSelector } from "../features/work-status/WorkStatusSelector";
 import type { OwnWorkStatus } from "../features/work-status/useOwnWorkStatus";
 
-export function SidebarUserMenu({ user, route, setRoute, onLogout, unreadCount = 0, onOpenNotifications, workStatus }: { user: SessionUser; route: RouteKey; setRoute: (route: RouteKey) => void; onLogout: () => void; unreadCount?: number; onOpenNotifications?: () => void; workStatus: OwnWorkStatus }) {
+export function SidebarUserMenu({ user, route, setRoute, onLogout, unreadCount = 0, onOpenNotifications, workStatus, collapsed = false }: { user: SessionUser; route: RouteKey; setRoute: (route: RouteKey) => void; onLogout: () => void; unreadCount?: number; onOpenNotifications?: () => void; workStatus: OwnWorkStatus; collapsed?: boolean }) {
   const [open, setOpen] = useState(false);
   const active = route === "profile";
   const menuItems = [
@@ -30,21 +30,31 @@ export function SidebarUserMenu({ user, route, setRoute, onLogout, unreadCount =
   ];
   return (
     <>
-      <WorkStatusConnectionNotice connectionLost={workStatus.connectionLost} />
+      {!collapsed && <WorkStatusConnectionNotice connectionLost={workStatus.connectionLost} />}
       {/* Кадр K2: статус и меню пользователя — две отдельные кнопки одного блока. */}
       <div className={`profile-link ${active ? "is-active" : ""}`}>
-        <span className="profile-avatar"><Avatar user={user} /><PresenceDot online={workStatus.online} own /></span>
-        <span>
+        <Dropdown menu={{ items: menuItems }} open={collapsed && open} onOpenChange={setOpen} disabled={!collapsed}
+          trigger={["click"]} placement="topLeft" overlayClassName="app-dropdown is-wide">
+          <button className="profile-avatar profile-avatar-trigger" type="button" aria-label={t("profile.user_menu")}
+            tabIndex={collapsed ? 0 : -1} aria-hidden={!collapsed} data-tip={collapsed ? user.fullName || user.email : undefined} data-tip-side="right">
+            <Avatar user={user} /><PresenceDot online={workStatus.online} own />
+            {collapsed && unreadCount > 0 && <i className="profile-unread" />}
+          </button>
+        </Dropdown>
+        <span className="profile-details" inert={collapsed}>
           <strong>{user.fullName || user.email}</strong>
           <WorkStatusSelector state={workStatus} organization={user.organizationName} />
         </span>
-        <Dropdown menu={{ items: menuItems }} open={open} onOpenChange={setOpen} trigger={["click"]} placement="topLeft" overlayClassName="app-dropdown is-wide">
-          <button className="row-menu-button profile-more" type="button" title={t("profile.user_menu")} aria-label={t("profile.user_menu")}>
-            {unreadCount > 0 && <i className="profile-unread" />}<Icon name="more" size={16} />
+        <Dropdown menu={{ items: menuItems }} open={!collapsed && open} onOpenChange={setOpen}
+          trigger={["click"]} placement="topLeft" overlayClassName="app-dropdown is-wide">
+          <button className="row-menu-button profile-more" type="button"
+            data-tip={t("profile.user_menu")} data-tip-side="right" aria-label={t("profile.user_menu")}>
+            <Icon name="more" size={16} />
+            {unreadCount > 0 && <i className="profile-unread" />}
           </button>
         </Dropdown>
       </div>
-      <WorkStatusSaveError state={workStatus} />
+      {!collapsed && <WorkStatusSaveError state={workStatus} />}
     </>
   );
 }

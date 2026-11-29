@@ -15,10 +15,10 @@ function StatusBar({ row }: { row: ReportEmployee }) {
   const values = row.workStatuses.values;
   const total = workStatusCodes.reduce((sum, key) => sum + values[key].observedSeconds, 0);
   if (!row.workStatuses.included || total === 0) return <ReportValue value={row.workStatuses.complete ? 0 : null} duration />;
-  return <span className="report-status-bar" title={!row.workStatuses.complete ? t("reports.partial") : undefined}>
+  return <span className="report-status-bar" data-tip={!row.workStatuses.complete ? t("reports.partial") : undefined}>
     {workStatusCodes.map((key) => <i key={key} className={values[key].currentIntervals > 0 ? "is-current" : ""}
       data-status={key} data-seconds={values[key].observedSeconds}
-      title={`${statusLabel(key)} · ${durationLabel(values[key].seconds)}${values[key].currentIntervals ? ` · ${t("reports.interval_running")}` : ""}`}
+      data-tip={`${statusLabel(key)} · ${durationLabel(values[key].seconds)}${values[key].currentIntervals ? ` · ${t("reports.interval_running")}` : ""}`}
       style={{ width: `${values[key].observedSeconds / total * 100}%`, "--status-color": statusColors[key] } as CSSProperties} />)}
   </span>;
 }

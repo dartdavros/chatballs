@@ -153,7 +153,7 @@ export function KnowledgeLibraryPage({
               placement="bottomRight"
               trigger={["click"]}
             >
-              <button aria-label={t("common.more")} className="knowledge-more-button" title={t("common.more")} type="button">
+              <button aria-label={t("common.more")} className="knowledge-more-button" data-tip={t("common.more")} type="button">
                 <Icon name="more" size={16} strokeWidth={2} />
               </button>
             </Dropdown>
@@ -307,7 +307,7 @@ export function KnowledgeLibraryPage({
                                 <small>{item.description}</small>
                               </span>
                               {item.attachments.length > 0 && (
-                                <small className="knowledge-name-files" title={t("ai.attachments_2")}>
+                                <small className="knowledge-name-files" data-tip={t("ai.attachments_2")}>
                                   <Icon name="attach" size={12} strokeWidth={1.9} />{item.attachments.length}
                                 </small>
                               )}

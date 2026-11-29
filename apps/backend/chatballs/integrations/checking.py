@@ -3,11 +3,11 @@ from django.utils import timezone
 
 from chatballs.i18n import t
 from chatballs.integrations import checks
-from chatballs.integrations.chatrouter_balance import read_balance
+from chatballs.integrations.chatrouter_balance import chatrouter_connection, read_balance
 from chatballs.integrations.external_check import check_external_server
 from chatballs.integrations.external_server import is_external_server
 from chatballs.integrations.models import Integration, IntegrationProvider, IntegrationStatus
-from chatballs.integrations.openai_urls import DEFAULT_OPENAI_BASE_URL, normalize_base_url
+from chatballs.integrations.openai_urls import DEFAULT_OPENAI_BASE_URL
 from chatballs.integrations.provider_presets import COMPATIBLE_PRESETS
 from chatballs.integrations.runtime import advance_revision_after_successful_check
 from chatballs.tenancy.context import TenantContext
@@ -30,13 +30,10 @@ _CHECKS = {
 
 
 def check_chatrouter(integration: Integration) -> checks.CheckResult:
-    base_url = normalize_base_url(
-        integration.config.get("base_url") or COMPATIBLE_PRESETS[IntegrationProvider.CHATROUTER]
-    )
-    proxy_url = integration.config.get("proxy_url", "")
-    ok, detail, meta = checks.check_custom(secret=integration.secret, base_url=base_url, proxy_url=proxy_url)
+    base_url, secret, proxy_url = chatrouter_connection(integration)
+    ok, detail, meta = checks.check_custom(secret=secret, base_url=base_url, proxy_url=proxy_url)
     if ok:
-        meta["provider_balance"] = read_balance(base_url=base_url, secret=integration.secret, proxy_url=proxy_url)
+        meta["provider_balance"] = read_balance(base_url=base_url, secret=secret, proxy_url=proxy_url)
     return ok, detail, meta
 
 

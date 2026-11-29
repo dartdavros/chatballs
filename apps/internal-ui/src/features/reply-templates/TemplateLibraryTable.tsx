@@ -42,11 +42,11 @@ export function TemplateLibraryTable({ library, onEdit, onDelete }: {
           <div className="settings-group-actions">
             {library.canManage ? (
               <>
-                <button aria-label={t("common.edit")} title={t("common.edit")} type="button" onClick={() => onEdit(item)}><Icon name="edit" size={14} /></button>
-                <button aria-label={t("common.delete")} title={t("common.delete")} className="is-danger" type="button" onClick={() => onDelete(item)}><Icon name="trash" size={14} /></button>
+                <button aria-label={t("common.edit")} data-tip={t("common.edit")} type="button" onClick={() => onEdit(item)}><Icon name="edit" size={14} /></button>
+                <button aria-label={t("common.delete")} data-tip={t("common.delete")} className="is-danger" type="button" onClick={() => onDelete(item)}><Icon name="trash" size={14} /></button>
               </>
             ) : (
-              <span className="template-library-lock" role="img" aria-label={t("templates.readonly_row")} title={t("templates.readonly_row")}><Icon name="lock" size={14} /></span>
+              <span className="template-library-lock" role="img" aria-label={t("templates.readonly_row")} data-tip={t("templates.readonly_row")}><Icon name="lock" size={14} /></span>
             )}
           </div>
         </div>

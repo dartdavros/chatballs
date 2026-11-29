@@ -39,7 +39,7 @@ export function WorkStatusSelector({ state, organization }: { state: OwnWorkStat
       overlayClassName="app-dropdown has-wrapped-options work-status-menu"
       menu={{ items }}
     >
-      <button type="button" className="row-menu-button work-status-trigger" title={t("work_status.title")} aria-busy={Boolean(pending)}>
+      <button type="button" className="row-menu-button work-status-trigger" data-tip={t("work_status.title")} aria-busy={Boolean(pending)}>
         {pending ? (
           <span className="work-status is-saving">
             <WorkStatusIcon code={pending.status} />

@@ -151,7 +151,7 @@ export function KnowledgeCategoriesPage({
                       drop(node.id, dropPosition(event, Boolean(node.isSystem)));
                     }}
                   >
-                    <span className="knowledge-category-grip" title={t("ai.drag")}><Icon name="grip" size={15} strokeWidth={2} /></span>
+                    <span className="knowledge-category-grip" data-tip={t("ai.drag")}><Icon name="grip" size={15} strokeWidth={2} /></span>
                     {editing ? (
                       <>
                         <input
@@ -190,7 +190,7 @@ export function KnowledgeCategoriesPage({
                           <span className="knowledge-category-actions">
                             <button
                               disabled={depth >= 2}
-                              title={depth >= 2 ? t("ai.categories_do_not_nest_deeper") : t("ai.add_nested_one")}
+                              aria-label={t("ai.add_nested_one")} data-tip={depth >= 2 ? t("ai.categories_do_not_nest_deeper") : t("ai.add_nested_one")}
                               type="button"
                               onClick={() => { setEditingId(null); setCreateParentId(node.id); setDraftName(""); }}
                             >
@@ -198,7 +198,7 @@ export function KnowledgeCategoriesPage({
                             </button>
                             <button
                               disabled={Boolean(node.isSystem)}
-                              title={node.isSystem ? t("ai.system_category_cannot_renamed") : t("ai.rename")}
+                              aria-label={t("ai.rename")} data-tip={node.isSystem ? t("ai.system_category_cannot_renamed") : t("ai.rename")}
                               type="button"
                               onClick={() => { setCreateParentId(undefined); setEditingId(node.id); setDraftName(node.name); }}
                             >
@@ -206,7 +206,7 @@ export function KnowledgeCategoriesPage({
                             </button>
                             <button
                               className={`knowledge-category-delete${block ? " is-blocked" : ""}`}
-                              title={block ? t("ai.cannot_delete_because", { reason: block }) : t("ai.delete_category")}
+                              aria-label={t("ai.delete_category")} data-tip={block ? t("ai.cannot_delete_because", { reason: block }) : t("ai.delete_category")}
                               type="button"
                               onClick={() => (block
                                 ? setBlocked({ name: node.name, reason: block })

@@ -25,12 +25,12 @@ export function RunJournal({ open, openRetention }: { open: (id: string) => void
           <div className="run-table-row" key={run.id}>
             <span className="run-number run-cell-muted">{fmt.number(run.number)}</span>
             <div>
-              <button type="button" className="link is-strong" title={run.name} onClick={() => open(run.id)}>{run.name}</button>
-              <small title={run.connection}>{run.connection}</small>
+              <button type="button" className="link is-strong" data-tip={run.name} onClick={() => open(run.id)}>{run.name}</button>
+              <small data-tip={run.connection}>{run.connection}</small>
             </div>
             <span className="run-initiator">
               <Avatar employee={{ fullName: run.initiator, email: "", avatarUrl: "" }} />
-              <span title={run.initiator}>{run.initiator}</span>
+              <span data-tip={run.initiator}>{run.initiator}</span>
             </span>
             <span className="run-cell-muted">{run.conversationId ? fmt.number(run.conversationId) : "—"}</span>
             <span className="run-cell-muted">{fmt.shortDateTime(run.createdAt)}</span>

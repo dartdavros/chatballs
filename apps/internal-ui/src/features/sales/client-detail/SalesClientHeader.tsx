@@ -35,7 +35,7 @@ export function SalesClientHeader({ client, canEdit = false, openConversation, o
         <div className="sales-client-detail-name-row">
           <h2>{client.name}</h2>
           <code>{client.cid}</code>
-          {canEdit && onSave && !editing && <button className="sales-client-edit" type="button" title={t("common.edit_item")} aria-label={t("sales.edit_contact")} onClick={() => setEditing(true)}><Icon name="edit" size={14} /></button>}
+          {canEdit && onSave && !editing && <button className="sales-client-edit" type="button" data-tip={t("common.edit_item")} aria-label={t("sales.edit_contact")} onClick={() => setEditing(true)}><Icon name="edit" size={14} /></button>}
         </div>
         {editing && onSave ? (
           <ContactEditForm
@@ -57,7 +57,7 @@ export function SalesClientHeader({ client, canEdit = false, openConversation, o
               ))}
               <span className="sales-client-detail-channels">
                 {client.channels.map((channel) => (
-                  <i style={{ background: channel.bg, color: channel.color }} title={channel.full} key={channel.code}>
+                  <i style={{ background: channel.bg, color: channel.color }} data-tip={channel.full} key={channel.code}>
                     <ChannelGlyph provider={channel.code} size={13} />{channel.full}
                   </i>
                 ))}

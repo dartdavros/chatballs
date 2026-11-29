@@ -1,11 +1,14 @@
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useId, type ReactNode } from "react";
 import { CallOverlay } from "./CallOverlay";
 import { Composer } from "./Composer";
 import { EmailContinuationProvider } from "./EmailContinuationContext";
 import { ConversationAccessLost } from "./ConversationAccessLost";
+import { ConversationContextPane } from "./ConversationContextPane";
 import { ConversationThread } from "./ConversationThread";
 import { DialogList } from "./DialogList";
-import { IconButton } from "../../shared/ui-controls";
+import { PaneToggle } from "../../shared/PaneToggle";
+import { useMediaQuery } from "../../shared/useMediaQuery";
+import { usePanePreference } from "../../shared/usePanePreference";
 import { fetchConversation, type ApiConversation, type ConversationCounters } from "./model";
 import type { ConversationListItem } from "./types";
 import type { DialogScope } from "./workspaceScope";
@@ -14,10 +17,11 @@ import { t } from "../../i18n";
 import { conversationAction } from "./supervision";
 import { ConversationRunsProvider } from "../integrations/runs/ConversationRunsProvider";
 import { ConversationRunPanel } from "../integrations/runs/ConversationRunPanel";
+import "./pane-motion.css";
 export type { DialogScope } from "./workspaceScope";
 export { scopeLabel } from "./workspaceScope";
 
-export function ConversationWorkspace({ isOwner = false, canDelete = false, retainsReplyAfterTransfer = false, viewerId = null, listTitle, searchPlaceholder, renderContextPanel, mobileHeader, hint, initialConversationId, scope, setScope, counters, showScopeSwitcher = true }: {
+export function ConversationWorkspace({ isOwner = false, canDelete = false, retainsReplyAfterTransfer = false, viewerId = null, listTitle, searchPlaceholder, renderContextPanel, mobileHeader, hint, initialConversationId, scope, setScope, counters, showScopeSwitcher = true, onExpandSidebar }: {
   isOwner?: boolean;
   /** Удалять диалоги могут владелец и администратор (то же проверяет сервер). */
   canDelete?: boolean;
@@ -36,26 +40,39 @@ export function ConversationWorkspace({ isOwner = false, canDelete = false, reta
   setScope: (scope: DialogScope) => void;
   counters: ConversationCounters | null;
   showScopeSwitcher?: boolean;
+  onExpandSidebar?: () => void;
   /** Кто отвечает — для переменных шаблонов ответов. */
 }) {
   const {
-    listTab, setListTab, sort, setSort, ctxOpen, setCtxOpen, mobileDialogOpen,
-    setMobileDialogOpen, listCollapsed, setListCollapsed, search, setSearch,
+    listTab, setListTab, sort, setSort, mobileDialogOpen,
+    setMobileDialogOpen, search, setSearch,
     selectedId, setSelectedId, detail, detailError, actionError, setActionError,
     settledSearch, list, feed, callController, dialogs, selectedDialog,
     detailLoaded, controlMode, applyUpdated, accessLost, setAccessLost, revocation, clearRevocation,
     onClaim, onRelease, onReturnQueue, onClose, onSpam, onDelete,
   } = useConversationWorkspace({ initialConversationId, scope, counters, viewerId });
-  const openRunContext = useCallback(() => setCtxOpen(true), [setCtxOpen]);
+  const contextId = useId();
+  const narrowContext = useMediaQuery("(max-width: 1024px)");
+  const mobileList = useMediaQuery("(max-width: 768px)");
+  const [listOpen, setListOpen] = usePanePreference("dialogList", true);
+  const listHidden = !listOpen && !mobileList;
+  const expandList = listHidden ? () => setListOpen(true) : undefined;
+  const [overlayContextOpen, setOverlayContextOpen] = usePanePreference("contact.overlay", false);
+  const [dockedContextOpen, setDockedContextOpen] = usePanePreference("contact", true);
+  const contextOpen = narrowContext ? overlayContextOpen && (!mobileList || mobileDialogOpen) : dockedContextOpen;
+  const setContextOpen = narrowContext ? setOverlayContextOpen : setDockedContextOpen;
+  const openRunContext = useCallback(() => setContextOpen(true), [setContextOpen]);
 
   return (
     <ConversationRunsProvider conversationId={detailLoaded ? detail?.id ?? null : null} openContext={openRunContext}>
-    <div className={`sales-dialogs ${ctxOpen ? "is-ctx-open" : ""} ${mobileDialogOpen ? "is-mobile-dialog" : ""} ${listCollapsed ? "is-list-collapsed" : ""}`}>
+    <div className={`sales-dialogs ${contextOpen ? "is-ctx-open" : ""} ${mobileDialogOpen ? "is-mobile-dialog" : ""} ${listHidden ? "is-list-collapsed" : ""}`}>
       <DialogList
+        collapsed={listHidden}
+        onExpandSidebar={onExpandSidebar}
         viewerId={viewerId}
         sort={sort}
         setSort={setSort}
-        onCollapse={() => setListCollapsed(true)}
+        onCollapse={() => setListOpen(false)}
         scope={scope}
         counters={counters}
         setScope={setScope}
@@ -81,24 +98,22 @@ export function ConversationWorkspace({ isOwner = false, canDelete = false, reta
         mobileHeader={mobileHeader}
         hint={hint}
       />
-      {accessLost && <ConversationAccessLost detail={accessLost} onBack={() => setAccessLost("")} />}
-      {!selectedDialog && !accessLost && (
+      {!selectedDialog && (
         <section className="sales-conversation">
-          {/* Свёрнутый список без выбранного диалога: вернуть его больше неоткуда —
-              шапки переписки, где живёт та же кнопка, здесь нет. */}
-          {listCollapsed && (
+          {expandList && (
             <div className="sales-conversation-head">
-              <IconButton bare icon="collapseLeft" iconSize={17} label={t("conversations.show_list")} className="list-expand" onClick={() => setListCollapsed(false)} />
+              <PaneToggle label={t("conversations.show_list")} expanded={false} mirrored onClick={expandList} />
             </div>
           )}
-          <div className="sales-conversation-empty">{t("conversations.pick_conversation")}</div>
+          {accessLost ? <ConversationAccessLost detail={accessLost} onBack={() => setAccessLost("")} />
+            : <div className="sales-conversation-empty">{t("conversations.pick_conversation")}</div>}
         </section>
       )}
       {selectedDialog && (
       <EmailContinuationProvider key={selectedDialog.id} id={selectedDialog.id} enabled={selectedDialog.channel === "WEB"} messageIds={feed.rows.flatMap((row) => row.kind === "message" ? [row.message.id] : [])}>
       <section className="sales-conversation enter-surface" key={selectedDialog.id}>
-        {ctxOpen && <button className="ctx-backdrop" type="button" aria-label={t("admin.close_panel")} onClick={() => setCtxOpen(false)} />}
-        <ConversationThread revocation={revocation} onBack={clearRevocation} retainsReplyAfterTransfer={retainsReplyAfterTransfer} onUpdated={applyUpdated} onRefresh={() => { if (selectedId != null) void fetchConversation(selectedId).then(applyUpdated).catch(() => void list.refresh()); }} controlMode={controlMode} dialog={selectedDialog} detail={detail} feed={feed} isOwner={isOwner} onExpandList={listCollapsed ? () => setListCollapsed(false) : undefined} viewerId={viewerId} onClaim={onClaim} onRelease={onRelease} onClose={onClose} onSpam={onSpam} onReturnQueue={onReturnQueue} canDelete={canDelete} onDelete={onDelete} onDiagnosticError={setActionError} onToggleContext={() => setCtxOpen((open) => !open)} onMobileBack={() => setMobileDialogOpen(false)} />
+        <button className="ctx-backdrop" type="button" aria-label={t("admin.close_panel")} inert={!narrowContext || !contextOpen} onClick={() => setContextOpen(false)} />
+        <ConversationThread revocation={revocation} onBack={clearRevocation} retainsReplyAfterTransfer={retainsReplyAfterTransfer} onUpdated={applyUpdated} onRefresh={() => { if (selectedId != null) void fetchConversation(selectedId).then(applyUpdated).catch(() => void list.refresh()); }} controlMode={controlMode} dialog={selectedDialog} detail={detail} feed={feed} isOwner={isOwner} onExpandList={expandList} viewerId={viewerId} onClaim={onClaim} onRelease={onRelease} onClose={onClose} onSpam={onSpam} onReturnQueue={onReturnQueue} canDelete={canDelete} onDelete={onDelete} onDiagnosticError={setActionError} contextOpen={contextOpen} contextId={contextId} onToggleContext={() => setContextOpen(!contextOpen)} onMobileBack={() => setMobileDialogOpen(false)} />
         {!revocation && (detailError || actionError || feed.errorText) && <div className="sales-conversation-error">{detailError || actionError || feed.errorText}</div>}
         <CallOverlay
           open={callController.open}
@@ -138,7 +153,7 @@ export function ConversationWorkspace({ isOwner = false, canDelete = false, reta
       </section>
       </EmailContinuationProvider>
       )}
-      {selectedDialog && <ConversationRunPanel>{renderContextPanel({
+      {selectedDialog && <ConversationContextPane id={contextId} open={contextOpen}><ConversationRunPanel>{renderContextPanel({
         dialog: selectedDialog,
         detail,
         applyConversation: applyUpdated,
@@ -146,9 +161,9 @@ export function ConversationWorkspace({ isOwner = false, canDelete = false, reta
         // («Настройки → Голосовые и звонки»), почта звонков не поддерживает.
         startCall: detail?.access?.actions.includes("conversations.call") && detail.lifecycle === "OPEN" && (detail.connection?.audioCalls || detail.connection?.videoCalls) ? (kind) => void callController.start(kind) : null,
         // Кадр S2: выдвижная панель закрывается крестиком в её шапке.
-        closeContext: () => setCtxOpen(false),
+        closeContext: () => setContextOpen(false),
         assignmentTimeoutMinutes: counters?.assignmentTimeoutMinutes,
-      })}</ConversationRunPanel>}
+      })}</ConversationRunPanel></ConversationContextPane>}
     </div>
     </ConversationRunsProvider>
   );

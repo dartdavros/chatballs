@@ -21,7 +21,7 @@ import { ServiceAnnouncementBanner } from "../features/updates/ServiceAnnounceme
 import { ExternalChecksContext, useExternalChecks } from "../features/updates/useExternalChecks";
 import { ShellRouteContent } from "./ShellRouteContent";
 import { isConnectionWorkspace } from "./ConnectionRouteContent";
-import { useMediaQuery } from "../shared/useMediaQuery";
+import { useShellSidebar } from "./useShellSidebar";
 import { useDocumentTitle } from "../shared/useDocumentTitle";
 import { useLanguage } from "../i18n/useLanguage";
 import { routeTitle } from "../routes";
@@ -29,15 +29,13 @@ import { routeTitle } from "../routes";
 export function Shell({ navigationVersion, route, setRoute, settingsSection, openSettingsRoute, selectedEmployeeId, selectedAgentId, selectedKnowledgeId, selectedConversationId, selectedClientId, selectedChannelId, selectedIntegrationId, openWebIntegrationRoute, openServerRoute, openScenarioRoute, resolveLegacyIntegrationRoute, openServiceConnectionRoute, selectedSupportPortalId, portalSettingsSection, openChannelRoute, openSupportPortalRoute, openPortalSettingsRoute, openEmployeeRoute, openAgentRoute, openKnowledgeRoute, openKnowledgeEditorRoute, openConversationRoute, openClientRoute, user, data, reload, onUserUpdated, onLogout, onSwitchOrganization, onOrganizationCreated }: { navigationVersion: number; route: RouteKey; setRoute: (route: RouteKey) => void; settingsSection: SettingsSectionKey | null; openSettingsRoute: (section: SettingsSectionKey | null) => void; selectedEmployeeId: number | null; selectedAgentId: number | null; selectedKnowledgeId: number | null; selectedConversationId: number | null; selectedClientId: number | null; selectedChannelId: number | null; selectedIntegrationId: number | null; openWebIntegrationRoute: (id: number) => void; openServerRoute: (id: number) => void; openScenarioRoute: (id: string) => void; resolveLegacyIntegrationRoute: (route: RouteKey, id: number | null) => void; openServiceConnectionRoute: (id: number) => void; selectedSupportPortalId: number | null; portalSettingsSection: PortalSettingsSectionKey | null; openEmployeeRoute: (employeeId: number) => void; openAgentRoute: (agentId: number) => void; openKnowledgeRoute: (knowledgeId: number) => void;
   openKnowledgeEditorRoute: (knowledgeId: number | null) => void; openConversationRoute: (conversationId: number) => void; openClientRoute: (clientId: number) => void; openChannelRoute: (channelId: number) => void; openSupportPortalRoute: (portalId: number) => void; openPortalSettingsRoute: (portalId: number, section?: PortalSettingsSectionKey) => void; user: SessionUser; data: AppData; reload: () => void; onUserUpdated: (user: SessionUser) => void; onLogout: () => void; onSwitchOrganization: (organizationPublicId: string) => void; onOrganizationCreated: (identity: AuthenticatedUser, organizationPublicId: string) => void }) {
   useLanguage();
-  useDocumentTitle(routeTitle(route));
+  useDocumentTitle(routeTitle(route), user.organizationName);
   const externalChecks = useExternalChecks(canManagePlatform(user));
   const main = useRef<HTMLElement>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
   const [waitingCount, setWaitingCount] = useState(0);
-  // Кадры S2/M1: рейка или ☰ раскрывают сайдбар поверх контента.
-  const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const manager = isManager(user);
   // Охват чата живёт здесь: сотрудницкий сайдбар и страница чата делят одно
   // состояние (дизайн-базлайн v2 §4.1).
@@ -46,13 +44,8 @@ export function Shell({ navigationVersion, route, setRoute, settingsSection, ope
   // здесь, потому что ссылка «Начало работы» в субменю «Настроек» читает тот
   // же прогресс.
   const onboarding = useOnboardingState({ user, setRoute, openSettings: openSettingsRoute });
-  const compactSidebar = useMediaQuery("(max-width: 1024px)");
   const tourTarget = onboarding.tourIndex === null ? null : onboarding.steps[onboarding.tourIndex]?.target.element;
-  useEffect(() => {
-    if (!compactSidebar || !tourTarget?.startsWith("nav-")) return;
-    setSidebarExpanded(true);
-    return () => setSidebarExpanded(false);
-  }, [compactSidebar, tourTarget]);
+  const sidebar = useShellSidebar(tourTarget);
 
   const loadWaitingCount = useCallback(async () => {
     try {
@@ -164,7 +157,8 @@ export function Shell({ navigationVersion, route, setRoute, settingsSection, ope
             />
           )}
           <div className={`hub-shell ${isDialogsWorkspace ? "is-chat-route" : ""} ${isSettings ? "is-settings-route" : ""} ${isProfile ? "is-profile-route" : ""} ${isContacts ? "is-contacts-route" : ""}`}>
-            <Sidebar route={route} user={user} setRoute={setRoute} onLogout={onLogout} onSwitchOrganization={onSwitchOrganization} waitingCount={waitingCount} chatScope={chatScope.scope} setChatScope={chatScope.setScope} chatCounters={chatScope.counters} unreadCount={unreadCount} onOpenNotifications={() => { setNotifOpen(true); void loadNotifications(); }} expanded={sidebarExpanded} setExpanded={setSidebarExpanded} />
+            <Sidebar route={route} user={user} setRoute={setRoute} onLogout={onLogout} onSwitchOrganization={onSwitchOrganization} waitingCount={waitingCount} chatScope={chatScope.scope} setChatScope={chatScope.setScope} chatCounters={chatScope.counters} unreadCount={unreadCount} onOpenNotifications={() => { setNotifOpen(true); void loadNotifications(); }} expanded={sidebar.expanded} setExpanded={sidebar.setExpanded}
+              compact={sidebar.compact} collapsed={sidebar.collapsed} onCollapse={sidebar.collapse} onExpand={sidebar.expand} />
             <div className="hub-main">
               {manager && <DemoInstallBanner reload={reload} />}
               <UpdateBanner enabled={canManagePlatform(user)} />
@@ -172,7 +166,7 @@ export function Shell({ navigationVersion, route, setRoute, settingsSection, ope
                   «назад» живут в самой странице, уведомления — в меню профиля сайдбара. */}
               <main ref={main} tabIndex={-1} className={`hub-scroll ${hasWorkspaceBackground ? "workspace-background" : ""} ${isDialogsWorkspace ? "sales-dialogs-scroll" : ""} ${isAiFullWidth ? "ai-fullwidth-scroll" : ""} ${isSettings ? "settings-scroll" : ""} ${isProfile ? "profile-scroll" : ""} ${isContacts ? "contacts-scroll" : ""} ${isAgents ? "agents-scroll" : ""} ${isEmployees ? "employees-scroll" : ""} ${isAudit ? "audit-scroll" : ""} ${isPortals ? "portals-scroll" : ""} ${isKnowledge || isKnowledgeEditor ? "knowledge-scroll" : ""}`}>
                 <div key={isConnectionWorkspace(route) || route === "skills" ? `${route}:${navigationVersion}` : route} className={`hub-page enter-surface ${isSalesWorkspace || isSupportWorkspace ? "sales-workspace-page" : ""} ${isDialogsWorkspace ? "sales-dialogs-page" : ""} ${isAiFullWidth ? "ai-fullwidth-page" : ""} ${isSettings ? "settings-page" : ""} ${isProfile ? "profile-page-shell" : ""} ${isContacts ? "contacts-page-shell" : ""} ${isAgents ? "agents-page-shell" : ""} ${isEmployees ? "employees-page-shell" : ""} ${isAudit ? "audit-page-shell" : ""} ${isKnowledge ? "knowledge-page-shell" : ""} ${isKnowledgeEditor ? "knowledge-editor-shell" : ""} ${isPortals ? "portals-page-shell" : ""}`}>
-                  <ShellRouteContent settingsSection={settingsSection} openSettings={openSettingsRoute} chatScope={chatScope.scope} setChatScope={chatScope.setScope} chatCounters={chatScope.counters} chatScopeSwitcher={manager} route={route} data={data} selectedEmployeeId={selectedEmployeeId} selectedAgentId={selectedAgentId} selectedKnowledgeId={selectedKnowledgeId} selectedConversationId={selectedConversationId} selectedClientId={selectedClientId} openClient={openClientRoute} selectedChannelId={selectedChannelId} openChannel={openChannelRoute} selectedIntegrationId={selectedIntegrationId} openWebIntegration={openWebIntegrationRoute} openServer={openServerRoute} openScenario={openScenarioRoute} resolveLegacyIntegration={resolveLegacyIntegrationRoute} openServiceConnection={openServiceConnectionRoute} selectedSupportPortalId={selectedSupportPortalId} portalSettingsSection={portalSettingsSection} openSupportPortal={openSupportPortalRoute} openPortalSettings={openPortalSettingsRoute} openConversation={openConversationRoute} openEmployee={openEmployee} openAgent={openAgentRoute} openKnowledge={openKnowledgeRoute} openKnowledgeEditor={openKnowledgeEditorRoute} onAgentLoaded={() => undefined} onChannelLoaded={() => undefined} reload={reload} setRoute={setRoute} user={user} onUserUpdated={onUserUpdated} onLogout={onLogout} onOpenSidebar={() => setSidebarExpanded(true)} onOrganizationCreated={onOrganizationCreated} />
+                  <ShellRouteContent settingsSection={settingsSection} openSettings={openSettingsRoute} chatScope={chatScope.scope} setChatScope={chatScope.setScope} chatCounters={chatScope.counters} chatScopeSwitcher={manager} route={route} data={data} selectedEmployeeId={selectedEmployeeId} selectedAgentId={selectedAgentId} selectedKnowledgeId={selectedKnowledgeId} selectedConversationId={selectedConversationId} selectedClientId={selectedClientId} openClient={openClientRoute} selectedChannelId={selectedChannelId} openChannel={openChannelRoute} selectedIntegrationId={selectedIntegrationId} openWebIntegration={openWebIntegrationRoute} openServer={openServerRoute} openScenario={openScenarioRoute} resolveLegacyIntegration={resolveLegacyIntegrationRoute} openServiceConnection={openServiceConnectionRoute} selectedSupportPortalId={selectedSupportPortalId} portalSettingsSection={portalSettingsSection} openSupportPortal={openSupportPortalRoute} openPortalSettings={openPortalSettingsRoute} openConversation={openConversationRoute} openEmployee={openEmployee} openAgent={openAgentRoute} openKnowledge={openKnowledgeRoute} openKnowledgeEditor={openKnowledgeEditorRoute} onAgentLoaded={() => undefined} onChannelLoaded={() => undefined} reload={reload} setRoute={setRoute} user={user} onUserUpdated={onUserUpdated} onLogout={onLogout} onOpenSidebar={sidebar.openOverlay} onExpandSidebar={sidebar.collapsed ? sidebar.expand : undefined} onOrganizationCreated={onOrganizationCreated} />
                 </div>
               </main>
             </div>

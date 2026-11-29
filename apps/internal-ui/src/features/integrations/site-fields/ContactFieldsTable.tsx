@@ -19,7 +19,7 @@ export function ContactFieldsTable() {
         <td><code>{field.key}</code></td><td>{t(field.label)}</td>
         <td><span className="site-field-type"><FieldTypeIcon type={field.type} />{t(`site_fields.${field.type}`)}</span></td>
         <td>{t(field.target)}</td>
-        <td><span className="site-field-type" title={t("site_fields.ai_masked_hint")}><Icon name="mask" size={13} strokeWidth={1.9} />{t("site_fields.ai_masked")}</span></td>
+        <td><span className="site-field-type" data-tip={t("site_fields.ai_masked_hint")}><Icon name="mask" size={13} strokeWidth={1.9} />{t("site_fields.ai_masked")}</span></td>
       </tr>)}</tbody>
     </table>
   </div>;

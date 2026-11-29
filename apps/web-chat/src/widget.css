@@ -33,6 +33,15 @@
 :where(.cb-bubble--client) { background: var(--cb-accent); color: #fff; border-radius: 16px 4px 16px 16px; }
 :where(.cb-bubble--agent) { background: #fff; border: 1px solid #eee; color: #262626; }
 :where(.cb-bubble--audio) { padding: 8px; }
+:where(.cb-message-link) {
+  color: var(--cb-info-text, #0958d9);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+:where(.cb-bubble--client .cb-message-link) { color: inherit; }
+:where(.cb-message-link:hover) { text-decoration-thickness: 2px; }
 :where(.cb-message-content:has(.prepared-message)) { width: 340px; min-width: 0; }
 :where(.cb-bubble:has(.prepared-message)) { padding: 8px; white-space: normal; }
 :where(.cb-message-time) { font-size: 11px; color: #bfbfbf; margin-top: 4px; margin-right: 4px; text-align: right; }

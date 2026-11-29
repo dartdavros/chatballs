@@ -15,7 +15,7 @@
   border-bottom: 1px solid var(--n-8);
 }
 
-.sales-context-tabs button {
+.sales-context-tabs button:not(.panel-icon-button) {
   flex: 1;
   padding: 13px 0;
   color: var(--n-4);
@@ -33,26 +33,15 @@
   font-weight: 600;
 }
 
-/* Крестик выдвижной панели (кадр S2) — только на ≤1024px. */
-.sales-context-tabs button.ctx-close {
+/* Кнопка выдвижной панели — только на узком экране. */
+.sales-context-tabs .panel-icon-button.ctx-close {
   display: none;
-  flex: none;
-  width: 36px;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  margin-bottom: 0;
-  color: var(--n-4);
-  border-bottom: 0;
-}
-
-.sales-context-tabs button.ctx-close:hover {
-  color: var(--n-2);
+  align-self: center;
 }
 
 @media (max-width: 1024px) {
-  .sales-context-tabs button.ctx-close {
-    display: flex;
+  .sales-context-tabs .panel-icon-button.ctx-close {
+    display: inline-flex;
   }
 }
 
@@ -648,20 +637,18 @@
 
 .ctx-contact-name {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   margin-top: 12px;
 }
 
 .ctx-contact-name strong {
   min-width: 0;
-  overflow: hidden;
   color: var(--n-1);
   font-size: 20px;
   font-weight: 700;
   line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .ctx-contact-description {
@@ -671,24 +658,9 @@
   line-height: 1.5;
 }
 
-/* Карандаш у имени (макет: 24px, r6, иконка 14). */
 .ctx-edit-contact {
-  width: 24px;
-  height: 24px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   flex: none;
-  border: 0;
-  border-radius: 6px;
-  padding: 0;
-  color: var(--n-5);
-  background: transparent;
-}
-
-.ctx-edit-contact:hover {
-  color: var(--n-2);
-  background: var(--n-9);
+  margin-inline-start: auto;
 }
 
 /* Inline-правка карточки контакта — тот же стандарт полей, что у заметки. */
@@ -1012,7 +984,8 @@
   gap: 6px;
 }
 
-.ctx-add-label {
+.ctx-add-label,
+.ctx-edit-contact {
   height: 26px;
   display: inline-flex;
   align-items: center;
@@ -1026,7 +999,8 @@
   font-weight: 500;
 }
 
-.ctx-add-label:hover {
+.ctx-add-label:hover,
+.ctx-edit-contact:hover {
   color: var(--n-2);
   border-color: var(--n-5);
 }

@@ -8,7 +8,7 @@ export function ComposerVoiceRecorder({ recorder }: { recorder: ReturnType<typeo
   return (
     <div className="sales-composer">
       <div className="voice-recorder">
-        <button aria-label={t("conversations.cancel_recording")} className="voice-recorder-cancel" title={t("conversations.cancel_recording")} type="button" onClick={recorder.cancel}>
+        <button aria-label={t("conversations.cancel_recording")} className="voice-recorder-cancel" data-tip={t("conversations.cancel_recording")} type="button" onClick={recorder.cancel}>
           <Icon name="trash" size={16} />
         </button>
         <span className="voice-recorder-timer"><i />{formatDuration(recorder.seconds)}</span>

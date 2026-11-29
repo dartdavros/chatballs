@@ -44,7 +44,7 @@ export function ServiceAnnouncementBanner({ announcements, onDismissLast }: {
           </a>
         )}
       </div>
-      <button className="demo-install-close" type="button" aria-label={close} title={close} onClick={() => dismiss(message.id)}>
+      <button className="demo-install-close" type="button" aria-label={close} data-tip={close} onClick={() => dismiss(message.id)}>
         <Icon name="close" size={14} strokeWidth={2} />
       </button>
     </section>

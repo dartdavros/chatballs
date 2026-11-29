@@ -1,5 +1,5 @@
 import { Modal } from "antd";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { fmt, t, tn } from "../../../i18n";
 import { Icon } from "../../../shared/icons";
 import { LoadingState } from "../../../shared/ui";
@@ -7,6 +7,7 @@ import { Button, SearchInput } from "../../../shared/ui-controls";
 import { actionSearchWords, buildActionPickerGroups } from "./actionPickerModel";
 import { ActionPickerTree } from "./ActionPickerTree";
 import type { ManualActionDetail } from "./types";
+import { useActionPickerExpansion } from "./useActionPickerExpansion";
 import { useManualActionPicker } from "./useManualActionPicker";
 import "./manual-action-menu.css";
 
@@ -16,26 +17,12 @@ export function ManualActionPicker({ conversationId, conversationTitle, onClose,
   const state = useManualActionPicker(conversationId, onSelected);
   const close = () => { state.dismiss(); onClose(); };
   const [search, setSearch] = useState("");
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
-  const [collapsedSearch, setCollapsedSearch] = useState<Set<string>>(() => new Set());
-  const initialized = useRef(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const groups = useMemo(() => buildActionPickerGroups(state.items ?? [], search), [state.items, search]);
   const searching = actionSearchWords(search).length > 0;
+  const { expanded, collapsedSearch, toggle, resetSearchExpansion } = useActionPickerExpansion(searching);
   const count = groups.reduce((total, group) => total + group.count, 0);
-  useEffect(() => {
-    if (initialized.current || !state.items) return;
-    initialized.current = true;
-    const defaults = new Set<string>();
-    let first = buildActionPickerGroups(state.items)[0];
-    while (first) { defaults.add(first.key); first = first.groups[0]; }
-    setExpanded(defaults);
-  }, [state.items]);
-  const changeSearch = (value: string) => { setSearch(value); setCollapsedSearch(new Set()); };
-  const toggle = (key: string) => {
-    const update = searching ? setCollapsedSearch : setExpanded;
-    update(current => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next; });
-  };
+  const changeSearch = (value: string) => { setSearch(value); resetSearchExpansion(); };
   const context = [conversationTitle, t("runs.conversation", { number: fmt.number(conversationId) })].filter(Boolean).join(" · ");
   return <Modal className="agent-knowledge-modal manual-action-picker" open width={680} centered destroyOnHidden
     title={<div><strong>{t("run_action_picker.title")}</strong><p className="manual-action-context">{context}</p></div>}

@@ -45,10 +45,6 @@
 .run-launch-source { margin: 0; color: var(--n-4); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .manual-action-chevron { transition: none; } }
 @media (pointer: coarse) { .manual-action-group { min-height: 44px; } }
-@media (max-width: 767px) {
-  .run-launch-trigger .run-launch-label { display: none; }
-  .run-launch-trigger.row-menu-button { width: 36px; padding: 0; }
-}
 @media (max-width: 480px) {
   .manual-action-picker .ant-modal-content { padding: 19px 16px; max-height: calc(100dvh - 24px); }
   .manual-action-picker .ant-modal-close { right: 16px; top: 19px; }

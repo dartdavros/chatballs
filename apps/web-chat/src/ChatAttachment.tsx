@@ -1,5 +1,6 @@
 import { formatBytes } from "./chatFormat";
 import { t } from "./i18n";
+import { MessageLinks } from "./MessageLinks";
 export type BubbleAttachment = { name: string; contentType: string; size: number; available: boolean; url: string; inlineUrl: string };
 
 // Фото догружается после появления пузыря: лента, прижатая к низу, доезжает до него.
@@ -27,7 +28,7 @@ export function AttachmentContent({ attachment, text, light }: { attachment: Bub
             {attachment.url ? <a href={attachment.url} download={attachment.name} style={{ fontSize: 12.5, fontWeight: 600, color: light ? "#fff" : "var(--cb-info-text, #1677ff)", textDecoration: "none", flex: "none" }}>{t("chat.download")}</a> : <span style={{ fontSize: 12, color: muted }}>{t("chat.file_unavailable")}</span>}
           </div>
         )}
-      {text && <div style={{ marginTop: 6 }}>{text}</div>}
+      {text && <div style={{ marginTop: 6 }}><MessageLinks text={text} /></div>}
     </div>
   );
 }

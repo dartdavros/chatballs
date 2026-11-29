@@ -30,11 +30,11 @@ export function ParticipantsSection({ detail, viewerId }: { detail: ApiConversat
         <SmallAvatar name={row.member.name} avatarUrl={row.member.avatarUrl} online={row.online} />
         <span className="participant-name">{row.member.name}{row.userId === viewerId ? t("common.you_suffix") : ""}</span>
         <WorkStatusLabel value={row.workStatus} />
-        {canManage && <button type="button" disabled={model.busy} title={t("participants.remove")} aria-label={t("participants.remove_title", { name: row.member.name })} onClick={() => setRemoving(row)}><Icon name="close" size={12} /></button>}
+        {canManage && <button type="button" disabled={model.busy} data-tip={t("participants.remove")} aria-label={t("participants.remove_title", { name: row.member.name })} onClick={() => setRemoving(row)}><Icon name="close" size={12} /></button>}
       </div>)}
     </div>
     {canManage && <><button type="button" className="participant-add-button" disabled={full || model.busy || !model.roster}
-      title={t(full ? "participants.limit_reached" : "participants.add")} onClick={() => setAdding(!adding)}><Icon name="plus" size={13} />{t("participants.add")}</button>
+      data-tip={t(full ? "participants.limit_reached" : "participants.add")} onClick={() => setAdding(!adding)}><Icon name="plus" size={13} />{t("participants.add")}</button>
       {full && <p className="participant-help">{tn("participants.limit_note", limit!, { limit: fmt.number(limit!) })}</p>}
     </>}
     {adding && canManage && <ParticipantAddForm current={model.roster?.items ?? []} assigneeId={detail.assignedOperatorId} busy={model.busy} failed={model.failure?.kind === "add"}

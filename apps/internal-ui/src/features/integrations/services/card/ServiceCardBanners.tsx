@@ -18,7 +18,7 @@ export function ServiceCardBanners({ connection, service, justConnected, onHide,
     <>
       {justConnected && connection.status !== "lost" && (
         <ServiceAlert tone="success" title={t("services.connected_title", { service })} text={t("services.connected_text")}
-          action={<button className="service-alert-close" type="button" title={t("services.hide")} aria-label={t("services.hide")} onClick={onHide}><Icon name="close" size={14} /></button>} />
+          action={<button className="service-alert-close" type="button" data-tip={t("services.hide")} aria-label={t("services.hide")} onClick={onHide}><Icon name="close" size={14} /></button>} />
       )}
       {connection.status === "lost" && (
         <ServiceAlert tone="error" title={failure?.title ?? t("services.lost_title")} text={failure?.text ?? t("services.lost_text")}

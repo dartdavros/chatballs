@@ -25,7 +25,7 @@ export function TransferRecipients(props: TransferRecipientsProps) {
           {people.filter((person) => person.assignmentAllowed === allowed).map((person) =>
             <button type="button" key={person.id} className={`transfer-recipient-row ${recipient === person.id ? "is-selected" : ""}`}
               disabled={disabled || !allowed} onClick={() => onChoose(person.id)}
-              aria-pressed={recipient === person.id} title={!allowed ? t("transfers.status_forbidden") : undefined}>
+              aria-pressed={recipient === person.id} data-tip={!allowed ? t("transfers.status_forbidden") : undefined}>
               <span className="transfer-person">
                 <TransferRecipientAvatar person={person} />
                 <span><strong>{person.name}</strong><small>{recipientPresence(person)}</small></span>

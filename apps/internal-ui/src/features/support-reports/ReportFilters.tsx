@@ -43,7 +43,7 @@ export function ReportFilters({ filters, directory, groups, change, reset, perio
         options={all} selected={restrictedGroup || (value && (key !== "timezone" || value !== directory.timezone)) ? [value] : []}
         open={open === key} onOpenChange={(show) => setOpen(show ? key : "")}
         onSelect={(selected) => { change({ ...filters, [key]: selected, ...(key === "transport" ? { connection: "" } : {}) }); setOpen(""); }} />;
-      return restrictedGroup ? <span className="report-filter-hint" key={key} title={t("reports.controlled_groups_hint")}>{dropdown}</span> : dropdown;
+      return restrictedGroup ? <span className="report-filter-hint" key={key} data-tip={t("reports.controlled_groups_hint")}>{dropdown}</span> : dropdown;
     })}
     <Button variant="secondary" onClick={reset}>{t("reports.reset")}</Button>
   </div>;

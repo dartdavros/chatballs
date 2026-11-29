@@ -16,7 +16,7 @@ export function ComposerDraftButton({ state, agentName, onRequest }: { state: Dr
   return (
     <button
       className={`composer-tool is-labeled is-ai is-${state}`}
-      title={title}
+      data-tip={title}
       type="button"
       // Недоступная кнопка остаётся видимой и объясняет причину подсказкой.
       aria-disabled={state === "off" || state === "busy"}

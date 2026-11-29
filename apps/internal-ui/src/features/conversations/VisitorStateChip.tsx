@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { fmt, t } from "../../i18n";
+import { t } from "../../i18n";
 import { Icon } from "../../shared/icons";
 import { fetchVisitorState } from "./emailApi";
 import type { VisitorState } from "./emailTypes";
 import { summarizeVisitor } from "./visitorState";
+import { visitorDuration } from "./visitorDuration";
 import "./email-continuation.css";
 
 export function VisitorStateChip({ conversationId, paused = false }: { conversationId: number; paused?: boolean }) {
@@ -24,10 +25,10 @@ export function VisitorStateChip({ conversationId, paused = false }: { conversat
   }, [conversationId, paused]);
   if (state === undefined) return null;
   const summary = summarizeVisitor(state), { kind } = summary;
-  const minutes = summary.since ? Math.max(0, Math.floor((Date.now() - Date.parse(summary.since)) / 60000)) : 0;
+  const duration = summary.since ? visitorDuration(summary.since) : "";
   const timeKey = kind === "closed" ? "visitor.closed_time" : kind === "hidden" ? "visitor.hidden_time" : kind === "lost" ? "visitor.lost_time" : null;
   const icon = kind === "open" ? "eye" : kind === "closed" || kind === "hidden" ? "eyeOff" : kind === "lost" ? "refresh" : "info";
-  return <span className={`visitor-state-chip is-${kind}`} title={t(`visitor.${kind}_hint`)}>
-    <Icon name={icon} size={12} />{minutes && timeKey ? t(timeKey, { minutes: fmt.number(minutes) }) : t(`visitor.${kind}`)}
+  return <span className={`visitor-state-chip is-${kind}`} data-tip={t(`visitor.${kind}_hint`)}>
+    <Icon name={icon} size={12} />{duration && timeKey ? t(timeKey, { duration }) : t(`visitor.${kind}`)}
   </span>;
 }

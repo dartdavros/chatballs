@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { MessagePresentation } from "@chatballs/contracts";
 import "./prepared-message.css";
 import { snapshotDocument, snapshotText } from "./snapshot";
@@ -12,10 +12,11 @@ export type PreparedContent = MessagePresentation & { text: string };
  * It has no allow-scripts, forms, popups or navigation permissions, and retains
  * the server CSP. No observer or other executable code is injected into it.
  */
-export function PreparedMessage({ content, mode, title }: {
+export function PreparedMessage({ content, mode, title, renderText = text => text }: {
   content: PreparedContent;
   mode?: "html" | "text";
   title: string;
+  renderText?: (text: string) => ReactNode;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const observer = useRef<ResizeObserver | null>(null);
@@ -36,7 +37,7 @@ export function PreparedMessage({ content, mode, title }: {
     observer.current = new ResizeObserver(update);
     observer.current.observe(document.body);
   }
-  if (!documentSource) return <div className="prepared-message-text">{snapshotText(content.text)}</div>;
+  if (!documentSource) return <div className="prepared-message-text">{renderText(snapshotText(content.text))}</div>;
   return <div className="prepared-message" style={{ height }}>
     <iframe className="prepared-message-measure" ref={frame} aria-hidden="true" tabIndex={-1}
       sandbox="allow-same-origin" referrerPolicy="no-referrer" srcDoc={documentSource}

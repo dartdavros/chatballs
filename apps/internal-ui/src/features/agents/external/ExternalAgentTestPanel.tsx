@@ -28,9 +28,9 @@ export function ExternalAgentTestPanel({ card, onClose }: { card: AgentCard; onC
     onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } }}>
     <header className="agent-test-head"><div><strong id={titleId}>{t("agent_test.title")}</strong>
       <small>{et("agent.external")} · {card.externalExecution?.name}</small></div>
-      <button type="button" disabled={chat.busy || waiting} title={t("agent_test.restart")} aria-label={t("agent_test.restart")}
+      <button type="button" disabled={chat.busy || waiting} data-tip={t("agent_test.restart")} aria-label={t("agent_test.restart")}
         onClick={() => void chat.restart().then(() => { setMessage(""); input.current?.focus(); })}><Icon name="refresh" size={15} strokeWidth={2.2} /></button>
-      <button type="button" title={t("common.close")} aria-label={t("common.close")} onClick={onClose}><Icon name="close" size={15} strokeWidth={2.4} /></button>
+      <button type="button" data-tip={t("common.close")} aria-label={t("common.close")} onClick={onClose}><Icon name="close" size={15} strokeWidth={2.4} /></button>
     </header>
     <div className="agent-action-test-mode is-warning" data-external-test><strong>{et("test.externalMode")}</strong><p>{et("test.externalTestWarning")}</p></div>
     {chat.loadError ? <ErrorScreen retry={chat.reload} /> : !chat.definition ? <LoadingState />

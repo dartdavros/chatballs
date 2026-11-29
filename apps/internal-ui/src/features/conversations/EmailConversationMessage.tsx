@@ -21,7 +21,7 @@ export function EmailConversationMessage({ message, actor }: { message: ApiMessa
     <div className="email-message-content">
       {actor && <strong className="email-message-actor">{actor}</strong>}
       <div className={`email-message-card ${outbound ? "" : "is-inbound"}`}>
-        <header><Icon name="mail" size={13} /><span title={heading}>{heading}</span></header>
+        <header><Icon name="mail" size={13} /><span data-tip={heading}>{heading}</span></header>
         <div className="email-message-body"><strong>{transport.subject ?? operation?.subject}</strong>
           {message.kind === "file" ? <FileMessage message={message} /> : outbound ? <p>{message.text}</p> : <EmailMessageBody html={message.contentHtml} text={message.text} />}
         </div>

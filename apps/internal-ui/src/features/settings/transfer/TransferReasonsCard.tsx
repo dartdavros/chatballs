@@ -32,7 +32,7 @@ export function TransferReasonsCard() {
             <Button variant="secondary" disabled={busy} onClick={state.cancel}>{t("common.cancel")}</Button>
             <Button variant="primary" disabled={busy} onClick={() => void state.save()}>{t("common.save")}</Button>
           </> : <>
-            {reason.isActive && <button className="row-menu-button" type="button" title={t("transfers.rename")} disabled={busy} onClick={() => state.edit(reason.id, reason.name)}><Icon name="edit" size={14} /></button>}
+            {reason.isActive && <button className="row-menu-button" type="button" aria-label={t("transfers.rename")} data-tip={t("transfers.rename")} disabled={busy} onClick={() => state.edit(reason.id, reason.name)}><Icon name="edit" size={14} /></button>}
             <button className="link is-muted" type="button" disabled={busy} onClick={() => void state.toggle(reason.id, !reason.isActive)}>{t(reason.isActive ? "transfers.disable" : "transfers.enable")}</button>
           </>}
         </div>

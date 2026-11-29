@@ -7,9 +7,9 @@ export function ComposerAttachment({ file, disabled, onRemove }: { file: File; d
   return (
     <div className="composer-attachment">
       <Icon name="paperclip" size={14} />
-      <strong title={file.name}>{file.name}</strong>
+      <strong data-tip={file.name}>{file.name}</strong>
       <small>{formatSize(file.size)}</small>
-      <button aria-label={t("common.remove_file")} title={t("common.remove_file")} type="button" disabled={disabled} onClick={onRemove}>
+      <button aria-label={t("common.remove_file")} data-tip={t("common.remove_file")} type="button" disabled={disabled} onClick={onRemove}>
         <Icon name="xCircle" size={15} />
       </button>
     </div>

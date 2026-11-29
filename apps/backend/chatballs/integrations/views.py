@@ -51,7 +51,7 @@ class IntegrationDetailView(IntegrationAPIView):
         return self.result(request, management.delete, integration_id, status=204)
 
 
-class IntegrationTestView(IntegrationAPIView):
+class IntegrationRemoteAPIView(IntegrationAPIView):
     tenant_manages_own_transaction = True
 
     def check_permissions(self, request):
@@ -60,6 +60,17 @@ class IntegrationTestView(IntegrationAPIView):
         with tenant_atomic(request.tenant_context):
             super().check_permissions(request)
 
+
+class IntegrationBalanceView(IntegrationRemoteAPIView):
+    required_capability = "integrations.view"
+
+    def get(self, request, integration_id):
+        response = self.result(request, management.provider_balance, integration_id, audited=False)
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+class IntegrationTestView(IntegrationRemoteAPIView):
     def post(self, request, integration_id):
         return self.result(request, management.checked, integration_id, request.data)
 

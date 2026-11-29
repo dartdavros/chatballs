@@ -1,9 +1,8 @@
 import { Fragment, useMemo, useRef } from "react";
 
 import { Icon } from "../../shared/icons";
-import { IconButton } from "../../shared/ui-controls";
+import { PaneToggle } from "../../shared/PaneToggle";
 import { ConversationActions } from "./ConversationActions";
-import { TransferAction } from "../transfers/TransferAction";
 import { useConversationTransfer } from "../transfers/useConversationTransfer";
 import { ContactAvatar } from "./ContactAvatar";
 import { ConversationComment } from "./ConversationComment";
@@ -23,14 +22,15 @@ import { fmt, t } from "../../i18n";
 import { pathFromRoute, routeFromPath } from "../../router";
 import "./history-layout.css";
 import { useConversationRuns } from "../integrations/runs/conversationContext";
-import { ManualActionMenu } from "../integrations/runs/ManualActionMenu";
+import { useManualActionMenu } from "../integrations/runs/ManualActionMenu";
 import { RunFeedCard } from "../integrations/runs/RunFeedCard";
 import { mergeRunFeed } from "../integrations/runs/feed";
 import { withExternalNotices } from "./externalFeed";
 import { ExternalExecutionNotice, ExternalExecutionWaiting } from "./ExternalExecutionNotice";
 
-export function ConversationThread({ controlMode, dialog, detail, feed, isOwner = false, onClaim, onRelease, onClose, onSpam, onReturnQueue, canDelete = false, onDelete, onDiagnosticError, onToggleContext, onMobileBack, onExpandList, viewerId = null, onUpdated, onRefresh, retainsReplyAfterTransfer = false, revocation, onBack }: { controlMode: ControlMode; dialog: ConversationListItem | null; detail: ApiConversation | null; feed: ConversationFeed; isOwner?: boolean; onClaim: () => void; onRelease: () => void; onClose: () => void; onSpam: () => Promise<boolean>; onReturnQueue: () => void; canDelete?: boolean; onDelete: () => Promise<boolean>; onDiagnosticError: (error: string) => void; onToggleContext?: () => void; onMobileBack?: () => void; onExpandList?: () => void; viewerId?: number | null; onUpdated: (next: ApiConversation) => void; onRefresh: () => void; retainsReplyAfterTransfer?: boolean; revocation?: SupervisionRevocation | null; onBack?: () => void }) {
+export function ConversationThread({ controlMode, dialog, detail, feed, isOwner = false, onClaim, onRelease, onClose, onSpam, onReturnQueue, canDelete = false, onDelete, onDiagnosticError, onToggleContext, contextOpen, contextId, onMobileBack, onExpandList, viewerId = null, onUpdated, onRefresh, retainsReplyAfterTransfer = false, revocation, onBack }: { controlMode: ControlMode; dialog: ConversationListItem | null; detail: ApiConversation | null; feed: ConversationFeed; isOwner?: boolean; onClaim: () => void; onRelease: () => void; onClose: () => void; onSpam: () => Promise<boolean>; onReturnQueue: () => void; canDelete?: boolean; onDelete: () => Promise<boolean>; onDiagnosticError: (error: string) => void; onToggleContext?: () => void; contextOpen?: boolean; contextId?: string; onMobileBack?: () => void; onExpandList?: () => void; viewerId?: number | null; onUpdated: (next: ApiConversation) => void; onRefresh: () => void; retainsReplyAfterTransfer?: boolean; revocation?: SupervisionRevocation | null; onBack?: () => void }) {
   const transfer = useConversationTransfer(detail, onUpdated, onRefresh, retainsReplyAfterTransfer);
+  const manualAction = useManualActionMenu(dialog?.name);
   const timelineRef = useRef<HTMLDivElement>(null);
   // Сообщения переписки и внутренние комментарии — одна лента по времени.
   const services = useConversationRuns();
@@ -60,7 +60,7 @@ export function ConversationThread({ controlMode, dialog, detail, feed, isOwner 
       <div className="sales-conversation-head">
         {/* Кадр M2: на мобильном лента — отдельный экран, назад к списку. */}
         {onMobileBack && <button className="mobile-back" type="button" aria-label={t("conversations.back_conversation_list")} onClick={onMobileBack}><Icon name="arrow" size={19} /></button>}
-        {onExpandList && <IconButton bare icon="collapseLeft" iconSize={17} label={t("conversations.show_list")} className="list-expand" onClick={onExpandList} />}
+        {onExpandList && <PaneToggle label={t("conversations.show_list")} expanded={false} mirrored onClick={onExpandList} />}
         <div className="sales-conversation-person">
           <span className="sales-conversation-avatar-wrap">
             <ContactAvatar avatarUrl={dialog.avatarUrl} initials={dialog.initials} background={dialog.avatarBg} className="sales-conversation-avatar" />
@@ -77,19 +77,18 @@ export function ConversationThread({ controlMode, dialog, detail, feed, isOwner 
           </div>
         </div>
         <div className="sales-conversation-actions">
-          <ManualActionMenu conversationTitle={dialog.name} />
-          {transfer.available && <TransferAction onOpen={transfer.open} />}
           {/* Одно действие взятия (решение 2): очередь и AI — primary; у другого
               сотрудника — вторичная кнопка; «ведёте вы» — «Вернуть AI». */}
           {detail?.access?.canControl && (controlMode === "waiting" || controlMode === "ai") && (
             <button className="sales-claim-button" onClick={onClaim}><Icon name="check" size={15} />{t("conversations.take_conversation")}</button>
           )}
           {controlMode === "assigned" && detail?.access?.canControl && <button className="sales-secondary-action" onClick={onClaim}>{t("conversations.take_conversation")}</button>}
-          {controlMode === "human" && detail?.canReleaseToAi && detail?.access?.canControl && detail.isAssignedToViewer && <button className="sales-secondary-action" onClick={onRelease}>{t("conversations.hand_back_ai")}</button>}
-          {detail?.access?.isParticipant && !detail.isAssignedToViewer && <span className="participant-chip" title={t("participants.chip_title")}><Icon name="team" size={14} />{t("participants.chip")}</span>}
-          {/* Кадр S2: на узком экране контекст-панель — выдвижная, кнопка в шапке. */}
-          {onToggleContext && <IconButton icon="user" label={t("conversations.conversation_context")} className="ctx-toggle" onClick={onToggleContext} />}
-          <ConversationActions qualityHref={qualityHref} open={detail?.lifecycle === "OPEN" && !!detail.access?.canControl} canReturnQueue={controlMode === "human"} onClose={onClose} onSpam={onSpam} onReturnQueue={onReturnQueue} canDelete={canDelete} onDelete={onDelete} conversationId={dialog.id} canExportDiagnostics={canDelete} onDiagnosticError={onDiagnosticError} onTransfer={transfer.available ? transfer.open : undefined} />
+          {detail?.access?.isParticipant && !detail.isAssignedToViewer && <span className="participant-chip" data-tip={t("participants.chip_title")}><Icon name="team" size={14} />{t("participants.chip")}</span>}
+          <ConversationActions qualityHref={qualityHref} open={detail?.lifecycle === "OPEN" && !!detail.access?.canControl} canReturnQueue={controlMode === "human"} onClose={onClose} onSpam={onSpam} onReturnQueue={onReturnQueue} canDelete={canDelete} onDelete={onDelete} conversationId={dialog.id} canExportDiagnostics={canDelete} onDiagnosticError={onDiagnosticError} onTransfer={transfer.available ? transfer.open : undefined}
+            onManualAction={manualAction.open} manualActionBusy={manualAction.busy}
+            onRelease={controlMode === "human" && detail?.canReleaseToAi && detail?.access?.canControl && detail.isAssignedToViewer ? onRelease : undefined} />
+          {onToggleContext && <PaneToggle className="ctx-toggle" label={t(contextOpen ? "conversations.hide_context_panel" : "conversations.show_context_panel")}
+            expanded={Boolean(contextOpen)} controls={contextId} mirrored={contextOpen} onClick={onToggleContext} />}
         </div>
       </div>
       <div className="sales-timeline" ref={timelineRef} onScroll={onScroll}>
@@ -111,6 +110,7 @@ export function ConversationThread({ controlMode, dialog, detail, feed, isOwner 
           {detail?.externalExecution?.waiting && <ExternalExecutionWaiting long={detail.externalExecution.waiting === "long"} />}
         </div>
       </div>
+      {manualAction.overlay}
       {transfer.overlay}
     </>
   );

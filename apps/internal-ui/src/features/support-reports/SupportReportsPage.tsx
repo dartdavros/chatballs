@@ -43,7 +43,7 @@ export function SupportReportsPage({ onDialogs }: { onDialogs: () => void }) {
         group={groups.find((item) => String(item.id) === filters?.group)?.name}
         connection={directory?.connections.find((item) => String(item.id) === filters?.connection)?.name}
         retry={state.retry} reset={state.reset} selectPeriod={() => setPeriodOpen(true)} /> : result && directory && <>
-        {!late && !result.report.coverage.complete && <div className="report-coverage" title={coverageTitle(result.report)}><Icon name="warning" size={16} />
+        {!late && !result.report.coverage.complete && <div className="report-coverage" data-tip={coverageTitle(result.report)}><Icon name="warning" size={16} />
           <span><b>{t("reports.partial_banner")}</b> {result.report.coverage.availableFrom ? coverageTitle(result.report) : t("reports.partial_note")}</span>
         </div>}
         {tab === "conversations" ? <><ReportMetrics report={result.report} /><ReportChart days={result.days} /><ReportEmployees report={result.report} employees={directory.employees} /></>

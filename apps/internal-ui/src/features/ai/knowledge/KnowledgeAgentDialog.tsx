@@ -69,7 +69,7 @@ export function KnowledgeAgentDialog({
             <h3>{mode === "attach" ? t("ai.attach_agent") : t("ai.detach_from_agent")}</h3>
             <p>{t("ai.selected_one_agent_note", { count: tn("plural.knowledge", items.length) })}</p>
           </div>
-          <button aria-label={t("common.close")} className="knowledge-dialog-close" title={t("common.close")} type="button" onClick={onCancel}>
+          <button aria-label={t("common.close")} className="knowledge-dialog-close" data-tip={t("common.close")} type="button" onClick={onCancel}>
             <Icon name="close" size={15} strokeWidth={2.2} />
           </button>
         </div>

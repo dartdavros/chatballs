@@ -33,7 +33,7 @@ export function FileMessage({ message, syntax = "markdown", caption = true }: {
       {image
         ? (
           <>
-            <button className="file-message-image" type="button" title={name} onClick={() => setLightbox(true)}>
+            <button className="file-message-image" type="button" data-tip={name} onClick={() => setLightbox(true)}>
               <img src={`${url}?inline`} alt={name} onLoad={scrollFeedToLatest} />
             </button>
             <ImageLightbox open={lightbox} url={`${url}?inline`} downloadUrl={url} name={name} size={message.attachmentSize} onClose={() => setLightbox(false)} />
@@ -43,7 +43,7 @@ export function FileMessage({ message, syntax = "markdown", caption = true }: {
           <div className="file-message-card">
             <span className="file-message-icon"><Icon name="paperclip" size={16} /></span>
             <div className="file-message-meta">
-              <strong title={name}>{name}</strong>
+              <strong data-tip={name}>{name}</strong>
               <small>{message.attachmentSize ? formatSize(message.attachmentSize) : ""}</small>
             </div>
             <a className="link" href={url} download={name}>{t("common.download")}</a>

@@ -82,8 +82,8 @@ export function TemplateTaxonomyCard({ kind, scope, items, templates, reload }: 
           <strong>{mark}{item.name}</strong>
           <span className="template-taxonomy-count">{fmt.number(count(item.id))}</span>
           <div className="settings-group-actions">
-            <button aria-label={t("templates.rename")} title={t("templates.rename")} type="button" disabled={busy} onClick={() => { setEditing(item.id); setName(item.name); setError(null); }}><Icon name="edit" size={14} /></button>
-            <button aria-label={t("common.delete")} title={t("common.delete")} className="is-danger" type="button" disabled={busy} onClick={() => setDeleting(item)}><Icon name="trash" size={14} /></button>
+            <button aria-label={t("templates.rename")} data-tip={t("templates.rename")} type="button" disabled={busy} onClick={() => { setEditing(item.id); setName(item.name); setError(null); }}><Icon name="edit" size={14} /></button>
+            <button aria-label={t("common.delete")} data-tip={t("common.delete")} className="is-danger" type="button" disabled={busy} onClick={() => setDeleting(item)}><Icon name="trash" size={14} /></button>
           </div>
         </div>
       ))}

@@ -33,7 +33,7 @@ export function PortalArticleEditorText({ state }: { state: PortalArticleEditorS
             <button
               className={tool.accent ? "is-accent" : ""}
               key={tool.key}
-              title={tool.title}
+              aria-label={tool.title} data-tip={tool.title}
               type="button"
               onClick={() => {
                 if (tool.key === "image") {

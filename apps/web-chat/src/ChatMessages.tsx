@@ -11,6 +11,7 @@ import { t } from "./i18n";
 import { widgetClasses as classes } from "./widgetClasses";
 import { AnswerPlayback } from "./speech/AnswerPlayback";
 import type { AnswerPlaybackControl } from "./speech/useAnswerPlayback";
+import { MessageLinks } from "./MessageLinks";
 
 export function SystemMessage({ text, neutral = false }: { text: string; neutral?: boolean }) {
   return <div style={{ textAlign: "center", margin: "12px 0" }}><span style={neutral
@@ -42,7 +43,8 @@ export function Bubble({ author, authorName, authorAvatarUrl, text, accent, time
       : author === "ai" && snapshot?.northWindDocument
         ? <ChatProposalDocument document={snapshot.northWindDocument} text={text} />
       : author === "ai" && snapshot && (snapshot.formatVersion !== undefined || snapshot.presentation !== undefined)
-        ? <PreparedMessage content={{ ...snapshot, text }} title={t("chat.formatted_message")} /> : text;
+        ? <PreparedMessage content={{ ...snapshot, text }} title={t("chat.formatted_message")}
+          renderText={plainText => <MessageLinks text={plainText} />} /> : <MessageLinks text={text} />;
   if (author === "client") {
     return (
       <div className={`${classes.message} ${classes.messageClient}`}>
@@ -68,7 +70,7 @@ export function Typing({ accent, authorName }: { accent: string; authorName: str
   return (
     <div style={{ marginBottom: 6 }}>
       <AuthorRow accent={accent} name={authorName} operator={false} />
-      <div style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "#fff", border: "1px solid #eee", borderRadius: "4px 16px 16px 16px", padding: "11px 15px" }}>
+      <div className={classes.bubble + " " + classes.bubbleAgent} style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
         <span style={{ fontSize: 12.5, color: "var(--cb-neutral-text, #8c8c8c)" }}>{t("chat.typing")}</span>
         <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
           {[0, 0.2, 0.4].map((delay) => <span key={delay} style={{ width: 6, height: 6, borderRadius: "50%", background: accent, animation: `wcTyping 1.2s infinite ease-in-out ${delay}s` }} />)}

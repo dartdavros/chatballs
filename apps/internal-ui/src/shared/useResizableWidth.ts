@@ -15,7 +15,9 @@ function readStored(key: string, fallback: number, min: number, max: number): nu
   }
 }
 
-export function useResizableWidth(key: string, { fallback, min, max }: { fallback: number; min: number; max: number }) {
+export function useResizableWidth(key: string, { fallback, min, max, edge = "right" }: {
+  fallback: number; min: number; max: number; edge?: "left" | "right";
+}) {
   const [width, setWidth] = useState(() => readStored(key, fallback, min, max));
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ startX: number; startWidth: number } | null>(null);
@@ -35,7 +37,8 @@ export function useResizableWidth(key: string, { fallback, min, max }: { fallbac
     setDragging(true);
     const move = (moveEvent: PointerEvent) => {
       if (!drag.current) return;
-      const next = drag.current.startWidth + moveEvent.clientX - drag.current.startX;
+      const delta = moveEvent.clientX - drag.current.startX;
+      const next = drag.current.startWidth + (edge === "left" ? -delta : delta);
       setWidth(Math.min(max, Math.max(min, Math.round(next))));
     };
     const up = () => {
@@ -50,7 +53,7 @@ export function useResizableWidth(key: string, { fallback, min, max }: { fallbac
     document.body.style.userSelect = "none";
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
-  }, [width, min, max]);
+  }, [width, min, max, edge]);
 
   const reset = useCallback(() => setWidth(fallback), [fallback]);
 

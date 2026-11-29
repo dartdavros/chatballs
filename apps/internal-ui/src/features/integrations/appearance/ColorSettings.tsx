@@ -20,7 +20,7 @@ export function ColorSettings({ accent, customHex, custom, onPreset, onHex }: {
       <span className="widget-appearance-label">{t("widget_appearance.color")}</span>
       <div className="widget-color-presets">
         {COLOR_PRESETS.map(({ hex, label }) => (
-          <button key={hex} type="button" title={t(label)} aria-pressed={(!custom || invalid) && accent.toLowerCase() === hex}
+          <button key={hex} type="button" aria-label={t(label)} data-tip={t(label)} aria-pressed={(!custom || invalid) && accent.toLowerCase() === hex}
             className="widget-color-preset" style={{ "--swatch": hex } as CSSProperties} onClick={() => onPreset(hex)}>
             <span>{(!custom || invalid) && accent.toLowerCase() === hex && <Icon name="check" size={15} strokeWidth={3} />}</span>
             <small>{t(label)}</small>

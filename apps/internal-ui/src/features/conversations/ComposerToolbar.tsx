@@ -34,12 +34,12 @@ export function ComposerToolbar({ audience, busy, voiceAvailable, templates, box
       {audience !== "comment" && (
         <>
           <EmojiPicker onPick={onEmoji} disabled={busy} />
-          <button className="composer-tool" title={t("common.attach")} aria-label={t("common.attach_file")} type="button" disabled={busy} onClick={() => fileInputRef.current?.click()}>
+          <button className="composer-tool" data-tip={t("common.attach")} aria-label={t("common.attach_file")} type="button" disabled={busy} onClick={() => fileInputRef.current?.click()}>
             <Icon name="paperclip" size={17} />
           </button>
           <input ref={fileInputRef} type="file" hidden onChange={(event) => { onFile(event.target.files?.[0] ?? null); event.target.value = ""; }} />
           {voiceAvailable && (
-            <button className="composer-tool" title={t("conversations.record_voice_message")} aria-label={t("conversations.record_voice_message")} type="button" onClick={onRecord}>
+            <button className="composer-tool" data-tip={t("conversations.record_voice_message")} aria-label={t("conversations.record_voice_message")} type="button" onClick={onRecord}>
               <Icon name="mic" size={17} />
             </button>
           )}
@@ -55,13 +55,13 @@ export function ComposerToolbar({ audience, busy, voiceAvailable, templates, box
         getPopupContainer={() => boxRef.current ?? document.body}
         popupRender={() => <ComposerTemplatesMenu templates={templates} />}
       >
-        <button className="composer-tool is-labeled" title={t("conversations.reply_templates")} type="button" disabled={busy}>
+        <button className="composer-tool is-labeled" data-tip={t("conversations.reply_templates")} type="button" disabled={busy}>
           <Icon name="text" size={16} />{t("conversations.templates")}
         </button>
       </Dropdown>
       {audience === "reply" && draftButton}
       <span className="composer-spacer" />
-      <button className="composer-send" type="button" title={blocked ? t("templates.fill_variables_title") : sendLabel} onClick={onSend} disabled={sendDisabled}><span>{sendLabel}</span><kbd>⏎</kbd><Icon name="send" size={17} /></button>
+      <button className="composer-send" type="button" data-tip={blocked ? t("templates.fill_variables_title") : sendLabel} onClick={onSend} disabled={sendDisabled}><span>{sendLabel}</span><kbd>⏎</kbd><Icon name="send" size={17} /></button>
     </div>
   );
 }

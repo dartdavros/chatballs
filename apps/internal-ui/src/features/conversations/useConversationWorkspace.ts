@@ -21,11 +21,8 @@ export function useConversationWorkspace({ initialConversationId, scope, counter
 }) {
   const [listTab, setListTab] = useState<ListTab>("all");
   const [sort, setSort] = useState<ListSort>("activity");
-  // Кадр S2: на ≤1024px контекст-панель — выдвижная поверх ленты.
-  const [ctxOpen, setCtxOpen] = useState(false);
   // Кадры M1/M2: на ≤768px список и лента — отдельные экраны.
   const [mobileDialogOpen, setMobileDialogOpen] = useState(false);
-  const [listCollapsed, setListCollapsed] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(initialConversationId ?? null);
   const [detail, setDetail] = useState<ApiConversation | null>(null);
@@ -121,7 +118,6 @@ export function useConversationWorkspace({ initialConversationId, scope, counter
   }, [list.conversations, accessLost]);
 
   useEffect(() => {
-    setCtxOpen(false);
     setRevocation(null);
     revokedConversation.current = null;
   }, [selectedId]);
@@ -190,8 +186,8 @@ export function useConversationWorkspace({ initialConversationId, scope, counter
     clearSelected: () => { setDetail(null); setSelectedId(null); void list.refresh(); },
   });
   return {
-    listTab, setListTab, sort, setSort, ctxOpen, setCtxOpen, mobileDialogOpen,
-    setMobileDialogOpen, listCollapsed, setListCollapsed, search, setSearch,
+    listTab, setListTab, sort, setSort, mobileDialogOpen,
+    setMobileDialogOpen, search, setSearch,
     selectedId, setSelectedId, detail, detailError, actionError, setActionError,
     settledSearch, list, feed, callController, dialogs, selectedDialog,
     detailLoaded, controlMode, applyUpdated, accessLost, setAccessLost, revocation,

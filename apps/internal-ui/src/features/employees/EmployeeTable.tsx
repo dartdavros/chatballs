@@ -145,7 +145,7 @@ function EmployeeRow({ employee, groups, menuOpen, onBlock, onResetPassword, onT
       <b className="employees-badge has-dot" style={{ background: status.bg, color: status.color }}><i />{status.text}</b>
       <span className="employees-login">{formatLastLogin(employee.lastLogin)}</span>
       <Dropdown menu={{ items: menuItems }} open={menuOpen} onOpenChange={(next) => setMenuId(next ? employee.id : null)} trigger={["click"]} overlayClassName="app-dropdown is-employee-menu">
-        <button className={`employees-row-menu ${menuOpen ? "is-open" : ""}`} type="button" aria-label={t("common.actions_for", { name: employee.fullName || employee.email })} title={t("common.actions")} onClick={(event) => event.stopPropagation()}>
+        <button className={`employees-row-menu ${menuOpen ? "is-open" : ""}`} type="button" aria-label={t("common.actions_for", { name: employee.fullName || employee.email })} data-tip={t("common.actions")} onClick={(event) => event.stopPropagation()}>
           <Icon name="more" size={16} />
         </button>
       </Dropdown>

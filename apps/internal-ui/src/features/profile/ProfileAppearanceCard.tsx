@@ -86,7 +86,7 @@ export function ProfileAppearanceCard({ user, onUserUpdated }: { user: SessionUs
                   disabled={saving}
                   key={value}
                   style={{ background: value, color: onAccentSwatch(value), "--accent-ring": value } as Record<string, string>}
-                  title={label}
+                  data-tip={label}
                   type="button"
                   onClick={() => void save(user.uiTheme, value)}
                 >

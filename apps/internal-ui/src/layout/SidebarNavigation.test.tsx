@@ -21,11 +21,11 @@ function userWith(role: Role, reportCapabilities: string[] = []) {
   return user;
 }
 
-function render(role: Role, reportCapabilities: string[] = [], route: RouteKey = "chat") {
+function render(role: Role, reportCapabilities: string[] = [], route: RouteKey = "chat", collapsed = false) {
   const user = userWith(role, reportCapabilities);
   return renderToStaticMarkup(
     <SidebarNavigation route={route} user={user} setRoute={() => undefined} waitingCount={0}
-      chatScope={{ kind: "all" }} setChatScope={() => undefined} chatCounters={null} />,
+      chatScope={{ kind: "all" }} setChatScope={() => undefined} chatCounters={null} collapsed={collapsed} />,
   );
 }
 
@@ -94,7 +94,7 @@ describe("sidebar navigation", () => {
   it("uses a native safe help link and preserves article URLs", () => {
     const html = render("EMPLOYEE");
     expect(html).toContain(`href="${HELP_CENTER_URL}" target="_blank" rel="noopener noreferrer"`);
-    expect(html).toContain(`title="${t("navigation.help_tooltip")}"`);
+    expect(html).toContain(`data-tip="${t("navigation.help_tooltip")}"`);
     expect(helpArticleUrl("agent")).toBe(`${HELP_CENTER_URL}articles/agent`);
   });
 
@@ -104,11 +104,18 @@ describe("sidebar navigation", () => {
       <RealtimeProvider><Sidebar route="chat" user={{ ...userWith("ADMIN"), organizationLogoUrl: logoUrl }}
         setRoute={() => undefined} onLogout={() => undefined} onSwitchOrganization={() => undefined}
         chatScope={{ kind: "all" }} setChatScope={() => undefined} chatCounters={null}
-        expanded={false} setExpanded={() => undefined} /></RealtimeProvider>,
+        expanded={false} setExpanded={() => undefined} collapsed={false} onCollapse={() => undefined} onExpand={() => undefined} /></RealtimeProvider>,
     );
     expect(html.match(new RegExp(`src="${logoUrl}"`, "g"))).toHaveLength(2);
     expect(html).not.toContain('class="chatballs-logo"');
     expect(html.match(/hub-brand-mark has-logo/g)).toHaveLength(2);
     expect(html.indexOf('class="hub-sidebar-help"')).toBeLessThan(html.indexOf('class="profile-link'));
+  });
+
+  it("keeps tooltips and accessible names on the compact navigation icons", () => {
+    const admin = render("ADMIN", [], "chat", true);
+    expect(admin).toContain(`aria-label="${t("common.chat")}" data-tip="${t("common.chat")}" data-tip-side="right"`);
+    const employee = render("EMPLOYEE", [], "chat", true);
+    expect(employee).toContain(`aria-label="${t("profile.all_conversations")}" data-tip="${t("profile.all_conversations")}" data-tip-side="right"`);
   });
 });

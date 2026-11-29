@@ -15,6 +15,7 @@ import { ProviderCards } from "./provider-cards/ProviderCards";
 import { providerCardConnection } from "./provider-cards/details";
 import { ServerListEmptyState } from "./ServerListEmptyState";
 import { SpeechSettingsContent } from "./speech/SpeechSettingsContent";
+import { useChatRouterBalances } from "./useChatRouterBalances";
 import { WORKSPACE_PROVIDERS, workspaceItems, workspaceLabels, type IntegrationWorkspaceMode, type ServerFilter } from "./workspaceModel";
 import "./styles.css";
 import "./integrations-tabs.css";
@@ -34,10 +35,11 @@ export function IntegrationWorkspacePage(props: Props) {
 
 function WorkspaceContent({ mode, openWebIntegration, openServer, createServer }: Props) {
   const integrations = useIntegrations(true);
+  const liveIntegrations = useChatRouterBalances(integrations.items, mode === "providers");
   const [form, setForm] = useState<{ kind: IntegrationKind; initial: Integration | null; provider?: AiProvider } | null>(null);
   const [serverFilter, setServerFilter] = useState<ServerFilter>("all");
   const labels = workspaceLabels(mode);
-  const items = workspaceItems(integrations.items, mode, serverFilter);
+  const items = workspaceItems(liveIntegrations, mode, serverFilter);
   const newForm = () => setForm({ kind: "MESSENGER", initial: null });
   const selectProvider = (provider: AiProvider) => setForm({
     kind: provider === "YANDEX_SPEECHKIT" ? "SPEECH_PROVIDER" : "LLM_PROVIDER", provider, initial: null,
@@ -73,7 +75,9 @@ function WorkspaceContent({ mode, openWebIntegration, openServer, createServer }
       </>}
     {form && form.kind !== "SPEECH_PROVIDER" && <IntegrationForm key={form.initial?.id ?? form.provider ?? "new"}
       initial={form.initial} kind={form.kind} allowedProviders={WORKSPACE_PROVIDERS[mode]}
-      selectedProvider={form.provider} providerInfo={form.provider ? providerCardConnection(items, form.provider) : undefined}
+      selectedProvider={form.provider} providerInfo={form.initial
+        ? items.find(item => item.id === form.initial?.id)
+        : form.provider && providerCardConnection(items, form.provider)}
       title={form.initial ? labels.edit : labels.add}
       onClose={() => setForm(null)} onSaved={() => { setForm(null); integrations.reload(); }} />}
   </IntegrationWorkspaceLayout>;

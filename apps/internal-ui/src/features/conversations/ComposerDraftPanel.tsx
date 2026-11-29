@@ -84,12 +84,12 @@ function DraftVariants({ view, onSelect }: { view: ReadyView; onSelect: (suggest
         <button
           key={variant.id}
           className={index === view.selected ? "is-active" : undefined}
-          title={view.rephrasing ? t("conversations.draft_variant", { index: index + 1 }) : t("conversations.draft_variant_of", { index: index + 1, total })}
+          data-tip={view.rephrasing ? t("conversations.draft_variant", { index: index + 1 }) : t("conversations.draft_variant_of", { index: index + 1, total })}
           type="button"
           onClick={() => onSelect(variant.id)}
         >{index + 1}</button>
       ))}
-      {view.rephrasing && <span className="is-pending" title={t("conversations.draft_variant_pending")}>…</span>}
+      {view.rephrasing && <span className="is-pending" data-tip={t("conversations.draft_variant_pending")}>…</span>}
     </span>
   );
 }
@@ -104,7 +104,7 @@ function DraftAction({ icon, label, primary = false, onClick }: { icon: IconName
 
 function CloseButton({ label, disabled = false, onClick }: { label: string; disabled?: boolean; onClick: () => void }) {
   return (
-    <button className="composer-draft-close" aria-label={label} title={label} type="button" disabled={disabled} onClick={onClick}>
+    <button className="composer-draft-close" aria-label={label} data-tip={label} type="button" disabled={disabled} onClick={onClick}>
       <Icon name="close" size={13} strokeWidth={2.2} />
     </button>
   );

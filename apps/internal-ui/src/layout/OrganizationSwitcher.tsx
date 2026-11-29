@@ -4,16 +4,18 @@ import type { RouteKey, SessionUser } from "../types";
 import { Icon, LogoIcon } from "../shared/icons";
 import { canCreateOrganization, defaultRoute } from "../auth/access";
 import { t } from "../i18n";
+import { PaneToggle } from "../shared/PaneToggle";
 
 // Переключение организации и переход на её стартовую страницу (кадр A1).
-export function OrganizationSwitcher({ user, setRoute, onSwitchOrganization }: {
+export function OrganizationSwitcher({ user, setRoute, onSwitchOrganization, onCollapse }: {
   user: SessionUser;
   setRoute: (route: RouteKey) => void;
   onSwitchOrganization: (organizationPublicId: string) => void;
+  onCollapse?: () => void;
 }) {
   return (
     <div className="hub-brand">
-      <button className={`hub-brand-mark ${user.organizationLogoUrl ? "has-logo" : ""}`} type="button" aria-label={t("profile.go_start_page")} onClick={() => setRoute(defaultRoute(user))}>
+      <button className={`hub-brand-mark ${user.organizationLogoUrl ? "has-logo" : ""}`} type="button" aria-label={t("profile.go_start_page")} data-tip={t("profile.go_start_page")} data-tip-side="right" onClick={() => setRoute(defaultRoute(user))}>
         {user.organizationLogoUrl
           ? <img src={user.organizationLogoUrl} alt="" />
           : <LogoIcon />}
@@ -62,11 +64,12 @@ export function OrganizationSwitcher({ user, setRoute, onSwitchOrganization }: {
           ],
         }}
       >
-        <button className="hub-brand-switch" type="button" title={t("profile.switch_organization")}>
+        <button className="hub-brand-switch" type="button" data-tip={t("profile.switch_organization")}>
           <span>{user.organizationName || "Chatballs"}</span>
           <Icon name="chevron" size={14} strokeWidth={2.2} />
         </button>
       </Dropdown>
+      {onCollapse && <PaneToggle className="hub-sidebar-toggle" label={t("profile.collapse_menu")} expanded onClick={onCollapse} />}
     </div>
   );
 }

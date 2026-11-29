@@ -91,7 +91,7 @@ export function Segmented<T extends string>({ className = "", value, setValue, i
   return (
     <div className={`segmented ${className}`.trim()}>
       {items.map(([key, label, icon, title]) => (
-        <button className={value === key ? "active" : ""} key={key} title={title} type="button" disabled={disabledKeys.includes(key)} onClick={() => setValue(key)}>
+        <button className={value === key ? "active" : ""} key={key} data-tip={title} type="button" disabled={disabledKeys.includes(key)} onClick={() => setValue(key)}>
           {icon && <Icon name={icon} size={14} strokeWidth={1.9} />}
           {label}
         </button>

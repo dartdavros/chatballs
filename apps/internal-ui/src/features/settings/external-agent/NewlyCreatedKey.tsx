@@ -24,7 +24,7 @@ export function NewlyCreatedKey({ value, close }: { value: string; close: () => 
     <div className="settings-card-head"><div><strong>{et("policy.newKey")}</strong><small>{et("policy.newKeyLead")}</small></div></div>
     <div className="employee-password-field"><span>{et("settings.incoming")}</span><span className="employee-password-value"><code>{value}</code>
       <button type="button" className={`ui-icon-button is-bare ea-key-copy${state === "copied" ? " is-copied" : ""}`}
-        aria-label={label} title={label} aria-busy={state === "copying"} disabled={state === "copying"} onClick={() => void copy()}>
+        aria-label={label} data-tip={label} aria-busy={state === "copying"} disabled={state === "copying"} onClick={() => void copy()}>
         <Icon name={state === "copied" ? "check" : "copy"} size={18} strokeWidth={1.8} /></button></span></div>
     <div className="administration-actions"><Button variant="primary" onClick={close}>{et("policy.keyDone")}</Button></div>
   </section>;

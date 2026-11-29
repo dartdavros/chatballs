@@ -14,8 +14,8 @@ export function ReportQuality({ report }: { report: SupportReport }) {
     headers={[t("reports.criterion"), t("reports.scale"), t("reports.mean"), t("reports.corrected"), t("reports.unscored")]}
     foot={version.analysisCount ? t("reports.unscored_note") : t("reports.versions_note")}>
     {version.criteria.map((criterion) => <tr key={criterion.code}>
-      <td title={criterion.description}><strong>{criterion.name}</strong></td><td>{scaleLabel(criterion.scale)}</td>
-      <td className={criterion.effectiveSummary.value === null ? "is-missing" : ""} title={version.analysisCount === 0 ? t("reports.no_version_analyses") : undefined}>{scoreLabel(criterion.effectiveSummary)}</td>
+      <td data-tip={criterion.description}><strong>{criterion.name}</strong></td><td>{scaleLabel(criterion.scale)}</td>
+      <td className={criterion.effectiveSummary.value === null ? "is-missing" : ""} data-tip={version.analysisCount === 0 ? t("reports.no_version_analyses") : undefined}>{scoreLabel(criterion.effectiveSummary)}</td>
       <td className={criterion.correctedCount === null ? "is-missing" : ""}>{feedbackNumber(criterion.correctedCount)}</td>
       <td className={criterion.missingCount === null ? "is-missing" : ""}>{feedbackNumber(criterion.missingCount)}</td>
     </tr>)}

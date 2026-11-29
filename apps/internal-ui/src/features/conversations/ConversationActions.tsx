@@ -4,8 +4,8 @@ import { useState } from "react";
 import { DecisionDialog } from "../../shared/DecisionDialog";
 import { Icon } from "../../shared/icons";
 import { Button } from "../../shared/ui-controls";
+import { PanelIconButton } from "../../shared/PanelIconButton";
 import { t } from "../../i18n";
-import { useMediaQuery } from "../../shared/useMediaQuery";
 import { useDiagnosticDownload } from "./useDiagnosticDownload";
 
 // Меню «⋯» над перепиской: вернуть в очередь, закрыть, спам, удалить.
@@ -24,6 +24,9 @@ export function ConversationActions({
   canExportDiagnostics,
   onDiagnosticError,
   onTransfer,
+  onManualAction,
+  manualActionBusy,
+  onRelease,
   qualityHref,
 }: {
   open: boolean;
@@ -37,15 +40,15 @@ export function ConversationActions({
   canExportDiagnostics: boolean;
   onDiagnosticError: (error: string) => void;
   onTransfer?: () => void;
+  onManualAction?: () => void;
+  manualActionBusy?: boolean;
+  onRelease?: () => void;
   qualityHref?: string;
 }) {
   const [confirmSpam, setConfirmSpam] = useState(false);
-  const mobile = useMediaQuery("(max-width: 768px)");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const { downloading, download } = useDiagnosticDownload(conversationId, onDiagnosticError);
-
-  if (!open && !canExportDiagnostics && !qualityHref && !(mobile && onTransfer)) return null;
 
   async function confirm() {
     setBusy(true);
@@ -89,9 +92,17 @@ export function ConversationActions({
       : []),
   ];
   const items = [
-    ...(mobile && onTransfer ? [{
+    ...(onManualAction ? [{
+      key: "manual-action", disabled: manualActionBusy,
+      label: <button type="button" disabled={manualActionBusy} aria-haspopup="dialog" onClick={onManualAction}><Icon name="plug" size={15} />{t("runs.actions")}</button>,
+    }] : []),
+    ...(onTransfer ? [{
       key: "transfer",
       label: <button type="button" onClick={onTransfer}><Icon name="transfer" size={15} />{t("transfers.action")}</button>,
+    }] : []),
+    ...(onRelease ? [{
+      key: "release",
+      label: <button type="button" onClick={onRelease}><Icon name="robot" size={15} />{t("conversations.hand_back_ai")}</button>,
     }] : []),
     ...(open ? lifecycleItems : []),
     ...(qualityHref ? [{ key: "quality", label: <a className="link is-neutral has-icon" href={qualityHref}><Icon name="sparkles" size={15} />{t("quality.title")}</a> }] : []),
@@ -101,10 +112,12 @@ export function ConversationActions({
     }] : []),
   ];
 
+  if (items.length === 0) return null;
+
   return (
     <>
       <Dropdown menu={{ items }} trigger={["click"]} placement="bottomRight" overlayClassName="app-dropdown">
-        <button className="sales-more-button row-menu-button" type="button" aria-label={t("conversations.conversation_actions")}><Icon name="more" size={18} /></button>
+        <PanelIconButton icon="more" label={t("conversations.conversation_actions")} aria-haspopup="menu" />
       </Dropdown>
       <DecisionDialog
         open={confirmSpam}

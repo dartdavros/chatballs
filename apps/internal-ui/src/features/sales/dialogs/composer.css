@@ -2,11 +2,11 @@
    полем — одна строка-предупреждение о режиме. */
 .sales-composer {
   flex: none;
-  padding: 10px 24px 16px;
+  padding: 10px var(--conversation-content-gutter) 16px;
 }
 
 .composer-wrap {
-  max-width: 760px;
+  max-width: var(--conversation-content-width);
   margin: 0 auto;
 }
 
@@ -115,7 +115,7 @@
 }
 
 .composer-locked {
-  max-width: 760px;
+  max-width: var(--conversation-content-width);
   display: flex;
   align-items: center;
   gap: 14px;
@@ -174,7 +174,7 @@
 }
 
 .sales-composer-error {
-  max-width: 760px;
+  max-width: var(--conversation-content-width);
   margin: 6px auto 0;
   color: var(--error-text);
   font-size: 12px;
@@ -585,9 +585,10 @@
 
 /* Сетка эмодзи (кнопка «Эмодзи» композера). */
 .app-dropdown.composer-emoji .composer-emoji-grid {
-  width: 268px;
+  box-sizing: border-box;
+  width: min(268px, calc(100vw - 16px));
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(28px, 1fr));
   gap: 2px;
   padding: 6px;
   background: var(--surface-card);
@@ -598,6 +599,8 @@
 
 .composer-emoji-grid button {
   height: 30px;
+  min-width: 0;
+  padding: 0;
   border: 0;
   border-radius: 7px;
   background: transparent;

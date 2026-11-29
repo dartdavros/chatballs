@@ -17,7 +17,7 @@ export function ReportMetrics({ report }: { report: SupportReport | null }) {
   ] as const;
   return <div className="report-metrics" aria-busy={!report}>{tiles.map((tile) => {
     const partial = report && tile.key !== "currentLoad" && !metricComplete(report.totals, tile.key);
-    return <div className="report-tile" key={tile.key} data-metric={tile.key} title={partial ? coverageTitle(report) : undefined}>
+    return <div className="report-tile" key={tile.key} data-metric={tile.key} data-tip={partial ? coverageTitle(report) : undefined}>
       <span className="report-tile-label">{t(`reports.${tile.key}`)}
         {tile.key === "currentLoad" && <b>{t("reports.now")}</b>}
         {partial && <b className="is-partial">{t("reports.partial")}</b>}

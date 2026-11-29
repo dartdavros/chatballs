@@ -91,13 +91,13 @@ export function VoiceMessage({ message: incoming }: { message: ApiMessage }) {
         {message.transcriptStatus !== "READY" && !transcribing && message.audioUrl && (
           <button
             className="voice-message-transcribe"
-            title={t("conversations.transcribe")}
+            data-tip={t("conversations.transcribe")}
             type="button"
             onClick={() => void transcribe()}
           >
             <Icon name="text" size={13} />{t("conversations.transcribe")}</button>
         )}
-        {transcribing && <span className="voice-message-busy" title={t("conversations.transcribing")}><i /><i /><i /><em>{t("conversations.transcribing")}</em></span>}
+        {transcribing && <span className="voice-message-busy" data-tip={t("conversations.transcribing")}><i /><i /><i /><em>{t("conversations.transcribing")}</em></span>}
         <em>{formatDuration(message.durationSeconds ?? 0)}</em>
       </div>
       {message.transcriptStatus === "READY" && message.transcript && showTranscript && (

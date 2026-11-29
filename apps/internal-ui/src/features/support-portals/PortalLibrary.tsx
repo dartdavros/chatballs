@@ -281,7 +281,7 @@ export function PortalLibrary({
                           <small>/{article.slug}</small>
                         </span>
                         {article.fileCount > 0 && (
-                          <small className="portal-article-files" title={t("portals.files_article")}>
+                          <small className="portal-article-files" data-tip={t("portals.files_article")}>
                             <Icon name="attach" size={12} strokeWidth={1.9} />{article.fileCount}
                           </small>
                         )}
@@ -295,9 +295,9 @@ export function PortalLibrary({
                     </td>
                     <td className="portal-article-votes">
                       {votes.total === 0 ? (
-                        <span className="portal-votes-empty" title={t("portals.no_reader_ratings_yet")}>—</span>
+                        <span className="portal-votes-empty" data-tip={t("portals.no_reader_ratings_yet")}>—</span>
                       ) : (
-                        <span className="portal-votes" title={t("portals.votes_summary", { helpful: votes.helpful, unhelpful: votes.unhelpful })}>
+                        <span className="portal-votes" data-tip={t("portals.votes_summary", { helpful: votes.helpful, unhelpful: votes.unhelpful })}>
                           <b className="is-up"><Icon name="thumbUp" size={13} strokeWidth={1.9} />{votes.helpful}</b>
                           <b className="is-down"><Icon name="thumbDown" size={13} strokeWidth={1.9} />{votes.unhelpful}</b>
                         </span>

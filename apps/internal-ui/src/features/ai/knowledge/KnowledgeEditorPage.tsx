@@ -317,7 +317,7 @@ export function KnowledgeEditorPage({
                   <button
                     className={tool.accent ? "is-accent" : ""}
                     key={tool.key}
-                    title={tool.title}
+                    aria-label={tool.title} data-tip={tool.title}
                     type="button"
                     onClick={() => {
                       if (tool.key === "attach") {
@@ -391,7 +391,7 @@ export function KnowledgeEditorPage({
               <span className="knowledge-editor-gap" />
               <button
                 className={asAgent ? "is-active" : ""}
-                title={t("ai.how_agent_quotes")}
+                data-tip={t("ai.how_agent_quotes")}
                 type="button"
                 onClick={() => setAsAgent((current) => !current)}
               >
@@ -512,7 +512,7 @@ export function KnowledgeEditorPage({
                   </span>
                   <button
                     className="knowledge-rail-file-remove"
-                    title={t("common.remove_file")}
+                    aria-label={t("common.remove_file")} data-tip={t("common.remove_file")}
                     type="button"
                     onClick={() => setQueued((current) => current.filter((item) => item !== file))}
                   >
@@ -532,7 +532,7 @@ export function KnowledgeEditorPage({
                     {!inserted && (
                       <button
                         className="knowledge-rail-file-insert"
-                        title={t("ai.insert_link_into_text")}
+                        aria-label={t("ai.insert_link_into_text")} data-tip={t("ai.insert_link_into_text")}
                         type="button"
                         onClick={() => insertText(`\n${attachmentMarkdown(attachment)}\n`)}
                       >
@@ -540,14 +540,14 @@ export function KnowledgeEditorPage({
                       </button>
                     )}
                     <button
-                      title={t("ai.copy_as_markdown")}
+                      aria-label={t("ai.copy_as_markdown")} data-tip={t("ai.copy_as_markdown")}
                       type="button"
                       onClick={() => void navigator.clipboard?.writeText(attachmentMarkdown(attachment))}
                     >
                       <Icon name="copy" size={13} strokeWidth={1.9} />
                     </button>
                     {canManage && (
-                      <button className="knowledge-rail-file-remove" title={t("ai.delete_attachment")} type="button" onClick={() => void removeAttachment(attachment)}>
+                      <button className="knowledge-rail-file-remove" aria-label={t("ai.delete_attachment")} data-tip={t("ai.delete_attachment")} type="button" onClick={() => void removeAttachment(attachment)}>
                         <Icon name="trash" size={13} strokeWidth={1.9} />
                       </button>
                     )}

@@ -38,9 +38,9 @@ type ToneBadgeProps = {
   color: string;
 };
 
-export function Button({ children, className = "", icon, iconSize = 15, type = "button", variant, ...buttonProps }: ButtonProps) {
+export function Button({ children, className = "", icon, iconSize = 15, title, type = "button", variant, ...buttonProps }: ButtonProps) {
   return (
-    <button className={`${buttonVariantClass[variant]} ${className}`.trim()} type={type} {...buttonProps}>
+    <button className={`${buttonVariantClass[variant]} ${className}`.trim()} type={type} data-tip={title} {...buttonProps}>
       {icon && <Icon name={icon} size={iconSize} />}
       {children}
     </button>
@@ -56,7 +56,7 @@ export function CopyButton({ value, className = "", label }: { value: string; cl
       type="button"
       className={`${className} ${copied ? "is-copied" : ""}`.trim()}
       aria-label={t("common.copy_clipboard")}
-      title={copied ? t("common.copied") : t("common.copy_clipboard")}
+      data-tip={copied ? t("common.copied") : t("common.copy_clipboard")}
       onClick={(event) => {
         event.stopPropagation();
         void navigator.clipboard?.writeText(value).then(() => {
@@ -85,10 +85,10 @@ export function ActionButton(props: ActionButtonProps) {
   return <Button {...props} variant="action" />;
 }
 
-/** Кнопка-иконка: подпись обязательна и уходит в aria-label и title. */
-export function IconButton({ icon, iconSize = 16, label, bare = false, className = "", ...buttonProps }: Omit<ActionButtonProps, "icon"> & { icon: IconName; label: string; bare?: boolean }) {
+/** Кнопка-иконка с доступным именем и общей подсказкой. */
+export function IconButton({ icon, iconSize = 16, label, bare = false, className = "", title = label, ...buttonProps }: Omit<ActionButtonProps, "icon"> & { icon: IconName; label: string; bare?: boolean }) {
   return (
-    <button className={`ui-icon-button ${bare ? "is-bare" : ""} ${className}`.trim()} type="button" aria-label={label} title={label} {...buttonProps}>
+    <button className={`ui-icon-button ${bare ? "is-bare" : ""} ${className}`.trim()} type="button" aria-label={label} data-tip={title} {...buttonProps}>
       <Icon name={icon} size={iconSize} />
     </button>
   );
@@ -183,7 +183,7 @@ export function FilterDropdown({ caption, className = "", icon, label, options, 
       <button className={`ui-filter-button ${active ? "is-active" : ""} ${className}`.trim()} type="button">
         {icon && <Icon name={icon} size={14} strokeWidth={2} />}
         {caption && <i className="ui-filter-caption">{caption}</i>}
-        <span className="ui-filter-label" title={label}>{label}</span>
+        <span className="ui-filter-label" data-tip={label}>{label}</span>
         {multiple && selected.length > 0 && <span>{selected.length}</span>}
         <Icon name="chevron" size={13} strokeWidth={2.2} />
       </button>

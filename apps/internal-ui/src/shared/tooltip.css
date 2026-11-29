@@ -1,0 +1,16 @@
+.app-tooltip {
+  position: fixed;
+  z-index: 2000;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 16px));
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #000;
+  box-shadow: 0 10px 26px rgb(0 0 0 / 60%);
+  color: #d5d5d5;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}

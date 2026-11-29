@@ -12,7 +12,7 @@ export function PortalArticleEditorPreview({ state }: { state: PortalArticleEdit
       <div className="portal-preview-head">
         <span>{t("portals.preview_theme", { theme: theme.name.toLocaleUpperCase() })}</span>
         <span className="portal-editor-gap" />
-        <a href={portal.publicUrl} rel="noreferrer" target="_blank" title={t("portals.open_as_visitor")}>
+        <a href={portal.publicUrl} rel="noreferrer" target="_blank" data-tip={t("portals.open_as_visitor")}>
           <Icon name="external" size={13} strokeWidth={1.9} />{t("portals.visitor_s_view")}</a>
       </div>
       <div className="portal-preview-body">

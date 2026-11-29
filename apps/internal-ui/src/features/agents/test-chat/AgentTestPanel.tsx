@@ -26,9 +26,9 @@ export function AgentTestPanel({ card, onClose }: { card: AgentCard; onClose: ()
     onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } }}>
     <header className="agent-test-head">
       <div><strong id={titleId}>{t("agent_test.title")}</strong><small>{t("agent_test.subtitle")}</small></div>
-      <button type="button" title={t("agent_test.restart")} aria-label={t("agent_test.restart")}
+      <button type="button" data-tip={t("agent_test.restart")} aria-label={t("agent_test.restart")}
         onClick={() => { chat.restart(); setMessage(""); input.current?.focus(); }}><Icon name="refresh" size={15} strokeWidth={2.2} /></button>
-      <button type="button" title={t("common.close")} aria-label={t("common.close")} onClick={onClose}><Icon name="close" size={15} strokeWidth={2.4} /></button>
+      <button type="button" data-tip={t("common.close")} aria-label={t("common.close")} onClick={onClose}><Icon name="close" size={15} strokeWidth={2.4} /></button>
     </header>
     <div className={`agent-action-test-mode ${chat.executionMode === "execute" ? "is-warning" : ""}`}>
       <Segmented value={chat.executionMode} setValue={mode => { chat.restart(); chat.setExecutionMode(mode); }}

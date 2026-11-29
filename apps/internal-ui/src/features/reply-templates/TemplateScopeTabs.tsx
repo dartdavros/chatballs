@@ -42,7 +42,7 @@ export function TemplateScopeTabs({ value, onChange, all = false, singular = fal
           className={item.key === value ? "active" : ""}
           aria-pressed={item.key === value}
           disabled={disabled || item.locked}
-          title={item.title}
+          data-tip={item.title}
           onClick={() => onChange(item.key)}
         >
           {item.locked && <Icon name="lock" size={12} strokeWidth={2} />}

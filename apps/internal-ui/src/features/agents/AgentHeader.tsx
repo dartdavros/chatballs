@@ -68,7 +68,7 @@ export function AgentHeader({ card, canManage, busy, apply, toggleAi, onDelete, 
               {running ? t("ai.stop_ai") : t("ai.start_ai")}
             </Button>
             <Dropdown menu={{ items: menuItems }} open={menuOpen} onOpenChange={setMenuOpen} trigger={["click"]} overlayClassName="app-dropdown">
-              <button className="row-menu-button agent-head-menu" type="button" aria-label={t("ai.agent_actions")} title={t("common.actions")}><Icon name="more" size={17} strokeWidth={2} /></button>
+              <button className="row-menu-button agent-head-menu" type="button" aria-label={t("ai.agent_actions")} data-tip={t("common.actions")}><Icon name="more" size={17} strokeWidth={2} /></button>
             </Dropdown>
           </div>
         )}

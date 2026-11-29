@@ -1,5 +1,6 @@
 import type { emailContinuationRu } from "./email-continuation.ru";
-export const emailContinuationEn: Record<keyof typeof emailContinuationRu, string> = {
+import type { Message } from "@chatballs/shared";
+export const emailContinuationEn: Record<keyof typeof emailContinuationRu, Message> = {
   "mail.tab": "Email", "mail.reply_tab": "Reply to customer", "mail.reply_tab_short": "Customer", "mail.recipient": "To", "mail.mailbox": "Mailbox", "mail.subject": "Subject",
   "mail.saved_address": "saved in contact", "mail.no_address_hint": "The contact has no saved email address",
   "mail.no_address": "Email unavailable: the contact has no email address.", "mail.add_address": "Add in contact details",
@@ -18,7 +19,13 @@ export const emailContinuationEn: Record<keyof typeof emailContinuationRu, strin
   "mail.attempts_title": "Send attempts", "mail.repeat_actor": "Retry, {name}",
   "mail.journal_note": "Accepted by mail server means the email left our side. Email does not confirm delivery or reading.",
   "visitor.open": "Widget open", "visitor.closed": "Widget closed", "visitor.hidden": "Tab hidden", "visitor.lost": "Connection lost", "visitor.unknown": "State unknown",
-  "visitor.closed_time": "Widget closed · {minutes} min ago", "visitor.hidden_time": "Tab hidden · {minutes} min", "visitor.lost_time": "Connection lost · {minutes} min",
+  "visitor.closed_time": "Widget closed · {duration} ago", "visitor.hidden_time": "Tab hidden · {duration}", "visitor.lost_time": "Connection lost · {duration}",
+  "visitor.duration_year": { one: "{count} year", other: "{count} years" },
+  "visitor.duration_month": { one: "{count} month", other: "{count} months" },
+  "visitor.duration_week": { one: "{count} week", other: "{count} weeks" },
+  "visitor.duration_day": { one: "{count} day", other: "{count} days" },
+  "visitor.duration_hour": { one: "{count} hour", other: "{count} hours" },
+  "visitor.duration_minute": { one: "{count} minute", other: "{count} minutes" },
   "visitor.open_hint": "Chat is expanded in a tab the visitor currently sees.",
   "visitor.closed_hint": "The visitor minimized chat. This does not mean they left the website — replies will still arrive.",
   "visitor.hidden_hint": "The visitor switched to another tab or window. The website may still be open.",

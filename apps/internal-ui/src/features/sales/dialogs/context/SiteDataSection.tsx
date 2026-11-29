@@ -21,8 +21,8 @@ function SiteDataValue({ field }: { field: SiteField }) {
   const text = field.type === "datetime" ? fmt.shortDateTime(String(field.value))
     : field.type === "number" ? fmt.number(Number(field.value)) : field.display;
   return href
-    ? <a className="link ctx-site-value" href={href} title={text} target={field.type === "url" ? "_blank" : undefined} rel={field.type === "url" ? "noopener noreferrer" : undefined}>{text}</a>
-    : <span className={`ctx-site-value ${isSiteIdentifier(field) ? "is-mono" : ""} ${field.type === "number" || /(^|_)number($|_)/i.test(field.key) ? "is-number" : ""}`} title={text}>{text}</span>;
+    ? <a className="link ctx-site-value" href={href} data-tip={text} target={field.type === "url" ? "_blank" : undefined} rel={field.type === "url" ? "noopener noreferrer" : undefined}>{text}</a>
+    : <span className={`ctx-site-value ${isSiteIdentifier(field) ? "is-mono" : ""} ${field.type === "number" || /(^|_)number($|_)/i.test(field.key) ? "is-number" : ""}`} data-tip={text}>{text}</span>;
 }
 
 export function SiteDataSection({ fields }: { fields?: SiteField[] }) {
@@ -30,7 +30,7 @@ export function SiteDataSection({ fields }: { fields?: SiteField[] }) {
   if (!fields?.length) return null;
   const updated = new Date(Math.max(...fields.map((field) => Date.parse(field.updatedAt))));
   return <ContextSection title={t("settings.site_data")} className="ctx-site-data" headerExtra={
-    <span className="ctx-site-updated" title={t("site_fields.read_only")}>
+    <span className="ctx-site-updated" data-tip={t("site_fields.read_only")}>
       <Icon name="lock" size={12} />{t("site_fields.updated_at", { time: fmt.time(updated) })}
     </span>
   }>

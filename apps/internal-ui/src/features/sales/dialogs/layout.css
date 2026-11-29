@@ -21,10 +21,6 @@
 }
 
 /* Кадр S2 (≤1024px): рабочее поле сжимается, контекст-панель — выдвижная. */
-.sales-dialogs .ctx-backdrop {
-  display: none;
-}
-
 @media (min-width: 769px) {
   .sales-conversation-head,
   .sales-context-tabs {
@@ -33,60 +29,21 @@
   }
 }
 
-.sales-conversation-actions .ctx-toggle {
-  display: none;
-}
-
 @media (max-width: 1024px) {
   .sales-dialogs {
     min-width: 0;
     position: relative;
   }
 
-  .sales-conversation-actions .ctx-toggle {
-    display: inline-flex;
-  }
-
-  .sales-dialogs.is-ctx-open .sales-conversation-actions .ctx-toggle {
-    color: var(--primary-text);
-    background: var(--primary-bg);
-    border-color: var(--primary-border);
-  }
-
-  /* Кадр S2: при открытой панели лента затемняется, клик по ней закрывает панель. */
-  .sales-dialogs .ctx-backdrop {
-    display: none;
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    border: 0;
-    padding: 0;
-    background: rgba(0, 0, 0, 0.18);
-  }
-
-  .sales-dialogs.is-ctx-open .ctx-backdrop {
-    display: block;
-  }
-
-  .sales-dialogs .sales-context {
-    display: none;
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 320px;
-    z-index: 4;
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.1);
-  }
-
-  .sales-dialogs.is-ctx-open .sales-context {
-    display: flex;
-  }
 }
 
 /* Кадры M1/M2 (≤768px): список и лента — отдельные экраны; сайдбар скрыт,
    шапка бренда живёт в списке. */
 @media (max-width: 768px) {
+  .sales-dialogs {
+    --conversation-header-height: 57px;
+  }
+
   /* Сайдбар на мобильном чате — выезжающее меню (☰ в шапке списка): сама
      колонка схлопнута, раскрытое тело сайдбара и подложка — fixed. */
   .hub-shell.is-chat-route .hub-sidebar {
@@ -99,7 +56,7 @@
     display: none;
   }
 
-  .hub-shell.is-chat-route .hub-sidebar.is-rail-expanded .hub-sidebar-body {
+  .hub-shell.is-chat-route .hub-sidebar .hub-sidebar-body {
     width: 280px;
   }
 
@@ -155,6 +112,8 @@
 
   /* Кадр M2: шапка ленты — назад · аватар 36 · имя/статус · контакт · ⋯. */
   .sales-dialogs .sales-conversation-head {
+    height: var(--conversation-header-height);
+    box-sizing: border-box;
     gap: 10px;
     padding: 10px 12px 10px 8px;
   }
@@ -195,22 +154,6 @@
   .sales-dialogs .sales-conversation-actions .sales-claim-button,
   .sales-dialogs .sales-conversation-actions .sales-secondary-action {
     display: none;
-  }
-
-  .sales-dialogs .sales-conversation-actions .ctx-toggle,
-  .sales-dialogs .sales-conversation-actions .sales-more-button {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    color: var(--n-3);
-    background: var(--surface-card);
-    border: 1px solid var(--n-8);
-  }
-
-  .sales-dialogs.is-ctx-open .sales-conversation-actions .ctx-toggle {
-    color: var(--primary-text);
-    background: var(--primary-bg);
-    border-color: var(--primary-border);
   }
 
   .sales-dialogs .sales-timeline {
@@ -286,10 +229,6 @@
     display: flex;
   }
 
-  .sales-dialogs .sales-context {
-    width: min(320px, 100%);
-  }
-
 }
 
 @media (max-width: 768px) {
@@ -323,24 +262,6 @@
   gap: 10px;
   height: 56px;
   padding: 12px 12px 8px 8px;
-}
-
-.chat-mobile-menu {
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  border: 0;
-  border-radius: 8px;
-  padding: 0;
-  color: var(--n-3);
-  background: transparent;
-}
-
-.chat-mobile-menu:hover {
-  background: var(--n-9);
 }
 
 .chat-mobile-title {
@@ -401,9 +322,4 @@
   .chat-mobile-header {
     display: flex;
   }
-}
-
-/* «Скрыть список» (заголовок списка, кадр A1): лента занимает освободившееся место. */
-.sales-dialogs.is-list-collapsed .sales-dialog-list {
-  display: none;
 }

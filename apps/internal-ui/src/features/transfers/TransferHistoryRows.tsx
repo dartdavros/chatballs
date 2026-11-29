@@ -7,7 +7,7 @@ export function TransferHistoryRows({ items }: { items: TransferRecord[] }) {
     <div className="transfer-history-names">
       <span>{row.initiatedBy?.name ?? t("conversations.not_set")}</span><Icon name="arrow" size={12} />
       <span>{row.newOperator?.name ?? t("conversations.not_set")}</span>
-      <time dateTime={row.occurredAt} title={fmt.shortDateTime(row.occurredAt)}>{fmt.shortDateTime(row.occurredAt)}</time>
+      <time dateTime={row.occurredAt} data-tip={fmt.shortDateTime(row.occurredAt)}>{fmt.shortDateTime(row.occurredAt)}</time>
     </div>
     <div className="transfer-history-reason"><b>{row.reason.name}</b>
       {!row.reason.isActive && <small>{t("transfers.reason_disabled")}</small>}

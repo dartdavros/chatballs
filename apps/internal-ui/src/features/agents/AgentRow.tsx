@@ -90,7 +90,7 @@ export function AgentRow({
               <span
                 className="agents-conn-tile"
                 style={{ background: tint.bg, color: tint.color }}
-                title={tint.full}
+                data-tip={tint.full}
                 key={connection.id}>
                 <ChannelGlyph provider={connection.provider} size={14} />
                 {connection.status === "ERROR" && <i />}
@@ -112,7 +112,7 @@ export function AgentRow({
           className="agents-row-menu row-menu-button"
           type="button"
           aria-label={t("ai.agent_actions")}
-          title={t("common.actions")}
+          data-tip={t("common.actions")}
           onClick={(event) => event.stopPropagation()}>
           <Icon name="more" size={16} strokeWidth={2} />
         </button>

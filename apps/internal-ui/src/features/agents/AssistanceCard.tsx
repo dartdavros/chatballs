@@ -19,7 +19,7 @@ export function AssistanceCard({ card, canManage, busy, save }: {
 
   return (
     <section className={`agent-card is-side agent-assistance${state.saving ? " is-saving" : ""}${state.failed ? " is-error" : ""}`} aria-busy={state.saving}>
-      <h3>{t("agent_assistance.title")}<i title={t("agent_assistance.new_block")} /></h3>
+      <h3>{t("agent_assistance.title")}<i data-tip={t("agent_assistance.new_block")} /></h3>
       <p>{t("agent_assistance.description")}</p>
       <div className="agent-assistance-toggle">
         <div>

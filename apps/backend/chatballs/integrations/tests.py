@@ -88,13 +88,11 @@ class WebIntegrationCheckTests(TestCase):
 
 
     def test_web_without_channel_fails(self) -> None:
-
-        integration = run_integration_test(
-
-            context=self.context, integration=self._web("Виджет", channel=None)
-
-        )
-
+        connection = self._web("Виджет")
+        # При создании маршрут назначается автоматически. Проверяем старое подключение без маршрута.
+        Integration.objects.filter(pk=connection.pk).update(channel=None)
+        connection.refresh_from_db(fields=["channel"])
+        integration = run_integration_test(context=self.context, integration=connection)
         self.assertEqual(integration.status, IntegrationStatus.ERROR)
 
         self.assertIn("не привязано к каналу", integration.last_error)

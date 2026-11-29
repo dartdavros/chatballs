@@ -19,7 +19,7 @@ export function ReportRatings({ report, employees }: { report: SupportReport; em
         foot={t("reports.rating_scale_note")}>
         {[...group.distribution].reverse().map((bucket) => <tr key={bucket.value}>
           <td><strong>{fmt.number(bucket.value)}</strong></td><td>{bucket.label}</td>
-          <td><span className="report-rating-bar" title={feedbackRate(bucket.rate)}>{bucket.rate !== null && <i style={{ width: `${bucket.rate * 100}%` }} />}</span></td>
+          <td><span className="report-rating-bar" data-tip={feedbackRate(bucket.rate)}>{bucket.rate !== null && <i style={{ width: `${bucket.rate * 100}%` }} />}</span></td>
           <td>{fmt.number(bucket.count)}</td>
         </tr>)}
       </ReportTable>
@@ -30,7 +30,7 @@ export function ReportRatings({ report, employees }: { report: SupportReport; em
           const own = row.customerRatings.scaleSummaries.find((item) => item.scaleId === group.scaleId);
           const available = own && own.ratingCount > 0;
           return <tr key={row.employee}><td><ReportEmployeeName row={row} employee={employees.find((item) => item.id === row.employee)} /></td>
-            <td className={available ? "" : "is-missing"} title={available ? undefined : t("reports.no_ratings")}>{feedbackNumber(own?.meanValue ?? null)}</td>
+            <td className={available ? "" : "is-missing"} data-tip={available ? undefined : t("reports.no_ratings")}>{feedbackNumber(own?.meanValue ?? null)}</td>
             <td className={available ? "" : "is-missing"}>{feedbackNumber(available ? own.ratingCount : null)}</td>
             <td className={available ? "" : "is-missing"}>{feedbackNumber(available ? own.commentCount : null)}</td></tr>;
         })}

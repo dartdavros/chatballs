@@ -3,6 +3,7 @@
 from django.core.exceptions import ValidationError
 
 from chatballs.integrations import services
+from chatballs.integrations.chatrouter_balance import chatrouter_connection, read_balance
 from chatballs.integrations.checking import check_chatrouter, finish_integration_check
 from chatballs.integrations.deletion import delete_integration
 from chatballs.integrations.external_server import validate_http_address
@@ -26,6 +27,24 @@ def listing(context):
     require(context)
     with tenant_atomic(context):
         return {"items": [integration_payload(row) for row in integrations_for_context(context)]}
+
+
+def provider_balance(context, integration_id):
+    require(context)
+    rows = Integration.objects.filter(
+        pk=integration_id, organization_id=context.organization_id, provider=IntegrationProvider.CHATROUTER,
+    ).only("config", "secret")
+    with tenant_atomic(context):
+        base_url, secret, proxy_url = chatrouter_connection(rows.get())
+    if not secret:
+        return {"balance": None}
+
+    balance = read_balance(base_url=base_url, secret=secret, proxy_url=proxy_url)
+    require(context)
+    with tenant_atomic(context):
+        if chatrouter_connection(rows.get()) != (base_url, secret, proxy_url):
+            balance = None
+    return {"balance": balance}
 
 
 def create(context, body, *, request=None):
