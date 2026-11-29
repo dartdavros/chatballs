@@ -140,11 +140,12 @@ export function ClientContext({
       </div>
 
       <SiteDataSection fields={detail?.siteFields} />
-      <ContactEntityLinks />
-
       {detail && applyConversation && (
         <DialogControls detail={detail} groups={groups} applyConversation={applyConversation} viewerId={viewerId} assignmentTimeoutMinutes={assignmentTimeoutMinutes}
-          afterDialog={detail.lifecycle === "CLOSED" ? <ConversationRating key={detail.id} conversationId={detail.id} /> : undefined} />
+          afterDialog={<>
+            <ContactEntityLinks key={detail.id} />
+            {detail.lifecycle === "CLOSED" && <ConversationRating key={detail.id} conversationId={detail.id} />}
+          </>} />
       )}
     </div>
   );

@@ -4,7 +4,6 @@ export const runsEn = {
   ...runActionPickerEn,
   "runs.open_in_service": "Open in {service}",
   "runs.linked_records": "Linked records",
-  "runs.no_links": "None yet. Records will appear after scenarios run.",
   "runs.replace_link": "Link another record",
   "runs.unlink": "Unlink",
   "runs.record_search": "Record",
