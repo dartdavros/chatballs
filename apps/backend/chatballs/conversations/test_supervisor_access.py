@@ -85,7 +85,23 @@ class SupervisorAccessTests(TestCase):
         with self.assertRaises(Conversation.DoesNotExist):
             assign_operator(context=self.context, conversation_id=self.support_conversation.pk,
                             assignee=self.employee.user, operation_id=operation)
-        self.assertEqual(self.support_conversation.domain_events.count(), 1)
+        event = self.support_conversation.domain_events.get()
+        self.assertEqual(event.event_type, "ASSIGNED")
+        self.assertEqual(event.initiated_by_id, self.supervisor.user_id)
+        self.assertEqual(event.responsible_id, self.employee.user_id)
+        self.assertEqual(event.group_id, self.support.pk)
+
+    def test_assignment_retry_rechecks_current_role_and_keeps_recipient(self):
+        operation = uuid4()
+        assign_operator(context=self.context, conversation_id=self.support_conversation.pk,
+                        assignee=self.employee.user, operation_id=operation)
+        OrganizationMembership.objects.filter(pk=self.supervisor.pk).update(role=EmployeeRole.EMPLOYEE)
+        with self.assertRaises(Conversation.DoesNotExist):
+            assign_operator(context=self.context, conversation_id=self.support_conversation.pk,
+                            assignee=self.employee.user, operation_id=operation)
+        self.support_conversation.refresh_from_db()
+        self.assertEqual(self.support_conversation.assigned_operator_id, self.employee.user_id)
+        self.assertEqual(self.support_conversation.domain_events.filter(operation_id=operation).count(), 1)
 
     def test_scope_revocation_keeps_independent_assignment_and_participation(self):
         self.operators_conversation.assigned_operator = self.supervisor.user

@@ -162,6 +162,26 @@ class DomainEventSourceTests(DomainEventTestBase):
         self.assertEqual(event.actor_kind, "SYSTEM")
         self.assertEqual(event.responsible_id, self.user.pk)
 
+    def test_background_close_rejects_human_context(self):
+        with self.assertRaises(Conversation.DoesNotExist):
+            close_stale_conversations(self.context)
+        self.conversation.refresh_from_db()
+        self.assertEqual(self.conversation.lifecycle, "OPEN")
+        self.assertFalse(self.facts().exists())
+
+    def test_background_close_rolls_back_state_and_facts_together(self):
+        from datetime import timedelta
+
+        self.conversation.last_activity_at = timezone.now() - timedelta(days=8)
+        self.conversation.save(update_fields=["last_activity_at"])
+        with self.assertRaisesRegex(RuntimeError, "abort maintenance"), transaction.atomic():
+            close_stale_conversations(TenantContext.for_resource(self.organization))
+            raise RuntimeError("abort maintenance")
+        self.conversation.refresh_from_db()
+        self.assertEqual(self.conversation.lifecycle, "OPEN")
+        self.assertEqual(self.conversation.assigned_operator_id, self.user.pk)
+        self.assertFalse(self.facts().exists())
+
     def test_services_run_under_runtime_tenant_role(self):
         from django.db import connection
         with transaction.atomic():

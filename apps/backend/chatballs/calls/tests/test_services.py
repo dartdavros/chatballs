@@ -11,7 +11,13 @@ from chatballs.calls.models import (
 )
 from chatballs.calls.tests.helpers import CallTestCase, create_call_request
 from chatballs.calls.tokens import hash_invite_token
-from chatballs.conversations.models import ControlMode, LifecycleState, Message
+from chatballs.conversations.models import (
+    ControlMode,
+    LifecycleState,
+    Message,
+    MessageAuthor,
+    SystemEvent,
+)
 
 
 class CallCreationTests(CallTestCase):
@@ -34,7 +40,14 @@ class CallCreationTests(CallTestCase):
             set(created.call_session.participants.values_list("side", flat=True)),
             {ParticipantSide.STAFF, ParticipantSide.CUSTOMER},
         )
-        self.assertTrue(Message.objects.filter(conversation=self.conversation, text__icontains="перехватил").exists())
+        takeover = Message.objects.get(conversation=self.conversation, system_event=SystemEvent.OPERATOR_TOOK)
+        self.assertEqual(takeover.author_type, MessageAuthor.SYSTEM)
+        self.assertEqual(takeover.system_params, {
+            "operator": self.owner.full_name or self.owner.email, "fromQueue": False,
+        })
+        accepted = self.conversation.domain_events.get(event_type="ACCEPTED")
+        self.assertEqual(accepted.initiated_by_id, self.owner.pk)
+        self.assertEqual(accepted.responsible_id, self.owner.pk)
 
     def test_claim_conflict_rolls_back_everything(self) -> None:
         self.conversation.control_mode = ControlMode.HUMAN
