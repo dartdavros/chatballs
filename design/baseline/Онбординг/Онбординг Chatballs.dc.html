@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="./support.js"></script>
+<script src="../appearance-colors.js"></script>
 </head>
 <body>
 <x-dc>
@@ -13,12 +14,12 @@
   --n-1: #1f1f1f; --n-2: #262626; --n-3: #595959; --n-4: #8c8c8c; --n-5: #bfbfbf;
   --n-6: #d9d9d9; --n-7: #e8e8e8; --n-8: #f0f0f0; --n-9: #f5f5f5; --n-10: #fafafa; --n-11: #f0f2f5;
   --surface-page: var(--n-11); --surface-card: #ffffff; --surface-sidebar: #fafafa; --surface-feed: #f5f6f8;
-  --accent: #1677ff;
-  --primary: var(--accent);
-  --primary-hover: color-mix(in srgb, var(--accent) 88%, black);
+  --accent: #00a6f4;
+  --primary: var(--accent-fill, var(--accent));
+  --primary-hover: var(--accent-fill-hover, color-mix(in srgb, var(--accent) 88%, black));
   --primary-bg: color-mix(in srgb, var(--accent) 10%, var(--surface-card));
   --primary-border: color-mix(in srgb, var(--accent) 40%, var(--surface-card));
-  --primary-text: color-mix(in srgb, var(--accent) 82%, black);
+  --primary-text: var(--accent-text, color-mix(in srgb, var(--accent) 82%, black));
   --warning-text: #d48806;
   --warning-bg: color-mix(in srgb, #faad14 11%, var(--surface-card));
   --warning-border: color-mix(in srgb, #faad14 36%, var(--surface-card));
@@ -36,11 +37,11 @@
   --n-1: #d6d7db; --n-2: #c3c5ca; --n-3: #9a9ca3; --n-4: #767881; --n-5: #5b5d66;
   --n-6: #45474f; --n-7: #37393f; --n-8: #2d2f35; --n-9: #27292e; --n-10: #212327; --n-11: #101113;
   --surface-page: #101113; --surface-card: #1b1c1f; --surface-sidebar: #181a1d; --surface-feed: #15161a;
-  --primary: color-mix(in srgb, var(--accent) 84%, var(--surface-card));
-  --primary-hover: color-mix(in srgb, var(--accent) 92%, white);
+  --primary: var(--accent-fill, color-mix(in srgb, var(--accent) 84%, var(--surface-card)));
+  --primary-hover: var(--accent-fill-hover, color-mix(in srgb, var(--accent) 92%, white));
   --primary-bg: color-mix(in srgb, var(--accent) 16%, var(--surface-card));
   --primary-border: color-mix(in srgb, var(--accent) 40%, var(--surface-card));
-  --primary-text: color-mix(in srgb, var(--accent) 62%, white);
+  --primary-text: var(--accent-text, color-mix(in srgb, var(--accent) 62%, white));
   --warning-text: #d9a441;
   --warning-bg: color-mix(in srgb, #faad14 12%, var(--surface-card));
   --success-text: #5fbf7a;
@@ -61,7 +62,7 @@ body {
 button { cursor: pointer; font: inherit; }
 button:focus { outline: none; }
 a { color: var(--primary-text); text-decoration: none; }
-a:hover { color: var(--primary); text-decoration: underline; }
+a:hover { color:var(--primary-text); text-decoration: underline; }
 @keyframes ob-rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
 @keyframes ob-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ob-pulse { 0%, 100% { opacity: .5; transform: scale(1); } 50% { opacity: 0; transform: scale(1.45); } }
@@ -444,7 +445,7 @@ a:hover { color: var(--primary); text-decoration: underline; }
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;\&quot;light\&quot; | \&quot;dark\&quot;&quot;,&quot;section&quot;:&quot;Тема&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#1677ff&quot;,&quot;#722ed1&quot;,&quot;#0f9b8e&quot;,&quot;#d4380d&quot;],&quot;default&quot;:&quot;#1677ff&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Тема&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;\&quot;light\&quot; | \&quot;dark\&quot;&quot;,&quot;section&quot;:&quot;Тема&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#00a6f4&quot;,&quot;#00bc7d&quot;,&quot;#ff6900&quot;,&quot;#f0b100&quot;,&quot;#e12afb&quot;,&quot;#f6339a&quot;,&quot;#ff2056&quot;,&quot;#62748e&quot;,&quot;#71717b&quot;,&quot;#7c7c67&quot;],&quot;default&quot;:&quot;#00a6f4&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Тема&quot;}}">
 class Component extends DCLogic {
   state = { screen: "chat", sec: "ai", open: true, view: "welcome", i: 0, done: {}, tour: null };
 
@@ -617,7 +618,7 @@ class Component extends DCLogic {
   apply() {
     const root = document.documentElement;
     root.setAttribute("data-theme", (this.props.theme || "light") === "dark" ? "dark" : "light");
-    root.style.setProperty("--accent", this.props.accent || "#1677ff");
+    window.ChatballsBaselineAccent.apply(root, root.dataset.theme === 'dark', this.props.accent || window.ChatballsBaselineAccent.defaultAccent);
   }
 
   cur() { return this.steps[Math.min(this.state.i, this.steps.length - 1)]; }

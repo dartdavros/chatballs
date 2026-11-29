@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="./support.js"></script>
+<script src="../appearance-colors.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
 <style>
-:root{--n-1:#1f1f1f;--n-2:#262626;--n-3:#595959;--n-4:#8c8c8c;--n-5:#bfbfbf;--n-6:#d9d9d9;--n-7:#e8e8e8;--n-8:#f0f0f0;--n-9:#f5f5f5;--n-10:#fafafa;--n-11:#f0f2f5;--surface-page:var(--n-11);--surface-card:#fff;--surface-sidebar:#fafafa;--surface-feed:#f5f6f8;--accent:#0f9b8e;--primary:var(--accent);--primary-hover:color-mix(in srgb,var(--accent) 88%,black);--primary-bg:color-mix(in srgb,var(--accent) 10%,var(--surface-card));--primary-border:color-mix(in srgb,var(--accent) 40%,var(--surface-card));--primary-text:color-mix(in srgb,var(--accent) 82%,black);--success-text:#237a3f;--success-bg:color-mix(in srgb,#52c41a 11%,var(--surface-card));--success-border:color-mix(in srgb,#52c41a 31%,var(--surface-card));--warning-text:#d48806;--warning-bg:color-mix(in srgb,#faad14 11%,var(--surface-card));--warning-border:color-mix(in srgb,#faad14 36%,var(--surface-card));--error:#ff4d4f;--error-text:#cf1322;--error-bg:color-mix(in srgb,#ff4d4f 11%,var(--surface-card));--error-border:color-mix(in srgb,#ff4d4f 36%,var(--surface-card));--ai:#722ed1;--ai-bg:color-mix(in srgb,#722ed1 11%,var(--surface-card));--shadow-xs:0 1px 2px rgba(0,0,0,.03);--modal-shadow:0 32px 80px -12px rgba(16,18,22,.38),0 8px 24px rgba(16,18,22,.12);--scrim:rgba(16,18,22,.55);--font-mono:"SF Mono",ui-monospace,Menlo,monospace}
-:root[data-theme=dark]{--n-1:#d6d7db;--n-2:#c3c5ca;--n-3:#9a9ca3;--n-4:#767881;--n-5:#5b5d66;--n-6:#45474f;--n-7:#37393f;--n-8:#2d2f35;--n-9:#27292e;--n-10:#212327;--n-11:#101113;--surface-page:#101113;--surface-card:#1b1c1f;--surface-sidebar:#181a1d;--surface-feed:#15161a;--primary:color-mix(in srgb,var(--accent) 84%,var(--surface-card));--primary-hover:color-mix(in srgb,var(--accent) 92%,white);--primary-bg:color-mix(in srgb,var(--accent) 16%,var(--surface-card));--primary-text:color-mix(in srgb,var(--accent) 62%,white);--success-text:#5fbf7a;--success-bg:color-mix(in srgb,#52c41a 12%,var(--surface-card));--success-border:color-mix(in srgb,#52c41a 32%,var(--surface-card));--warning-text:#d9a441;--warning-bg:color-mix(in srgb,#faad14 12%,var(--surface-card));--warning-border:color-mix(in srgb,#faad14 37%,var(--surface-card));--error-text:#ff7875;--error-bg:color-mix(in srgb,#ff4d4f 12%,var(--surface-card));--error-border:color-mix(in srgb,#ff4d4f 37%,var(--surface-card));--ai:#a98be0;--ai-bg:color-mix(in srgb,#a98be0 12%,var(--surface-card));--modal-shadow:0 32px 80px -12px rgba(0,0,0,.7),0 8px 24px rgba(0,0,0,.4);--scrim:rgba(4,5,7,.68)}
+:root{--n-1:#1f1f1f;--n-2:#262626;--n-3:#595959;--n-4:#8c8c8c;--n-5:#bfbfbf;--n-6:#d9d9d9;--n-7:#e8e8e8;--n-8:#f0f0f0;--n-9:#f5f5f5;--n-10:#fafafa;--n-11:#f0f2f5;--surface-page:var(--n-11);--surface-card:#fff;--surface-sidebar:#fafafa;--surface-feed:#f5f6f8;--accent:#00a6f4;--primary:var(--accent-fill, var(--accent));--primary-hover:var(--accent-fill-hover, color-mix(in srgb,var(--accent) 88%,black));--primary-bg:color-mix(in srgb,var(--accent) 10%,var(--surface-card));--primary-border:color-mix(in srgb,var(--accent) 40%,var(--surface-card));--primary-text:var(--accent-text, color-mix(in srgb,var(--accent) 82%,black));--success-text:#237a3f;--success-bg:color-mix(in srgb,#52c41a 11%,var(--surface-card));--success-border:color-mix(in srgb,#52c41a 31%,var(--surface-card));--warning-text:#d48806;--warning-bg:color-mix(in srgb,#faad14 11%,var(--surface-card));--warning-border:color-mix(in srgb,#faad14 36%,var(--surface-card));--error:#ff4d4f;--error-text:#cf1322;--error-bg:color-mix(in srgb,#ff4d4f 11%,var(--surface-card));--error-border:color-mix(in srgb,#ff4d4f 36%,var(--surface-card));--ai:#722ed1;--ai-bg:color-mix(in srgb,#722ed1 11%,var(--surface-card));--shadow-xs:0 1px 2px rgba(0,0,0,.03);--modal-shadow:0 32px 80px -12px rgba(16,18,22,.38),0 8px 24px rgba(16,18,22,.12);--scrim:rgba(16,18,22,.55);--font-mono:"SF Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=dark]{--n-1:#d6d7db;--n-2:#c3c5ca;--n-3:#9a9ca3;--n-4:#767881;--n-5:#5b5d66;--n-6:#45474f;--n-7:#37393f;--n-8:#2d2f35;--n-9:#27292e;--n-10:#212327;--n-11:#101113;--surface-page:#101113;--surface-card:#1b1c1f;--surface-sidebar:#181a1d;--surface-feed:#15161a;--primary:var(--accent-fill, color-mix(in srgb,var(--accent) 84%,var(--surface-card)));--primary-hover:var(--accent-fill-hover, color-mix(in srgb,var(--accent) 92%,white));--primary-bg:color-mix(in srgb,var(--accent) 16%,var(--surface-card));--primary-text:var(--accent-text, color-mix(in srgb,var(--accent) 62%,white));--success-text:#5fbf7a;--success-bg:color-mix(in srgb,#52c41a 12%,var(--surface-card));--success-border:color-mix(in srgb,#52c41a 32%,var(--surface-card));--warning-text:#d9a441;--warning-bg:color-mix(in srgb,#faad14 12%,var(--surface-card));--warning-border:color-mix(in srgb,#faad14 37%,var(--surface-card));--error-text:#ff7875;--error-bg:color-mix(in srgb,#ff4d4f 12%,var(--surface-card));--error-border:color-mix(in srgb,#ff4d4f 37%,var(--surface-card));--ai:#a98be0;--ai-bg:color-mix(in srgb,#a98be0 12%,var(--surface-card));--modal-shadow:0 32px 80px -12px rgba(0,0,0,.7),0 8px 24px rgba(0,0,0,.4);--scrim:rgba(4,5,7,.68)}
 html,body{margin:0;padding:0}
 body{background:var(--surface-page);color:var(--n-2);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;font-size:13px;line-height:1.5}
 button,input,select{font:inherit}
-a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
+a{color:var(--primary-text);text-decoration:none}a:hover{color:var(--primary-hover)}
 @keyframes cb-spin{to{transform:rotate(360deg)}}
 @keyframes cb-pulse{0%,100%{opacity:.5}50%{opacity:1}}
 </style>
@@ -60,14 +61,14 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
       </div>
     </nav>
 
-    <section style="flex:1;min-width:0;overflow-y:auto;background:var(--surface-feed)">
+    <section style="flex:1;min-width:0;overflow-y:auto;background:var(--surface-feed);container-type:inline-size">
       <div style="max-width:1000px;margin:0 auto;padding:28px 40px 48px">
 
         <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
           <header style="margin-bottom:18px"><h2 style="margin:0;color:var(--n-1);font-size:20px;font-weight:700;letter-spacing:-.01em">Сценарии</h2><p style="max-width:560px;margin:5px 0 0;color:var(--n-4);font-size:13px">Сценарий выполняет за сотрудника несколько действий в Chatballs и подключённых сервисах.</p></header>
-          <div style="display:flex;gap:4px;border-bottom:1px solid var(--n-7);margin-bottom:18px">
+          <div style="display:flex;gap:4px;border-bottom:1px solid var(--n-7);margin:0 calc((100% - 100cqi)/2) 26px;padding-inline:calc((100cqi - 100%)/2)">
             <a href="Сценарии.dc.html" style="padding:11px 16px;color:var(--n-3);font-size:14px;font-weight:500">Сценарии</a>
-            <div style="position:relative;padding:11px 16px;color:var(--primary);font-size:14px;font-weight:600">Журнал запусков<span style="position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--primary)"></span></div>
+            <div style="position:relative;padding:11px 16px;color:var(--primary-text);font-size:14px;font-weight:600">Журнал запусков<span style="position:absolute;left:16px;right:16px;bottom:-1px;height:3px;background:var(--primary-text)"></span></div>
           </div>
 
           <sc-if value="{{ noRights }}" hint-placeholder-val="{{ false }}">
@@ -102,7 +103,7 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
                 <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
                   <div onClick="{{ r.open }}" style="{{ r.style }}" style-hover="background:var(--n-10)">
                     <span style="color:var(--n-3);font-family:var(--font-mono);font-size:12.5px">{{ r.num }}</span>
-                    <span style="min-width:0"><strong style="display:block;color:var(--primary);font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</strong><small style="display:block;color:var(--n-4);font-size:12px">{{ r.conns }}</small></span>
+                    <span style="min-width:0"><strong style="display:block;color:var(--primary-text);font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</strong><small style="display:block;color:var(--n-4);font-size:12px">{{ r.conns }}</small></span>
                     <span style="display:flex;align-items:center;gap:7px;min-width:0;color:var(--n-2);font-size:12.5px"><span style="{{ r.whoIcon }}">{{ r.whoIni }}</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.who }}</span></span>
                     <span style="color:var(--n-3);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.ctx }}</span>
                     <span style="color:var(--n-3);font-size:12.5px">{{ r.time }}</span>
@@ -112,7 +113,7 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
               </sc-if>
               <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 20px;border-top:1px solid var(--n-8);background:var(--surface-sidebar);color:var(--n-4);font-size:12px"><span>{{ pageText }}</span><span style="display:flex;gap:4px"><sc-for list="{{ pages }}" as="pg" hint-placeholder-count="4"><span style="{{ pg.style }}">{{ pg.label }}</span></sc-for></span></div>
             </div>
-            <p style="margin:10px 0 0;color:var(--n-4);font-size:12px">{{ retNote }} <button onClick="{{ toRetention }}" style="padding:0;border:0;background:none;color:var(--primary);font-size:12px;font-weight:600;cursor:pointer">Изменить сроки</button></p>
+            <p style="margin:10px 0 0;color:var(--n-4);font-size:12px">{{ retNote }} <button onClick="{{ toRetention }}" style="padding:0;border:0;background:none;color:var(--primary-text);font-size:12px;font-weight:600;cursor:pointer">Изменить сроки</button></p>
           </sc-if>
         </sc-if>
 
@@ -152,7 +153,7 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
           </header>
 
           <div style="display:flex;flex-direction:column;gap:14px">
-            <sc-if value="{{ d.live }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--primary-border);border-radius:9px;background:var(--primary-bg)"><p style="flex:1;margin:0;color:var(--n-2);font-size:12.5px"><strong>Запуск изменился, пока вы смотрели.</strong> {{ d.live }}</p><button onClick="{{ applyLive }}" style="padding:0;border:0;background:none;color:var(--primary);font-size:12.5px;font-weight:600;cursor:pointer">Обновить</button></div></sc-if>
+            <sc-if value="{{ d.live }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--primary-border);border-radius:9px;background:var(--primary-bg)"><p style="flex:1;margin:0;color:var(--n-2);font-size:12.5px"><strong>Запуск изменился, пока вы смотрели.</strong> {{ d.live }}</p><button onClick="{{ applyLive }}" style="padding:0;border:0;background:none;color:var(--primary-text);font-size:12.5px;font-weight:600;cursor:pointer">Обновить</button></div></sc-if>
             <sc-if value="{{ d.banner }}" hint-placeholder-val="{{ false }}"><div style="{{ d.banner.style }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px;color:{{ d.banner.color }}"><path d="{{ d.banner.icon }}"></path></svg><p style="flex:1;margin:0;color:var(--n-2);font-size:12.5px;line-height:1.55"><strong>{{ d.banner.title }}</strong> {{ d.banner.text }}</p></div></sc-if>
 
             <sc-if value="{{ d.conflict }}" hint-placeholder-val="{{ false }}">
@@ -210,7 +211,7 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;'light'|'dark'&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0f9b8e&quot;,&quot;#1677ff&quot;,&quot;#722ed1&quot;,&quot;#fa541c&quot;],&quot;default&quot;:&quot;#0f9b8e&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;width&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;1440&quot;,&quot;1024&quot;],&quot;default&quot;:&quot;1440&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;&#x27;light&#x27;|&#x27;dark&#x27;&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#00a6f4&quot;,&quot;#00bc7d&quot;,&quot;#ff6900&quot;,&quot;#f0b100&quot;,&quot;#e12afb&quot;,&quot;#f6339a&quot;,&quot;#ff2056&quot;,&quot;#62748e&quot;,&quot;#71717b&quot;,&quot;#7c7c67&quot;],&quot;default&quot;:&quot;#00a6f4&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;width&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;1440&quot;,&quot;1024&quot;],&quot;default&quot;:&quot;1440&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
 const I = {
   message: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z', user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
   robot: 'M7 4.6h10a3.4 3.4 0 0 1 3.4 3.4v6.2a3.4 3.4 0 0 1-3.4 3.4h-6.2l-3.4 2.8v-2.8H7A3.4 3.4 0 0 1 3.6 14.2V8A3.4 3.4 0 0 1 7 4.6zM12 4.6V2.9M12 1.4v.01M9 9.4v1.4M15 9.4v1.4M9.2 13.4c.8 1 1.7 1.5 2.8 1.5s2-.5 2.8-1.5M1.6 9.8v2.6M22.4 9.8v2.6',
@@ -251,7 +252,7 @@ class Component extends DCLogic {
   state = { view: 'list', listState: 'ok', tab: 'all', q: '', run: 1043, variant: null, menu: false, dlg: null, live: false, staff: false, ret: { hist: '30', steps: '7' }, retDraft: { hist: '30', steps: '7' }, retOk: false };
   componentDidMount() { this.theme(); }
   componentDidUpdate() { this.theme(); }
-  theme() { const r = document.documentElement; r.dataset.theme = this.props.theme === 'dark' ? 'dark' : 'light'; r.style.setProperty('--accent', this.props.accent || '#0f9b8e'); }
+  theme() { const r = document.documentElement; r.dataset.theme = this.props.theme === 'dark' ? 'dark' : 'light'; window.ChatballsBaselineAccent.apply(r, r.dataset.theme === 'dark', this.props.accent || window.ChatballsBaselineAccent.defaultAccent); }
 
   step(st, label, o = {}) {
     const [tone, icon] = SI[st]; const depth = o.depth || 0;

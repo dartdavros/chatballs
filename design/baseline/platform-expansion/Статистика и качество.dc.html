@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="./support.js"></script>
+<script src="../appearance-colors.js"></script>
 </head>
 <body>
 <x-dc>
@@ -61,7 +62,7 @@ a:hover{color:var(--c-accent-text);}
               </div>
             </sc-if>
             <sc-if value="{{ f.tabs }}" hint-placeholder-val="{{ false }}">
-              <div style="display:flex;gap:4px;border-bottom:1px solid var(--c-n8);"><sc-for list="{{ f.tabs }}" as="t" hint-placeholder-count="4"><button style="flex:none;padding:9px 10px 9px;margin-bottom:-1px;border:none;border-bottom:2px solid {{ t.line }};background:transparent;color:{{ t.color }};font-size:13px;font-weight:{{ t.weight }};cursor:pointer;white-space:nowrap;font-family:inherit;">{{ t.label }}</button></sc-for></div>
+              <div style="display:flex;gap:4px;border-bottom:1px solid var(--c-n8);margin-inline:-32px;margin-block-end:8px;padding-inline:32px;"><sc-for list="{{ f.tabs }}" as="t" hint-placeholder-count="4"><button style="position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:max-content;flex:none;padding:9px 10px 9px;margin-bottom:-1px;border:none;border-bottom:2px solid transparent;background:transparent;color:{{ t.color }};font-size:13px;font-weight:{{ t.weight }};cursor:pointer;white-space:nowrap;font-family:inherit;"><span>{{ t.label }}</span><span class="baseline-tab-indicator" style="position:absolute;grid-column:1/2;inset-inline:0;bottom:-2px;height:3px;background:{{ t.line }};pointer-events:none;"></span></button></sc-for></div>
             </sc-if>
 
             <sc-for list="{{ f.banners }}" as="bn" hint-placeholder-count="0"><div style="display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-radius:10px;background:{{ bn.bg }};border:1px solid {{ bn.border }};"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="{{ bn.color }}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px;"><path d="{{ bn.icon }}"/></svg><span style="flex:1;font-size:12.5px;line-height:1.5;color:var(--c-n2);"><b style="font-weight:600;">{{ bn.title }}</b> {{ bn.text }}</span><sc-if value="{{ bn.actions }}" hint-placeholder-val="{{ false }}"><span style="display:flex;gap:8px;flex:none;"><sc-for list="{{ bn.actions }}" as="a" hint-placeholder-count="1"><button style="height:30px;padding:0 12px;border-radius:7px;border:1px solid {{ a.border }};background:{{ a.bg }};color:{{ a.color }};font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;">{{ a.label }}</button></sc-for></span></sc-if></div></sc-for>
@@ -184,7 +185,7 @@ a:hover{color:var(--c-accent-text);}
   </div>
 </section>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;light&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;tsType&quot;:&quot;'light' | 'dark'&quot;,&quot;section&quot;:&quot;Тема&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#1677ff&quot;,&quot;options&quot;:[&quot;#1677ff&quot;,&quot;#6d5dfc&quot;,&quot;#0f9b8e&quot;,&quot;#e8590c&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Тема&quot;},&quot;frame&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Просмотр&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;light&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;tsType&quot;:&quot;&#x27;light&#x27; | &#x27;dark&#x27;&quot;,&quot;section&quot;:&quot;Тема&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#00a6f4&quot;,&quot;options&quot;:[&quot;#00a6f4&quot;,&quot;#00bc7d&quot;,&quot;#ff6900&quot;,&quot;#f0b100&quot;,&quot;#e12afb&quot;,&quot;#f6339a&quot;,&quot;#ff2056&quot;,&quot;#62748e&quot;,&quot;#71717b&quot;,&quot;#7c7c67&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Тема&quot;},&quot;frame&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Просмотр&quot;}}">
 class Component extends DCLogic {
   componentDidMount() { if (!window.ChatModel) this.t = setInterval(() => { if (window.ChatModel) { clearInterval(this.t); this.forceUpdate(); } }, 50); }
   componentWillUnmount() { clearInterval(this.t); }
@@ -198,7 +199,7 @@ class Component extends DCLogic {
   }
   build(M) {
     const { I, STATUS, PEOPLE, pres, banner } = M;
-    const themeVars = M.theme((this.props.theme ?? "light") === "dark", this.props.accent ?? "#1677ff");
+    const themeVars = M.theme((this.props.theme ?? "light") === "dark", this.props.accent || window.ChatballsBaselineAccent.defaultAccent);
     const STATS = "M4 3h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM15 3h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM15 14h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1zM4 14h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z";
     const navItems = [["chat", "Чат", I.message, 2], ["contacts", "Контакты", I.user], ["agents", "Агенты", I.robot], ["employees", "Сотрудники", I.team], ["portals", "Порталы", I.globe], ["knowledge", "База знаний", "M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5A2.5 2.5 0 0 0 6.5 22H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"], ["stats", "Статистика", STATS], ["settings", "Настройки", "M21 6H9M3 6h2M9 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM21 12h-8M3 12h6M13 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM21 18h-6M3 18h8M15 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"]];
     const navBase = { gap: "10px", h: "36px", pl: "10px", size: "13.5px", dot: "", ctrl: false };

@@ -8,7 +8,7 @@
 .link {
   display: inline;
   padding: 0;
-  color: var(--primary);
+  color: var(--primary-text);
   background: none;
   border: 0;
   font: inherit;
@@ -19,7 +19,7 @@
 }
 
 .link:hover {
-  color: var(--primary-text);
+  color: var(--primary-text-hover);
 }
 
 .link:disabled {
@@ -28,7 +28,7 @@
 }
 
 .link:focus-visible {
-  outline: 2px solid var(--primary-border);
+  outline: 2px solid var(--primary-focus);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -47,7 +47,7 @@
 }
 
 .link.is-neutral:hover {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 /* Второстепенная ссылка: «Назад», «Отмена», подписи. */
@@ -57,7 +57,7 @@
 }
 
 .link.is-muted:hover {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 /* Идентификаторы: номера заказов, коды. */

@@ -240,7 +240,7 @@
 
 .portal-editor-text textarea:focus {
   border-color: var(--primary);
-  outline: 1px solid var(--primary);
+  outline: 1px solid var(--primary-focus);
   outline-offset: -2px;
 }
 

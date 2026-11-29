@@ -1,22 +1,36 @@
 import { theme as antdTheme } from "antd";
 import type { ThemeConfig } from "antd";
+import { DEFAULT_ACCENT, resolveAccent } from "./accent";
 
 // Персональная тема и акцент (SPEC-CHATBALLS-0031 §7): antd-конфиг собирается из
 // выбранных пользователем режима (light/dark) и акцентного цвета.
 export function buildTheme(dark: boolean, accent: string): ThemeConfig {
   const base = chatballsTheme;
+  const colors = resolveAccent(dark, accent);
+  const primary = colors ? {
+    colorPrimary: colors.fill,
+    colorPrimaryHover: colors.fillHover,
+    colorPrimaryActive: colors.fillActive,
+    colorPrimaryText: colors.text,
+    colorPrimaryTextHover: colors.textHover,
+    colorPrimaryTextActive: colors.text,
+    colorLink: colors.text,
+    colorLinkHover: colors.textHover,
+    colorLinkActive: colors.text,
+    controlOutline: colors.focus,
+    colorInfo: colors.text,
+  } : { colorPrimary: accent, colorInfo: accent };
   if (!dark) {
     return {
       ...base,
-      token: { ...base.token, colorPrimary: accent, colorInfo: accent },
+      token: { ...base.token, ...primary },
     };
   }
   return {
     algorithm: antdTheme.darkAlgorithm,
     token: {
       ...base.token,
-      colorPrimary: accent,
-      colorInfo: accent,
+      ...primary,
       // Нейтрали тёмной темы — из дизайн-базлайна v2.
       colorBgLayout: "#101113",
       colorBgContainer: "#1b1c1f",
@@ -35,11 +49,11 @@ export function buildTheme(dark: boolean, accent: string): ThemeConfig {
 
 export const chatballsTheme: ThemeConfig = {
   token: {
-    colorPrimary: "#1677ff",
+    colorPrimary: resolveAccent(false, DEFAULT_ACCENT)?.fill,
     colorSuccess: "#52c41a",
     colorWarning: "#faad14",
     colorError: "#ff4d4f",
-    colorInfo: "#1677ff",
+    colorInfo: resolveAccent(false, DEFAULT_ACCENT)?.text,
     borderRadius: 8,
     colorBgLayout: "#f0f2f5",
     colorBgContainer: "#ffffff",
@@ -65,7 +79,7 @@ export const chatballsTheme: ThemeConfig = {
     },
     Button: {
       borderRadius: 8,
-      primaryShadow: "0 1px 2px rgba(22,119,255,0.3)",
+      primaryShadow: "0 1px 2px color-mix(in srgb, var(--primary) 30%, transparent)",
     },
   },
 };

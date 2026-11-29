@@ -2,6 +2,7 @@
    «Контакты Baseline»: строки 60px, кнопки 34px, шапка таблицы 11px капсом. */
 
 .hub-scroll.contacts-scroll {
+  container-type: inline-size;
   padding: 0;
   background: var(--surface-feed);
 }

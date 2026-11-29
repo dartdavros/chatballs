@@ -11,7 +11,7 @@
 
 .external-setting-status {
   min-height: 22px;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .external-setting-status .settings-section-error {

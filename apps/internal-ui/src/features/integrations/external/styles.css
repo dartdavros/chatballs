@@ -78,7 +78,7 @@
 .server-page-loading header span i:first-child { width: 32px; height: 32px; border-radius: 8px; }
 .server-page-loading header span i:last-child { width: 180px; height: 14px; background: var(--n-8); }
 .server-page-loading > div { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; color: var(--n-4); font-size: 13px; }
-.server-page-loading > div svg { color: var(--primary); }
+.server-page-loading > div svg { color: var(--primary-text); }
 @media (max-width: 900px) {
   .server-template-field { height: 44px; }
   .server-header-row { grid-template-columns: 130px minmax(0,1fr) 30px; }

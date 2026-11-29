@@ -61,7 +61,7 @@ function WorkspaceContent({ mode, openWebIntegration, openServer, createServer }
         </header>
         {mode === "providers" && <ProviderCards items={items} pending={integrations.loading || integrations.failed}
           onSelect={selectProvider} />}
-        {mode === "servers" && <UnderlineTabs className="integrations-tabs" value={serverFilter} onChange={setServerFilter}
+        {mode === "servers" && <UnderlineTabs className="integrations-tabs is-surface-wide" value={serverFilter} onChange={setServerFilter}
           items={[{ key: "all", label: t("common.all") }, { key: "MCP", label: t("navigation.mcp_servers") },
             { key: "HTTP", label: t("navigation.http_requests") }]} />}
         <IntegrationList items={items} providers={mode === "providers"} servers={mode === "servers"}

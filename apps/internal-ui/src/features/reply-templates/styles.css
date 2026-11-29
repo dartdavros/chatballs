@@ -36,7 +36,7 @@
 .template-readonly-banner svg {
   flex: none;
   margin-top: 1px;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .template-readonly-banner b {

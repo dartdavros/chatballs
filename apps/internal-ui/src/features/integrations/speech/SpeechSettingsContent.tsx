@@ -4,7 +4,7 @@ import { BackLink, Button } from "../../../shared/ui-controls";
 import { LogoSpinner } from "../../../shared/icons";
 import { StatusPill } from "../../../shared/ui";
 import type { Integration } from "../model";
-import { ProviderSummary } from "../provider-cards/ProviderSummary";
+import { ProviderConnectionHeader } from "../provider-cards/ProviderConnectionHeader";
 import { useSpeechConnection } from "./useSpeechConnection";
 import "../../administration/styles.css";
 import "./speech-settings.css";
@@ -15,9 +15,7 @@ export function SpeechSettingsContent({ initial, onBack, onSaved }: { initial: I
   return <>
     <BackLink label={t("navigation.ai_providers")} onClick={onBack} />
     <div className="administration-card server-form speech-connection">
-      <div className="ai-provider-form-summary">
-        <ProviderSummary provider="YANDEX_SPEECHKIT" integration={form.connection ?? undefined} />
-      </div>
+      <ProviderConnectionHeader provider="YANDEX_SPEECHKIT" integration={form.connection ?? undefined} />
       <p>{t("speech.connectHelp")}</p>
       <div className="administration-fields speech-connection-fields">
         <FormField label={t("speech.name")} value={form.name} onChange={form.setName} error={form.fields.name} disabled={form.busy || form.checking} />

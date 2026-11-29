@@ -522,7 +522,7 @@
 }
 
 .profile-notifications-types input:focus-visible + .profile-check {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--primary-focus);
   outline-offset: 1px;
 }
 
@@ -887,7 +887,6 @@
   }
 
   .profile-page.is-mobile .appearance-accents {
-    justify-content: flex-end;
     gap: 12px;
   }
 

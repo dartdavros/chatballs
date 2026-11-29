@@ -1,16 +1,13 @@
 .segmented {
   display: flex;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
   align-items: center;
   gap: 3px;
   padding: 3px;
   background: var(--n-11);
   border-radius: 8px;
-}
-
-.segmented.is-content-width {
-  width: fit-content;
-  max-width: 100%;
-  flex-wrap: wrap;
 }
 
 .segmented button {
@@ -123,7 +120,7 @@
 
 .person-cell strong {
   display: block;
-  color: var(--primary);
+  color: var(--primary-text);
   font-size: 13.5px;
   font-weight: 600;
 }

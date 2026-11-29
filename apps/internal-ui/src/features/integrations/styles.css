@@ -28,11 +28,11 @@
 }
 
 .integrations-tabs button.active {
-  color: var(--primary);
+  color: var(--primary-text);
   font-weight: 600;
 }
 
-.integrations-tabs span {
+.integrations-tabs .ui-tab-count {
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
@@ -43,8 +43,8 @@
   font-weight: 700;
 }
 
-.integrations-tabs button.active span {
-  color: var(--primary);
+.integrations-tabs button.active .ui-tab-count {
+  color: var(--primary-text);
   background: var(--primary-bg);
 }
 

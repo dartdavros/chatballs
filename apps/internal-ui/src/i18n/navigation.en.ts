@@ -26,6 +26,7 @@ export const navigationEn = {
   "navigation.edit_mail": "Edit mailbox",
   "navigation.providers_empty": "No providers connected yet",
   "navigation.provider_balance": "Balance",
+  "navigation.provider_console": "Console",
   "navigation.provider_balance_missing": "Unavailable",
   "navigation.provider_balance_unavailable": "Balance unavailable",
   "navigation.provider_not_connected": "Not connected",

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="./support.js"></script>
+<script src="../appearance-colors.js"></script>
 </head>
 <body>
 <x-dc>
@@ -64,7 +65,7 @@ a:hover{color:var(--c-accent-text)}
   </div>
 </section>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;'light'|'dark'&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0f9b8e&quot;,&quot;#1677ff&quot;,&quot;#6d5dfc&quot;,&quot;#e8590c&quot;],&quot;default&quot;:&quot;#0f9b8e&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;width&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;1440&quot;,&quot;1024&quot;],&quot;default&quot;:&quot;1440&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;&#x27;light&#x27;|&#x27;dark&#x27;&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#00a6f4&quot;,&quot;#00bc7d&quot;,&quot;#ff6900&quot;,&quot;#f0b100&quot;,&quot;#e12afb&quot;,&quot;#f6339a&quot;,&quot;#ff2056&quot;,&quot;#62748e&quot;,&quot;#71717b&quot;,&quot;#7c7c67&quot;],&quot;default&quot;:&quot;#00a6f4&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;width&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;1440&quot;,&quot;1024&quot;],&quot;default&quot;:&quot;1440&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
 const ITEMS = [
   { id: 'deal', name: 'Создать сделку из диалога', sub: 'Сценарий · amoCRM · Розница · создаёт запись', write: true },
   { id: 'lead', name: 'Создать лид из диалога', sub: 'Сценарий · Битрикс24 · Отдел продаж · создаёт запись', write: true },
@@ -79,7 +80,7 @@ class Component extends DCLogic {
   renderVals() {
     const M = window.ChatModel; if (!M) return { themeVars: '', items: [], nav: [], jumps: [] };
     const { I } = M; const st = this.state; const W = Number(this.props.width ?? 1440) === 1024 ? 1024 : 1440;
-    const themeVars = M.theme((this.props.theme ?? 'light') === 'dark', this.props.accent ?? '#0f9b8e');
+    const themeVars = M.theme((this.props.theme ?? 'light') === 'dark', this.props.accent || window.ChatballsBaselineAccent.defaultAccent);
     const STATS = 'M4 3h6v8H4zM14 3h6v8h-6zM14 14h6v7h-6zM4 14h6v7H4z', SET = 'M21 6H9M3 6h2M9 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM21 12h-8M3 12h6M13 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM21 18h-6M3 18h8M15 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0z';
     const nav = [['Чат', I.message], ['Контакты', I.user], ['Агенты', I.robot], ['Сотрудники', I.team], ['Порталы', I.globe], ['База знаний', 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5A2.5 2.5 0 0 0 6.5 22H20V2H6.5A2.5 2.5 0 0 0 4 4.5z'], ['Статистика', STATS, 1], ['Настройки', SET]].map(([label, icon, div]) => ({ label, icon, div: !!div,
       style: { display: 'flex', alignItems: 'center', gap: 10, height: 36, padding: '0 10px', borderRadius: 8, fontSize: 13.5, fontWeight: label === 'Агенты' ? 600 : 500, color: label === 'Агенты' ? 'var(--c-accent-text)' : 'var(--c-n2)', background: label === 'Агенты' ? 'var(--c-accent-bg)' : 'transparent' } }));

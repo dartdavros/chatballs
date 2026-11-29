@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="./support.js"></script>
+<script src="../appearance-colors.js"></script>
 </head>
 <body>
 <x-dc>
@@ -180,7 +181,7 @@ a:hover{color:var(--c-accent-text);}
   </sc-for>
 </section>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;light&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;tsType&quot;:&quot;'light' | 'dark'&quot;,&quot;section&quot;:&quot;Тема&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#1677ff&quot;,&quot;options&quot;:[&quot;#1677ff&quot;,&quot;#6d5dfc&quot;,&quot;#0f9b8e&quot;,&quot;#e8590c&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Тема&quot;},&quot;section&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;&quot;,&quot;options&quot;:[&quot;&quot;,&quot;s-ai&quot;,&quot;s-comment&quot;,&quot;s-tpl&quot;,&quot;s-mail&quot;,&quot;s-transfer&quot;,&quot;s-parts&quot;,&quot;s-status&quot;,&quot;s-visitor&quot;,&quot;s-rating&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Просмотр&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;light&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;tsType&quot;:&quot;&#x27;light&#x27; | &#x27;dark&#x27;&quot;,&quot;section&quot;:&quot;Тема&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#00a6f4&quot;,&quot;options&quot;:[&quot;#00a6f4&quot;,&quot;#00bc7d&quot;,&quot;#ff6900&quot;,&quot;#f0b100&quot;,&quot;#e12afb&quot;,&quot;#f6339a&quot;,&quot;#ff2056&quot;,&quot;#62748e&quot;,&quot;#71717b&quot;,&quot;#7c7c67&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Тема&quot;},&quot;section&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;&quot;,&quot;options&quot;:[&quot;&quot;,&quot;s-ai&quot;,&quot;s-comment&quot;,&quot;s-tpl&quot;,&quot;s-mail&quot;,&quot;s-transfer&quot;,&quot;s-parts&quot;,&quot;s-status&quot;,&quot;s-visitor&quot;,&quot;s-rating&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Просмотр&quot;}}">
 class Component extends DCLogic {
   componentDidMount() { if (!window.ChatModel) this.t = setInterval(() => { if (window.ChatModel) { clearInterval(this.t); this.forceUpdate(); } }, 50); }
   componentWillUnmount() { clearInterval(this.t); }
@@ -194,7 +195,7 @@ class Component extends DCLogic {
   }
   build(M) {
     const { I, STATUS, PEOPLE, pres, composer, draft, transfer, recipient, banner } = M;
-    const themeVars = M.theme((this.props.theme ?? "light") === "dark", this.props.accent ?? "#1677ff");
+    const themeVars = M.theme((this.props.theme ?? "light") === "dark", this.props.accent || window.ChatballsBaselineAccent.defaultAccent);
     const W = "760px", FEED = "var(--c-feed)";
     const cc = (id, title, note, comp, o = {}) => ({ id, title, note, w: W, pad: "16px 20px", bg: FEED, minH: "auto", topPad: o.topPad || "0", composer: comp, ...o });
     const D1 = "Рада, что всё получилось, Марина! Заказ 4512 передан в пошив — о готовности сообщим здесь и на почту.";

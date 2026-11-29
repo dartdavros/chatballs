@@ -41,7 +41,7 @@ html[data-theme="dark"] .service-logo .is-dark { display: block; }
 }
 .service-connections-row.is-head + .service-connections-row { border-top: 0; }
 .service-connections-name { min-width: 0; }
-.service-connections-name strong { display: block; color: var(--primary); font-size: 14px; font-weight: 700; }
+.service-connections-name strong { display: block; color: var(--primary-text); font-size: 14px; font-weight: 700; }
 .service-connections-name small { display: block; margin-top: 2px; color: var(--n-4); font-size: 12px; }
 .service-connections-scenarios { color: var(--n-3); font-size: 12.5px; }
 .service-connections-chevron { display: flex; justify-content: flex-end; color: var(--n-5); }

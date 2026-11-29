@@ -1,4 +1,5 @@
 /* Вкладки раздела «Интеграции» (Сервисы.dc.html, кадр «Список»). */
-.integrations-tabs { gap: 4px; margin-bottom: 22px; border-bottom: 1px solid var(--n-7); }
+.integrations-tabs { --tabs-divider: var(--n-7); --tabs-bottom-space: 30px; gap: 4px; }
+.integrations-tabs:not(.is-surface-wide) { border-bottom: 1px solid var(--tabs-divider); }
 .integrations-tabs button { padding: 11px 16px; margin-bottom: -1px; color: var(--n-3); font-size: 14px; font-weight: 500; }
-.integrations-tabs button.active { color: var(--primary); font-weight: 600; }
+.integrations-tabs button.active { color: var(--primary-text); font-weight: 600; }

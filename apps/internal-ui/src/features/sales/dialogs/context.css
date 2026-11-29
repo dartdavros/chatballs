@@ -141,7 +141,7 @@
 
 .sales-context-section-head button {
   padding: 0;
-  color: var(--primary);
+  color: var(--primary-text);
   background: transparent;
   border: none;
   font-size: 11.5px;
@@ -295,7 +295,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--primary);
+  color: var(--primary-text);
   background: var(--primary-bg);
   border-radius: 9px;
 }

@@ -16,7 +16,7 @@
 }
 
 .ui-action-button:hover {
-  color: var(--primary);
+  color: var(--primary-text);
   border-color: var(--primary);
 }
 
@@ -78,7 +78,7 @@
 }
 
 .notice-close:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--primary-focus);
   outline-offset: -2px;
 }
 
@@ -92,7 +92,7 @@
 }
 
 .ui-icon-button.is-video:hover {
-  color: var(--primary);
+  color: var(--primary-text);
   border-color: var(--primary-border);
   background: var(--primary-bg);
 }
@@ -118,6 +118,10 @@
   background: var(--primary-hover);
 }
 
+.primary-button:active {
+  background: var(--primary-active);
+}
+
 .primary-button:disabled {
   color: var(--n-5);
   background: var(--n-8);
@@ -141,7 +145,7 @@
 }
 
 .secondary-button:hover {
-  color: var(--primary);
+  color: var(--primary-text);
   border-color: var(--primary);
 }
 
@@ -233,39 +237,6 @@
   height: 8px;
   flex: none;
   border-radius: 50%;
-}
-
-.ui-underline-tabs {
-  display: flex;
-  align-items: center;
-}
-
-.ui-underline-tabs button {
-  position: relative;
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  background: transparent;
-  border: 0;
-  white-space: nowrap;
-}
-
-/* Счётчик у подписи вкладки — отдельным весом и цветом, а не продолжением
-   подписи (дизайн-базлайн v2, кадр K3). */
-.ui-underline-tabs button > span {
-  color: var(--n-4);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.ui-underline-tabs button.active::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  background: var(--primary);
-  content: "";
 }
 
 .ui-tone-badge {

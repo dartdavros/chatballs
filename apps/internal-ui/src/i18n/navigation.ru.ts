@@ -26,6 +26,7 @@ export const navigationRu = {
   "navigation.edit_mail": "Редактировать почту",
   "navigation.providers_empty": "Провайдеры пока не подключены",
   "navigation.provider_balance": "Баланс",
+  "navigation.provider_console": "Консоль",
   "navigation.provider_balance_missing": "Недоступен",
   "navigation.provider_balance_unavailable": "Баланс недоступен",
   "navigation.provider_not_connected": "Не подключён",

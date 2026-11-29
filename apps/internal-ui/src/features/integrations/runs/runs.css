@@ -1,9 +1,9 @@
-.runs-workspace > .integrations-tabs { margin-bottom: 18px; }
+.runs-workspace > .integrations-tabs { --tabs-bottom-space: 26px; }
 .run-filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
 .run-filters > .ui-search-input { width: 280px; flex: 0 0 280px; }
 .run-filters .readonly-field { width: 180px; }
 .run-filters > .segmented { margin-inline-start: auto; font-size: 12px; }
-.scenario-workspace .integrations-tabs { margin-bottom: 18px; }
+.scenario-workspace .integrations-tabs { --tabs-bottom-space: 26px; }
 .run-table { border: 1px solid var(--n-8); border-radius: 12px; background: var(--surface-card); box-shadow: var(--shadow-xs); overflow: hidden; }
 .run-table-row { display: grid; grid-template-columns: 64px minmax(0,1.6fr) minmax(0,1.1fr) minmax(0,1.1fr) 110px 170px; gap: 12px; align-items: center; padding: 0 20px; min-height: 56px; box-sizing: border-box; border-top: 1px solid var(--n-9); font-size: 12.5px; line-height: 1.5; }
 .run-table-row > * { min-width: 0; overflow-wrap: anywhere; }

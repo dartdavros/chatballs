@@ -1,0 +1,17 @@
+:root {
+  --workspace-dot-color: rgb(28 39 52 / 25%);
+}
+
+:root[data-theme="dark"] {
+  --workspace-dot-color: rgb(255 255 255 / 14%);
+}
+
+main.hub-scroll.workspace-background,
+.hub-scroll.workspace-background :is(
+  .settings-content, .sales-conversation, .knowledge-card, .knowledge-editor,
+  .web-integration-page, .server-page-state, .server-page-loading
+) {
+  background-color: var(--surface-feed);
+  background-image: radial-gradient(circle at 0.5px 0.5px, var(--workspace-dot-color) 0.5px, transparent 0.5px);
+  background-size: 24px 24px;
+}

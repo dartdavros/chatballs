@@ -24,7 +24,7 @@ export function SalesClientDetailPage({ contactId, canEdit = false, canMerge = f
     <div className="sales-client-page">
       <BackLink label={t("common.contacts")} onClick={openClients} />
       <SalesClientHeader client={client} canEdit={canEdit} openConversation={openConversation} onSave={save} />
-      <UnderlineTabs className="sales-client-detail-tabs" items={clientDetailTabsOf(client)} value={tab} onChange={setTab} />
+      <UnderlineTabs className="sales-client-detail-tabs is-surface-wide" items={clientDetailTabsOf(client)} value={tab} onChange={setTab} />
       {tab === "overview" && <SalesClientOverviewTab client={client} openConversation={openConversation} />}
       {tab === "dialogs" && <SalesClientDialogsTab dialogs={client.dialogs} openConversation={openConversation} />}
       {tab === "ids" && <SalesClientIdentitiesTab client={client} canMerge={canMerge} openClient={openClient} onMerge={merge} />}

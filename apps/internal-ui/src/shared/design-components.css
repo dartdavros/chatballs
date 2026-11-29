@@ -52,7 +52,7 @@
   border-radius: var(--radius-2xl);
 }
 
-.content-state-icon.is-primary { background: var(--primary-bg); color: var(--primary); }
+.content-state-icon.is-primary { background: var(--primary-bg); color: var(--primary-text); }
 .content-state-icon.is-warning { background: var(--warning-bg); color: var(--warning-text); }
 
 .content-state > strong {

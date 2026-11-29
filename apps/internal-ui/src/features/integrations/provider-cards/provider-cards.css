@@ -78,7 +78,15 @@
   text-align: center;
 }
 
-.ai-provider-summary > strong {
+.ai-provider-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-heading);
+}
+
+.ai-provider-name > strong {
   font-size: 16px;
   font-weight: 650;
   line-height: 1.25;
@@ -110,20 +118,14 @@
 }
 
 .ai-provider-connected {
-  position: absolute;
-  inset: 11px 11px auto auto;
   display: grid;
   place-items: center;
+  flex: none;
   width: 21px;
   height: 21px;
   border-radius: 50%;
   background: var(--success-bg);
   color: var(--success-text);
-}
-
-.ai-provider-form-summary {
-  position: relative;
-  padding: 8px 0;
 }
 
 .ai-provider-logo {
@@ -173,8 +175,7 @@ th.ai-provider-table-balance {
 
   .ai-provider-recommendation > svg { width: 10px; height: 10px; }
 
-  .ai-provider-option[data-provider="CHATROUTER"] .ai-provider-connected {
-    inset-inline-end: 4px;
+  .ai-provider-option .ai-provider-connected {
     width: 17px;
     height: 17px;
   }

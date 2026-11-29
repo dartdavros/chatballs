@@ -1,0 +1,81 @@
+.appearance-row.appearance-accent-row {
+  align-items: flex-start;
+}
+
+.appearance-accent-label {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-block-size: 32px;
+  white-space: nowrap;
+}
+
+.appearance-accent-column {
+  container: profile-accents / inline-size;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.profile-page.is-mobile .appearance-accent-column,
+.appearance-accent-column.is-compact {
+  container-name: profile-mobile-accents;
+}
+
+.appearance-accent-controls {
+  display: grid;
+  grid-template-columns: var(--accent-control-columns, minmax(0, 1fr));
+  align-items: center;
+  justify-content: var(--accent-control-justify, stretch);
+  gap: var(--accent-control-gap, 10px);
+}
+
+.appearance-accent-controls .appearance-accents {
+  min-block-size: 32px;
+}
+
+.appearance-accent-controls .appearance-accents > button {
+  flex: none;
+}
+
+.appearance-accent-controls .appearance-separator {
+  display: var(--accent-separator-display, none);
+  margin-inline: 0;
+}
+
+.appearance-accent-controls .appearance-custom {
+  min-block-size: 32px;
+  block-size: auto;
+  flex-wrap: wrap;
+  padding-block: 3px;
+}
+
+.appearance-accent-controls .appearance-custom-value {
+  flex: 1 1 64px;
+  min-inline-size: 0;
+}
+
+.appearance-accent-controls .appearance-custom > button {
+  flex: none;
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+/* Десять кнопок с промежутками, разделитель с двумя зазорами и поле HEX. */
+@container profile-accents (min-width: calc(375px + 12rem)) {
+  .appearance-accent-controls {
+    --accent-control-columns: max-content 1px 12rem;
+    --accent-control-justify: end;
+    --accent-control-gap: 12px;
+    --accent-separator-display: block;
+  }
+}
+
+/* В мобильной версии кнопки 32px и промежутки 12px. */
+@container profile-mobile-accents (min-width: calc(453px + 12rem)) {
+  .appearance-accent-controls {
+    --accent-control-columns: max-content 1px 12rem;
+    --accent-control-justify: end;
+    --accent-control-gap: 12px;
+    --accent-separator-display: block;
+  }
+}

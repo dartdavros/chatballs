@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="./support.js"></script>
+<script src="../appearance-colors.js"></script>
 </head>
 <body>
 <x-dc>
@@ -167,9 +168,8 @@ a:hover{color:var(--c-accent-text)}
                     <div style="{{ a.rowStyle }}"><span style="width:28px;height:28px;flex:none;border-radius:7px;background:var(--c-n9);color:var(--c-n3);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{ a.icon }}"></path></svg></span><span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:600;color:var(--c-n1)">{{ a.name }}</span><small style="display:block;margin-top:1px;font-size:11.5px;color:{{ a.subColor }};line-height:1.4">{{ a.sub }}</small></span></div>
                   </sc-for>
                 </section>
-                <section style="padding:14px 18px">
+                <sc-if value="{{ f.panel.hasLinks }}" hint-placeholder-val="{{ true }}"><section style="padding:14px 18px">
                   <h4 style="margin:0 0 8px;font-size:13px;font-weight:700;color:var(--c-n1)">Связанные записи</h4>
-                  <sc-if value="{{ f.panel.noLinks }}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:12.5px;color:var(--c-n4)">Пока нет. Появятся после запуска сценариев.</p></sc-if>
                   <sc-for list="{{ f.panel.links }}" as="l" hint-placeholder-count="1"><div style="position:relative;display:flex;align-items:center;gap:8px;min-height:34px;padding:4px 0;font-size:13px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--c-n4)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"></path></svg><span style="flex:1;min-width:0"><a href="#" style="display:block">{{ l.name }}</a><sc-if value="{{ l.sub }}" hint-placeholder-val="{{ false }}"><small style="display:block;color:var(--c-n4);font-size:11.5px">{{ l.sub }}</small></sc-if></span><small style="color:var(--c-n4);font-size:11.5px">{{ l.svc }}</small><span style="{{ l.kebab }}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg></span>
                     <sc-if value="{{ l.menu }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;top:36px;right:0;z-index:8;width:270px;padding:5px;background:var(--c-surface);border:1px solid var(--c-n8);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.12)">
                       <div style="padding:8px 10px;border-radius:7px;font-size:13px;color:var(--c-n2)">Открыть в {{ l.svc }}</div>
@@ -177,7 +177,7 @@ a:hover{color:var(--c-accent-text)}
                       <div style="padding:8px 10px;border-radius:7px;font-size:13px;color:var(--c-err-text)">Снять связь<small style="display:block;margin-top:1px;font-size:11.5px;color:var(--c-n4)">Запись в {{ l.svc }} не изменится</small></div>
                     </div></sc-if>
                   </div></sc-for>
-                </section>
+                </section></sc-if>
               </div>
             </sc-if>
             <sc-if value="{{ f.panel.isLaunch }}" hint-placeholder-val="{{ false }}">
@@ -222,7 +222,7 @@ a:hover{color:var(--c-accent-text)}
   </div>
 </section>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;'light'|'dark'&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0f9b8e&quot;,&quot;#1677ff&quot;,&quot;#6d5dfc&quot;,&quot;#e8590c&quot;],&quot;default&quot;:&quot;#0f9b8e&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;width&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;1440&quot;,&quot;1024&quot;],&quot;default&quot;:&quot;1440&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;frame&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;&#x27;light&#x27;|&#x27;dark&#x27;&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#00a6f4&quot;,&quot;#00bc7d&quot;,&quot;#ff6900&quot;,&quot;#f0b100&quot;,&quot;#e12afb&quot;,&quot;#f6339a&quot;,&quot;#ff2056&quot;,&quot;#62748e&quot;,&quot;#71717b&quot;,&quot;#7c7c67&quot;],&quot;default&quot;:&quot;#00a6f4&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;width&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;1440&quot;,&quot;1024&quot;],&quot;default&quot;:&quot;1440&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;frame&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
 class Component extends DCLogic {
   state = { group: 'L' };
   componentDidMount() { if (!window.ChatModel) this.t = setInterval(() => { if (window.ChatModel) { clearInterval(this.t); this.forceUpdate(); } }, 50); }
@@ -239,7 +239,7 @@ class Component extends DCLogic {
     const { I } = M;
     const dark = (this.props.theme ?? 'light') === 'dark';
     const W = Number(this.props.width ?? 1440) === 1024 ? 1024 : 1440;
-    const themeVars = M.theme(dark, this.props.accent ?? '#0f9b8e');
+    const themeVars = M.theme(dark, this.props.accent || window.ChatballsBaselineAccent.defaultAccent);
     const PLUG = 'M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8z', LIST = 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', REFRESH = I.refresh, SEARCH = 'M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM21 21l-4.35-4.35', CIRCLE = 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z', SPIN = 'M21 12a9 9 0 1 1-6.2-8.6', Q = 'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01';
     const TONE = { acc: ['var(--c-accent-bg)', 'var(--c-accent-border)', 'var(--c-accent-text)'], ok: ['var(--c-ok-bg)', 'var(--c-ok-border)', 'var(--c-ok-text)'], warn: ['var(--c-warn-bg)', 'var(--c-warn-border)', 'var(--c-warn-text)'], err: ['var(--c-err-bg)', 'var(--c-err-border)', 'var(--c-err-text)'], n: ['var(--c-n9)', 'var(--c-n7)', 'var(--c-n3)'], ai: ['color-mix(in srgb,var(--c-ai) 10%,var(--c-surface))', 'color-mix(in srgb,var(--c-ai) 32%,var(--c-surface))', 'var(--c-ai)'] };
     const pill = t => ({ display: 'inline-flex', alignItems: 'center', gap: 6, height: 22, padding: '0 8px', borderRadius: 6, background: TONE[t][0], color: TONE[t][2], fontSize: 11.5, fontWeight: 600, flex: 'none', whiteSpace: 'nowrap' });
@@ -272,7 +272,7 @@ class Component extends DCLogic {
       act(LIST, 'Создать сделку из диалога', 'Приостановлен: нет доступа к amoCRM', { dim: true }),
       act(LIST, 'Вернуть предоплату', 'Нужно право «Возвраты» — попросите администратора', { dim: true }),
     ];
-    const contact = (o = {}) => ({ isContact: true, isLaunch: false, acts: o.empty ? [] : ACTS(o.sel), empty: !!o.empty, links: (o.links || []).map(l => ({ sub: '', menu: false, ...l, kebab: { width: 26, height: 26, flex: 'none', borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--c-n4)', background: l.menu ? 'var(--c-n9)' : 'transparent', border: l.menu ? '1px solid var(--c-n7)' : '1px solid transparent' } })), noLinks: !(o.links || []).length });
+    const contact = (o = {}) => ({ isContact: true, isLaunch: false, acts: o.empty ? [] : ACTS(o.sel), empty: !!o.empty, links: (o.links || []).map(l => ({ sub: '', menu: false, ...l, kebab: { width: 26, height: 26, flex: 'none', borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--c-n4)', background: l.menu ? 'var(--c-n9)' : 'transparent', border: l.menu ? '1px solid var(--c-n7)' : '1px solid transparent' } })), hasLinks: Boolean(o.links?.length) });
     const fld = (label, value, from, o = {}) => ({ label, value: value || o.ph || '', from: from || (o.req ? 'обязательно' : ''), err: o.err || '',
       style: { minHeight: 36, padding: '8px 12px', border: `1px solid ${o.err ? 'var(--c-err-border)' : o.ch ? 'var(--c-warn-border)' : 'var(--c-n7)'}`, boxShadow: o.err ? '0 0 0 3px var(--c-err-bg)' : 'none', borderRadius: 8, background: o.ch ? 'var(--c-warn-bg)' : 'var(--c-surface)', fontSize: 13, color: value ? 'var(--c-n1)' : 'var(--c-n5)', lineHeight: 1.4 },
       mobStyle: { minHeight: 44, padding: '11px 12px', border: '1px solid var(--c-n7)', borderRadius: 8, fontSize: 15, color: value ? 'var(--c-n1)' : 'var(--c-n5)' } });

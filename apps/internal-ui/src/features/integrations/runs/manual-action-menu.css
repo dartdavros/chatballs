@@ -21,7 +21,7 @@
 .manual-action-group { display: flex; align-items: center; gap: 9px; min-height: 40px; width: 100%; border: 0; border-radius: 7px; padding: 8px 9px; background: transparent; color: var(--n-2); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .manual-action-group.is-root { min-height: 52px; }
 .manual-action-group:hover, .manual-action-item:not(:disabled):hover { background: var(--n-9); }
-.manual-action-group:focus-visible, .manual-action-item:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.manual-action-group:focus-visible, .manual-action-item:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: -2px; }
 .manual-action-chevron { display: flex; flex: none; color: var(--n-4); transition: transform 140ms ease; }
 .manual-action-group[aria-expanded="true"] .manual-action-chevron { transform: rotate(90deg); }
 .manual-action-group-symbol { display: flex; align-items: center; justify-content: center; width: 29px; height: 29px; flex: none; border-radius: 7px; background: var(--n-10); color: var(--n-4); }

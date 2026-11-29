@@ -8,7 +8,7 @@ import { AI_PROVIDER_ORDER, type AiProvider, type Integration, type IntegrationK
 import { t } from "../../i18n";
 import { ConnectionRouteFields } from "./ConnectionRouteFields";
 import { useIntegrationForm } from "./useIntegrationForm";
-import { ProviderSummary } from "./provider-cards/ProviderSummary";
+import { ProviderConnectionHeader } from "./provider-cards/ProviderConnectionHeader";
 
 export function IntegrationForm({ initial, kind, allowedProviders, title, onClose, onSaved, selectedProvider, providerInfo }: {
   initial: Integration | null; kind: IntegrationKind; allowedProviders?: readonly IntegrationProvider[]; title?: string;
@@ -21,9 +21,7 @@ export function IntegrationForm({ initial, kind, allowedProviders, title, onClos
     <Modal open title={title ?? (isEdit ? t("settings.edit_integration") : t("settings.new_integration"))} onCancel={onClose} footer={null} destroyOnClose>
       <div className="integration-form">
         {aiProvider ? (
-          <div className="ai-provider-form-summary">
-            <ProviderSummary provider={aiProvider} integration={initial ?? providerInfo} />
-          </div>
+          <ProviderConnectionHeader provider={aiProvider} integration={initial ?? providerInfo} />
         ) : isEdit || options.length === 1 ? (
           <FormField label={t("settings.type")} value={meta.label} />
         ) : (

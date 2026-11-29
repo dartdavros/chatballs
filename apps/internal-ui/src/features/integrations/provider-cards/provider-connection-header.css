@@ -1,0 +1,36 @@
+.ai-provider-connection-header,
+.ai-provider-connection-identity,
+.ai-provider-connection-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ai-provider-connection-header {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  min-height: 58px;
+  padding-block: 8px;
+}
+
+.ai-provider-connection-label,
+.ai-provider-connection-balance {
+  display: grid;
+  gap: 3px;
+}
+
+.ai-provider-connection-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+.ai-provider-connection-balance {
+  text-align: end;
+}
+
+.ai-provider-connection-actions .secondary-button {
+  text-decoration: none;
+  white-space: nowrap;
+}

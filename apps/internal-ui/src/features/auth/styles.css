@@ -384,7 +384,7 @@
   justify-content: center;
   flex: none;
   padding: 2px;
-  color: var(--primary);
+  color: var(--primary-text);
   background: transparent;
   border: none;
 }
@@ -537,7 +537,7 @@
   align-items: center;
   justify-content: center;
   margin-bottom: 16px;
-  color: var(--primary);
+  color: var(--primary-text);
   background: var(--primary-bg);
   border-radius: 50%;
 }

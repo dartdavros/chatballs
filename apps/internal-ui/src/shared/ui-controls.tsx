@@ -196,8 +196,8 @@ export function UnderlineTabs<T extends string>({ className = "", items, value, 
     <div className={`ui-underline-tabs ${className}`.trim()}>
       {items.map((item) => (
         <button className={value === item.key ? "active" : ""} type="button" disabled={item.disabled} onClick={() => onChange(item.key)} key={item.key}>
-          {item.label}
-          {item.count !== undefined && <span>{item.count}</span>}
+          <span className="ui-tab-label">{item.label}</span>
+          {item.count !== undefined && <span className="ui-tab-count">{item.count}</span>}
         </button>
       ))}
     </div>

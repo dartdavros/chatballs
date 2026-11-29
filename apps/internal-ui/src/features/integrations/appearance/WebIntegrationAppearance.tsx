@@ -23,7 +23,7 @@ export function WebIntegrationAppearance({ integration, onSaved }: {
       </div>
       <div className="widget-appearance-card">
         <span className="widget-appearance-label">{t("widget_appearance.theme")}</span>
-        <Segmented className="is-content-width" items={[["light", t("widget_appearance.theme_light")], ["dark", t("widget_appearance.theme_dark")]]}
+        <Segmented items={[["light", t("widget_appearance.theme_light")], ["dark", t("widget_appearance.theme_dark")]]}
           value={state.appearance.theme} setValue={(theme: "light" | "dark") => state.change({ theme })} />
       </div>
       <ColorSettings accent={state.appearance.accent} customHex={state.customHex} custom={state.custom}

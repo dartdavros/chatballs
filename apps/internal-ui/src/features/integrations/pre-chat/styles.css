@@ -16,7 +16,7 @@
 .pre-chat-check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 .pre-chat-check > span { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1.5px solid var(--n-6); border-radius: 5px; background: var(--surface-card); color: var(--on-primary); pointer-events: none; }
 .pre-chat-check input:checked + span { border-color: var(--primary); background: var(--primary); }
-.pre-chat-check input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+.pre-chat-check input:focus-visible + span { outline: 2px solid var(--primary-focus); outline-offset: 2px; }
 .pre-chat-check input:disabled { cursor: not-allowed; }
 .pre-chat-field-label { display: flex; min-width: 0; align-items: center; gap: 8px; }
 .pre-chat-field-label strong { color: var(--n-1); font-size: 13px; font-weight: 500; }

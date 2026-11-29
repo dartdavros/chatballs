@@ -1,13 +1,15 @@
 import { useState } from "react";
+import { onAccentSwatch } from "@chatballs/ui";
 
 import { api } from "../../api/client";
 import { ACCENT_PRESETS, DEFAULT_ACCENT, type UiTheme } from "../../shared/appearance";
 import { Icon } from "../../shared/icons";
 import type { AuthenticatedUser, SessionUser } from "../../types";
 import { t } from "../../i18n";
+import "./appearance-accent-layout.css";
 
 // «Внешний вид» (дизайн-базлайн v2, кадр P1; SPEC-CHATBALLS-0031 §7): тема сегментом
-// со значками, акцент — четыре пресета и произвольный HEX. Настройка личная и
+// со значками, акцент — пресеты и произвольный HEX. Настройка личная и
 // хранится в учётной записи (ADR-0029).
 
 const THEME_OPTIONS: Array<[UiTheme, string, Parameters<typeof Icon>[0]["name"]]> = [
@@ -71,37 +73,43 @@ export function ProfileAppearanceCard({ user, onUserUpdated }: { user: SessionUs
           ))}
         </div>
       </div>
-      <div className="appearance-row">
-        <span>{t("profile.accent_colour")}</span>
-        <div className="appearance-accents">
-          {ACCENT_PRESETS.map(([value, label]) => (
-            <button
-              aria-label={label}
-              className={accent === value ? "active" : ""}
-              disabled={saving}
-              key={value}
-              style={{ background: value, "--accent-ring": value } as Record<string, string>}
-              title={label}
-              type="button"
-              onClick={() => void save(user.uiTheme, value)}
-            >
-              {accent === value && <Icon name="check" size={13} strokeWidth={3} />}
-            </button>
-          ))}
-          <i className="appearance-separator" />
-          <div className="appearance-custom">
-            <i className="appearance-custom-swatch" style={{ background: /^#[0-9a-f]{6}$/i.test(customAccent.trim()) ? customAccent.trim() : undefined }} />
-            <input
-              disabled={saving}
-              maxLength={7}
-              placeholder="#0f9b8e"
-              value={customAccent}
-              onChange={(event) => setCustomAccent(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") submitCustomAccent();
-              }}
-            />
-            <button disabled={saving || !customAccent.trim()} type="button" onClick={submitCustomAccent}>{t("profile.apply")}</button>
+      <div className="appearance-row appearance-accent-row">
+        <span className="appearance-accent-label">{t("profile.accent_colour")}</span>
+        <div className="appearance-accent-column">
+          <div className="appearance-accent-controls">
+            <div className="appearance-accents">
+              {ACCENT_PRESETS.map(([value, label]) => (
+                <button
+                  aria-label={label}
+                  aria-pressed={accent === value}
+                  className={accent === value ? "active" : ""}
+                  disabled={saving}
+                  key={value}
+                  style={{ background: value, color: onAccentSwatch(value), "--accent-ring": value } as Record<string, string>}
+                  title={label}
+                  type="button"
+                  onClick={() => void save(user.uiTheme, value)}
+                >
+                  {accent === value && <Icon name="check" size={13} strokeWidth={3} />}
+                </button>
+              ))}
+            </div>
+            <i className="appearance-separator" aria-hidden="true" />
+            <div className="appearance-custom">
+              <i className="appearance-custom-swatch" style={{ background: /^#[0-9a-f]{6}$/i.test(customAccent.trim()) ? customAccent.trim() : undefined }} />
+              <input
+                className="appearance-custom-value"
+                disabled={saving}
+                maxLength={7}
+                placeholder={DEFAULT_ACCENT}
+                value={customAccent}
+                onChange={(event) => setCustomAccent(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") submitCustomAccent();
+                }}
+              />
+              <button disabled={saving || !customAccent.trim()} type="button" onClick={submitCustomAccent}>{t("profile.apply")}</button>
+            </div>
           </div>
         </div>
       </div>

@@ -4,18 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="./support.js"></script>
+<script src="../appearance-colors.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
 <style>
-:root{--n-1:#1f1f1f;--n-2:#262626;--n-3:#595959;--n-4:#8c8c8c;--n-5:#bfbfbf;--n-6:#d9d9d9;--n-7:#e8e8e8;--n-8:#f0f0f0;--n-9:#f5f5f5;--n-10:#fafafa;--n-11:#f0f2f5;--surface-page:var(--n-11);--surface-card:#fff;--surface-sidebar:#fafafa;--surface-feed:#f5f6f8;--accent:#0f9b8e;--primary:var(--accent);--primary-hover:color-mix(in srgb,var(--accent) 88%,black);--primary-bg:color-mix(in srgb,var(--accent) 10%,var(--surface-card));--primary-border:color-mix(in srgb,var(--accent) 40%,var(--surface-card));--primary-text:color-mix(in srgb,var(--accent) 82%,black);--success-text:#237a3f;--success-bg:color-mix(in srgb,#52c41a 11%,var(--surface-card));--success-border:color-mix(in srgb,#52c41a 31%,var(--surface-card));--warning-text:#d48806;--warning-bg:color-mix(in srgb,#faad14 11%,var(--surface-card));--warning-border:color-mix(in srgb,#faad14 36%,var(--surface-card));--error:#ff4d4f;--error-text:#cf1322;--error-bg:color-mix(in srgb,#ff4d4f 11%,var(--surface-card));--error-border:color-mix(in srgb,#ff4d4f 36%,var(--surface-card));--border-default:var(--n-8);--shadow-xs:0 1px 2px rgba(0,0,0,.03);--modal-shadow:0 32px 80px -12px rgba(16,18,22,.38),0 8px 24px rgba(16,18,22,.12);--scrim:rgba(16,18,22,.55);--font-mono:"SF Mono",ui-monospace,Menlo,monospace}
-:root[data-theme=dark]{--n-1:#d6d7db;--n-2:#c3c5ca;--n-3:#9a9ca3;--n-4:#767881;--n-5:#5b5d66;--n-6:#45474f;--n-7:#37393f;--n-8:#2d2f35;--n-9:#27292e;--n-10:#212327;--n-11:#101113;--surface-page:#101113;--surface-card:#1b1c1f;--surface-sidebar:#181a1d;--surface-feed:#15161a;--primary:color-mix(in srgb,var(--accent) 84%,var(--surface-card));--primary-hover:color-mix(in srgb,var(--accent) 92%,white);--primary-bg:color-mix(in srgb,var(--accent) 16%,var(--surface-card));--primary-text:color-mix(in srgb,var(--accent) 62%,white);--success-text:#5fbf7a;--success-bg:color-mix(in srgb,#52c41a 12%,var(--surface-card));--success-border:color-mix(in srgb,#52c41a 32%,var(--surface-card));--warning-text:#d9a441;--warning-bg:color-mix(in srgb,#faad14 12%,var(--surface-card));--warning-border:color-mix(in srgb,#faad14 37%,var(--surface-card));--error-text:#ff7875;--error-bg:color-mix(in srgb,#ff4d4f 12%,var(--surface-card));--error-border:color-mix(in srgb,#ff4d4f 37%,var(--surface-card));--modal-shadow:0 32px 80px -12px rgba(0,0,0,.7),0 8px 24px rgba(0,0,0,.4);--scrim:rgba(4,5,7,.68)}
+:root{--n-1:#1f1f1f;--n-2:#262626;--n-3:#595959;--n-4:#8c8c8c;--n-5:#bfbfbf;--n-6:#d9d9d9;--n-7:#e8e8e8;--n-8:#f0f0f0;--n-9:#f5f5f5;--n-10:#fafafa;--n-11:#f0f2f5;--surface-page:var(--n-11);--surface-card:#fff;--surface-sidebar:#fafafa;--surface-feed:#f5f6f8;--accent:#00a6f4;--primary:var(--accent-fill, var(--accent));--primary-hover:var(--accent-fill-hover, color-mix(in srgb,var(--accent) 88%,black));--primary-bg:color-mix(in srgb,var(--accent) 10%,var(--surface-card));--primary-border:color-mix(in srgb,var(--accent) 40%,var(--surface-card));--primary-text:var(--accent-text, color-mix(in srgb,var(--accent) 82%,black));--success-text:#237a3f;--success-bg:color-mix(in srgb,#52c41a 11%,var(--surface-card));--success-border:color-mix(in srgb,#52c41a 31%,var(--surface-card));--warning-text:#d48806;--warning-bg:color-mix(in srgb,#faad14 11%,var(--surface-card));--warning-border:color-mix(in srgb,#faad14 36%,var(--surface-card));--error:#ff4d4f;--error-text:#cf1322;--error-bg:color-mix(in srgb,#ff4d4f 11%,var(--surface-card));--error-border:color-mix(in srgb,#ff4d4f 36%,var(--surface-card));--border-default:var(--n-8);--shadow-xs:0 1px 2px rgba(0,0,0,.03);--modal-shadow:0 32px 80px -12px rgba(16,18,22,.38),0 8px 24px rgba(16,18,22,.12);--scrim:rgba(16,18,22,.55);--font-mono:"SF Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=dark]{--n-1:#d6d7db;--n-2:#c3c5ca;--n-3:#9a9ca3;--n-4:#767881;--n-5:#5b5d66;--n-6:#45474f;--n-7:#37393f;--n-8:#2d2f35;--n-9:#27292e;--n-10:#212327;--n-11:#101113;--surface-page:#101113;--surface-card:#1b1c1f;--surface-sidebar:#181a1d;--surface-feed:#15161a;--primary:var(--accent-fill, color-mix(in srgb,var(--accent) 84%,var(--surface-card)));--primary-hover:var(--accent-fill-hover, color-mix(in srgb,var(--accent) 92%,white));--primary-bg:color-mix(in srgb,var(--accent) 16%,var(--surface-card));--primary-text:var(--accent-text, color-mix(in srgb,var(--accent) 62%,white));--success-text:#5fbf7a;--success-bg:color-mix(in srgb,#52c41a 12%,var(--surface-card));--success-border:color-mix(in srgb,#52c41a 32%,var(--surface-card));--warning-text:#d9a441;--warning-bg:color-mix(in srgb,#faad14 12%,var(--surface-card));--warning-border:color-mix(in srgb,#faad14 37%,var(--surface-card));--error-text:#ff7875;--error-bg:color-mix(in srgb,#ff4d4f 12%,var(--surface-card));--error-border:color-mix(in srgb,#ff4d4f 37%,var(--surface-card));--modal-shadow:0 32px 80px -12px rgba(0,0,0,.7),0 8px 24px rgba(0,0,0,.4);--scrim:rgba(4,5,7,.68)}
 html,body{margin:0;padding:0}
 body{background:var(--surface-page);color:var(--n-2);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;font-size:13px;line-height:1.5}
 button,input,select{font:inherit}
 select{color:var(--n-1);background:var(--surface-card)}
-a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
+a{color:var(--primary-text);text-decoration:none}a:hover{color:var(--primary-hover)}
 @keyframes cb-drawer{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
 </style>
 </helmet>
@@ -28,7 +29,7 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <sc-for list="{{ jumps }}" as="j" hint-placeholder-count="8">
-        <button onClick="{{ j.go }}" style="height:28px;padding:0 10px;border:1px solid var(--n-7);border-radius:7px;background:var(--surface-card);color:var(--n-2);font-size:12.5px;font-weight:500;cursor:pointer" style-hover="color:var(--primary);border-color:var(--primary)">{{ j.label }}</button>
+        <button onClick="{{ j.go }}" style="height:28px;padding:0 10px;border:1px solid var(--n-7);border-radius:7px;background:var(--surface-card);color:var(--n-2);font-size:12.5px;font-weight:500;cursor:pointer" style-hover="color:var(--primary-text);border-color:var(--primary)">{{ j.label }}</button>
       </sc-for>
     </div>
   </div>
@@ -73,7 +74,7 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
       </div>
     </nav>
 
-    <section style="flex:1;min-width:0;overflow-y:auto;background:var(--surface-feed)">
+    <section style="flex:1;min-width:0;overflow-y:auto;background:var(--surface-feed);container-type:inline-size">
       <div style="max-width:1000px;margin:0 auto;padding:28px 40px 48px">
 
         <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
@@ -84,8 +85,8 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
             </div>
             <button onClick="{{ createNew }}" style="height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 14px;color:#fff;background:var(--primary);border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer" style-hover="background:var(--primary-hover)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>Создать сценарий</button>
           </header>
-          <div style="display:flex;gap:4px;border-bottom:1px solid var(--n-7);margin-bottom:18px">
-            <div style="position:relative;padding:11px 16px;color:var(--primary);font-size:14px;font-weight:600">Сценарии<span style="position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--primary)"></span></div>
+          <div style="display:flex;gap:4px;border-bottom:1px solid var(--n-7);margin:0 calc((100% - 100cqi)/2) 26px;padding-inline:calc((100cqi - 100%)/2)">
+            <div style="position:relative;padding:11px 16px;color:var(--primary-text);font-size:14px;font-weight:600">Сценарии<span style="position:absolute;left:16px;right:16px;bottom:-1px;height:3px;background:var(--primary-text)"></span></div>
             <a href="Журнал запусков.dc.html" style="padding:11px 16px;color:var(--n-3);font-size:14px;font-weight:500">Журнал запусков</a>
           </div>
           <div style="border:1px solid var(--n-8);border-radius:12px;background:var(--surface-card);box-shadow:var(--shadow-xs);overflow:hidden">
@@ -94,7 +95,7 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
             </div>
             <sc-for list="{{ listRows }}" as="r" hint-placeholder-count="3">
               <div onClick="{{ r.open }}" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr) 30px;align-items:center;gap:12px;min-height:62px;padding:10px 20px;box-sizing:border-box;border-top:1px solid var(--n-9);cursor:pointer" style-hover="background:var(--n-10)">
-                <span style="min-width:0"><strong style="display:block;color:var(--primary);font-size:14px;font-weight:700">{{ r.name }}</strong><small style="display:block;margin-top:2px;color:var(--n-4);font-size:12px">{{ r.origin }}</small></span>
+                <span style="min-width:0"><strong style="display:block;color:var(--primary-text);font-size:14px;font-weight:700">{{ r.name }}</strong><small style="display:block;margin-top:2px;color:var(--n-4);font-size:12px">{{ r.origin }}</small></span>
                 <span style="color:var(--n-2);font-size:12.5px">{{ r.launch }}</span>
                 <span style="color:var(--n-3);font-size:12.5px">{{ r.conns }}</span>
                 <span>
@@ -124,7 +125,7 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
             <div style="position:relative;display:flex;align-items:center;gap:10px;flex:none">
               <sc-if value="{{ dirty }}" hint-placeholder-val="{{ false }}">
                 <span style="color:var(--n-4);font-size:12.5px">Изменения не сохранены</span>
-                <button onClick="{{ save }}" style="height:34px;display:inline-flex;align-items:center;padding:0 14px;color:var(--n-2);background:var(--surface-card);border:1px solid var(--n-7);border-radius:8px;font-size:13px;font-weight:600;cursor:pointer" style-hover="color:var(--primary);border-color:var(--primary)">Сохранить</button>
+                <button onClick="{{ save }}" style="height:34px;display:inline-flex;align-items:center;padding:0 14px;color:var(--n-2);background:var(--surface-card);border:1px solid var(--n-7);border-radius:8px;font-size:13px;font-weight:600;cursor:pointer" style-hover="color:var(--primary-text);border-color:var(--primary)">Сохранить</button>
               </sc-if>
               <sc-if value="{{ sc.off }}" hint-placeholder-val="{{ true }}">
                 <button onClick="{{ enable }}" style="{{ enableStyle }}">Включить</button>
@@ -145,7 +146,7 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
             <sc-if value="{{ banner.show }}" hint-placeholder-val="{{ false }}">
               <div style="{{ banner.style }}">
                 <p style="flex:1;margin:0;color:var(--n-2);font-size:12.5px;line-height:1.55"><strong>{{ banner.title }}</strong> {{ banner.text }}</p>
-                <sc-if value="{{ banner.hasAction }}" hint-placeholder-val="{{ false }}"><button onClick="{{ banner.action }}" style="flex:none;padding:0;border:0;background:none;color:var(--primary);font-size:12.5px;font-weight:600;cursor:pointer">{{ banner.actionLabel }}</button></sc-if>
+                <sc-if value="{{ banner.hasAction }}" hint-placeholder-val="{{ false }}"><button onClick="{{ banner.action }}" style="flex:none;padding:0;border:0;background:none;color:var(--primary-text);font-size:12.5px;font-weight:600;cursor:pointer">{{ banner.actionLabel }}</button></sc-if>
               </div>
             </sc-if>
 
@@ -158,7 +159,7 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--n-5)"><polyline points="9 6 15 12 9 18"></polyline></svg>
                 </div>
               </sc-for>
-              <button onClick="{{ addTrigger }}" style="display:inline-flex;align-items:center;gap:6px;margin:6px 0 8px;padding:0;border:0;background:none;color:var(--primary);font-size:13px;font-weight:600;cursor:pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>Ещё способ запуска</button>
+              <button onClick="{{ addTrigger }}" style="display:inline-flex;align-items:center;gap:6px;margin:6px 0 8px;padding:0;border:0;background:none;color:var(--primary-text);font-size:13px;font-weight:600;cursor:pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>Ещё способ запуска</button>
             </div>
 
             <div style="background:var(--surface-card);border:1px solid var(--n-8);border-radius:12px;padding:18px 22px 10px">
@@ -172,7 +173,7 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
               </sc-for>
               <sc-if value="{{ noConds }}" hint-placeholder-val="{{ false }}"><p style="margin:4px 0 2px;color:var(--n-3);font-size:13px">Без условий — сценарий запускается всегда.</p></sc-if>
               <div style="display:flex;align-items:center;gap:16px;margin:6px 0 8px">
-                <button onClick="{{ addCond }}" style="display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:var(--primary);font-size:13px;font-weight:600;cursor:pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>Добавить условие</button>
+                <button onClick="{{ addCond }}" style="display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:var(--primary-text);font-size:13px;font-weight:600;cursor:pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>Добавить условие</button>
                 <sc-if value="{{ manyConds }}" hint-placeholder-val="{{ false }}"><button onClick="{{ toggleCondMode }}" style="padding:0;border:0;background:none;color:var(--n-4);font-size:12.5px;font-weight:600;cursor:pointer" style-hover="color:var(--n-2)">{{ condModeLabel }}</button></sc-if>
               </div>
             </div>
@@ -314,7 +315,7 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
                     <div style="display:flex;flex-direction:column;gap:6px"><span style="color:var(--n-2);font-size:12.5px;font-weight:600">Адрес</span><div style="display:flex;gap:8px"><code style="flex:1;min-width:0;height:34px;display:flex;align-items:center;padding:0 10px;border:1px solid var(--n-7);border-radius:8px;background:var(--n-10);color:var(--n-1);font-family:var(--font-mono,ui-monospace,Menlo,monospace);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ trigApi.url }}</code><button style="height:34px;padding:0 12px;border:1px solid var(--n-7);border-radius:8px;background:var(--surface-card);color:var(--n-2);font-size:12.5px;font-weight:600;cursor:pointer">Копировать</button></div></div>
                     <div style="display:flex;flex-direction:column;gap:6px"><span style="color:var(--n-2);font-size:12.5px;font-weight:600">Ключ доступа</span><div style="display:flex;gap:8px"><code style="flex:1;min-width:0;height:34px;display:flex;align-items:center;padding:0 10px;border:1px solid var(--n-7);border-radius:8px;background:var(--n-10);color:var(--n-1);font-family:var(--font-mono,ui-monospace,Menlo,monospace);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ trigApi.key }}</code><sc-if value="{{ trigApi.fresh }}" hint-placeholder-val="{{ false }}"><button style="height:34px;padding:0 12px;border:none;border-radius:8px;background:var(--primary);color:#fff;font-size:12.5px;font-weight:600;cursor:pointer">Копировать</button></sc-if></div>
                       <sc-if value="{{ trigApi.fresh }}" hint-placeholder-val="{{ false }}"><div style="padding:9px 11px;border-radius:8px;background:var(--warning-bg);border:1px solid var(--warning-border);color:var(--n-2);font-size:12px;line-height:1.5">Скопируйте ключ сейчас: после закрытия панели он будет скрыт, и посмотреть его снова будет нельзя.</div></sc-if>
-                      <sc-if value="{{ trigApi.masked }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:10px"><span style="flex:1;color:var(--n-4);font-size:12px;line-height:1.45">Потеряли ключ — создайте новый. Старый сразу перестанет работать.</span><button onClick="{{ trigApi.reissue }}" style="flex:none;padding:0;border:0;background:none;color:var(--primary);font-size:12.5px;font-weight:600;cursor:pointer">Создать новый ключ</button></div></sc-if>
+                      <sc-if value="{{ trigApi.masked }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:10px"><span style="flex:1;color:var(--n-4);font-size:12px;line-height:1.45">Потеряли ключ — создайте новый. Старый сразу перестанет работать.</span><button onClick="{{ trigApi.reissue }}" style="flex:none;padding:0;border:0;background:none;color:var(--primary-text);font-size:12.5px;font-weight:600;cursor:pointer">Создать новый ключ</button></div></sc-if>
                     </div>
                     <div style="display:flex;flex-direction:column;gap:6px"><span style="color:var(--n-2);font-size:12.5px;font-weight:600">Пример запроса</span><pre style="margin:0;padding:10px 12px;border-radius:8px;background:var(--n-10);border:1px solid var(--n-8);color:var(--n-2);font-family:var(--font-mono,ui-monospace,Menlo,monospace);font-size:11.5px;line-height:1.55;white-space:pre-wrap">{{ trigApi.example }}</pre><span style="color:var(--n-4);font-size:12px;line-height:1.45">Поля тела запроса подставляются вместо значений «Спросить при запуске».</span></div>
                     <span style="color:var(--n-4);font-size:12px">{{ trigApi.last }}</span>
@@ -359,7 +360,7 @@ a{color:var(--primary);text-decoration:none}a:hover{color:var(--primary-hover)}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;'light'|'dark'&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0f9b8e&quot;,&quot;#1677ff&quot;,&quot;#722ed1&quot;,&quot;#fa541c&quot;],&quot;default&quot;:&quot;#0f9b8e&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;&#x27;light&#x27;|&#x27;dark&#x27;&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#00a6f4&quot;,&quot;#00bc7d&quot;,&quot;#ff6900&quot;,&quot;#f0b100&quot;,&quot;#e12afb&quot;,&quot;#f6339a&quot;,&quot;#ff2056&quot;,&quot;#62748e&quot;,&quot;#71717b&quot;,&quot;#7c7c67&quot;],&quot;default&quot;:&quot;#00a6f4&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
 const I = {
   message: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z', user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
   robot: 'M7 4.6h10a3.4 3.4 0 0 1 3.4 3.4v6.2a3.4 3.4 0 0 1-3.4 3.4h-6.2l-3.4 2.8v-2.8H7A3.4 3.4 0 0 1 3.6 14.2V8A3.4 3.4 0 0 1 7 4.6zM12 4.6V2.9M12 1.4v.01M9 9.4v1.4M15 9.4v1.4M9.2 13.4c.8 1 1.7 1.5 2.8 1.5s2-.5 2.8-1.5M1.6 9.8v2.6M22.4 9.8v2.6',
@@ -513,7 +514,7 @@ class Component extends DCLogic {
 
   componentDidMount() { this.applyTheme(); const p = new URLSearchParams(location.search).get('open'); if (p === 'new') this.createNew(); else if (p) this.open(Number(p)); }
   componentDidUpdate() { this.applyTheme(); }
-  applyTheme() { const r = document.documentElement; r.dataset.theme = this.props.theme === 'dark' ? 'dark' : 'light'; r.style.setProperty('--accent', this.props.accent || '#0f9b8e'); }
+  applyTheme() { const r = document.documentElement; r.dataset.theme = this.props.theme === 'dark' ? 'dark' : 'light'; window.ChatballsBaselineAccent.apply(r, r.dataset.theme === 'dark', this.props.accent || window.ChatballsBaselineAccent.defaultAccent); }
 
   open(id, extra = {}) { const sc = this.state.all.find(s => s.id === id) || ALL().find(s => s.id === id); this.setState({ view: 'editor', sc: clone(sc), saved: clone(sc), drawer: null, menuId: null, headMenu: false, notice: null, ...extra }); }
   mut(fn) { this.setState(s => { const sc = clone(s.sc); fn(sc); return { sc }; }); }

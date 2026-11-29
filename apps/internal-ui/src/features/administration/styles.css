@@ -115,7 +115,7 @@
 .administration-message {
   margin-top: 14px;
   padding: 9px 12px;
-  color: var(--primary-hover);
+  color: var(--primary-text-hover);
   background: var(--primary-bg);
   border: 1px solid var(--primary-border);
   border-radius: var(--radius-lg);

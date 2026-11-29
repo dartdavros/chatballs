@@ -1,0 +1,58 @@
+.tabs-surface {
+  container-type: inline-size;
+}
+
+.ui-underline-tabs {
+  display: flex;
+  align-items: center;
+  margin-block-end: var(--tabs-bottom-space, 8px);
+}
+
+.ui-underline-tabs button {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  gap: 6px;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  white-space: nowrap;
+}
+
+.ui-tab-count {
+  color: var(--n-4);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.ui-underline-tabs button.active::after {
+  position: absolute;
+  grid-column: 1 / 2;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--primary-text);
+  pointer-events: none;
+  content: "";
+}
+
+.ui-underline-tabs button:focus-visible {
+  outline-color: var(--primary-focus);
+}
+
+.ui-underline-tabs.is-surface-wide {
+  position: relative;
+  border-bottom: 1px solid transparent;
+}
+
+.ui-underline-tabs.is-surface-wide::before {
+  position: absolute;
+  inset-block-end: -1px;
+  left: 50%;
+  width: 100cqi;
+  transform: translateX(-50%);
+  border-bottom: 1px solid var(--tabs-divider, var(--n-8));
+  pointer-events: none;
+  content: "";
+}

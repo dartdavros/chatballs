@@ -1,5 +1,6 @@
-.hub-scroll:has(.support-reports) { padding-block: 26px 40px; background: var(--surface-feed); }
-.support-reports { display: flex; flex-direction: column; gap: 16px; }
+.hub-scroll:has(.support-reports) { container-type: inline-size; padding: 26px 0 40px; background: var(--surface-feed); }
+.hub-page:has(> .support-reports) { max-width: var(--workspace-width); }
+.support-reports { display: flex; flex-direction: column; gap: 16px; padding-inline: var(--workspace-gutter); }
 .report-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .report-header h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: var(--n-1); }
 .report-header p { margin: 5px 0 0; font-size: 13px; color: var(--n-4); }
@@ -32,7 +33,7 @@
   color: var(--primary-text);
 }
 .report-filters > .secondary-button { margin-inline-start: auto; }
-.support-reports .ui-underline-tabs { gap: 4px; border-bottom: 1px solid var(--n-8); }
+.support-reports .ui-underline-tabs { gap: 4px; }
 .support-reports .ui-underline-tabs button { padding: 9px 10px; margin-bottom: -1px; font-size: 13px; font-weight: 400; color: var(--n-4); }
 .support-reports .ui-underline-tabs button.active { font-weight: 600; color: var(--primary-text); }
 .report-coverage { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-radius: 10px; background: var(--warning-bg); border: 1px solid var(--warning-border); font-size: 12.5px; line-height: 1.5; color: var(--n-2); }

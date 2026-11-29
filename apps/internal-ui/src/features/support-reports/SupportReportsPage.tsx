@@ -34,7 +34,7 @@ export function SupportReportsPage({ onDialogs }: { onDialogs: () => void }) {
       <ReportExport key={state.scopeKey} disabled={state.loading || state.error || !result || Boolean(empty) || !directory?.actions.includes("reports.export")} filters={filters} directory={directory} groups={groups} generatedAt={result?.report.generatedAt} />
     </div>
     {filters && directory && state.available && <ReportFilters filters={filters} directory={directory} groups={groups} change={state.setFilters} reset={state.reset} periodOpen={periodOpen} setPeriodOpen={setPeriodOpen} />}
-    {state.available && <UnderlineTabs value={tab} onChange={setTab} items={[{ key: "conversations", label: t("reports.conversations") }, { key: "workload", label: t("reports.workload") },
+    {state.available && <UnderlineTabs className="is-surface-wide" value={tab} onChange={setTab} items={[{ key: "conversations", label: t("reports.conversations") }, { key: "workload", label: t("reports.workload") },
       { key: "ratings", label: t("reports.ratings") }, { key: "quality", label: t("reports.quality") }]} />}
     {revoked && directory ? <ReportRevoked occurredAt={revoked} timezone={directory.timezone} onDialogs={onDialogs} />
       : state.loading ? !late && <ReportMetrics report={null} /> : state.error || empty || !state.available ?

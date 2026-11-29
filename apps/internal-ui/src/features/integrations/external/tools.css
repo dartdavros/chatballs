@@ -41,7 +41,7 @@
 .server-state-banner small { display: block; margin: 4px 0 8px; font-size: 12px; line-height: 1.5; color: var(--n-3); }
 .server-tools-skeleton { color: var(--n-3); font-size: 12.5px; }
 .server-tools-progress { display: flex; align-items: center; gap: 8px; padding: 13px 16px; border-bottom: 1px solid var(--n-8); }
-.server-tools-progress svg { color: var(--primary); }
+.server-tools-progress svg { color: var(--primary-text); }
 .server-tools-placeholder { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-bottom: 1px solid var(--n-9); }
 .server-tools-placeholder > i { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--n-9); }
 .server-tools-placeholder span { display: flex; flex: 1; flex-direction: column; gap: 7px; padding-top: 3px; }

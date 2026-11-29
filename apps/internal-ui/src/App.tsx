@@ -2,11 +2,11 @@ import { requestHistoryNavigation, requestNavigation } from "./shared/navigation
 import { ConfigProvider } from "antd";
 import enUS from "antd/locale/en_US";
 import ruRU from "antd/locale/ru_RU";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { buildTheme } from "@chatballs/ui";
 
-import { applyAppearance, DEFAULT_ACCENT, resolvedDark } from "./shared/appearance";
+import { applyAppearance, DEFAULT_ACCENT, subscribeToSystemTheme, systemThemeIsDark } from "./shared/appearance";
 
 import { acceptServerLanguage, language } from "./i18n";
 import { api, setActiveOrganization } from "./api/client";
@@ -28,12 +28,14 @@ export function App() {
   const [identity, setIdentity] = useState<AuthenticatedUser | null>(null);
   const appearanceTheme = identity?.uiTheme ?? "SYSTEM";
   const appearanceAccent = identity?.uiAccent || DEFAULT_ACCENT;
-  useEffect(() => {
-    applyAppearance(appearanceTheme, appearanceAccent);
-  }, [appearanceTheme, appearanceAccent]);
+  const systemDark = useSyncExternalStore(subscribeToSystemTheme, systemThemeIsDark);
+  const dark = appearanceTheme === "DARK" || (appearanceTheme === "SYSTEM" && systemDark);
+  useLayoutEffect(() => {
+    applyAppearance(dark, appearanceAccent);
+  }, [dark, appearanceAccent]);
   const antdTheme = useMemo(
-    () => buildTheme(resolvedDark(appearanceTheme), appearanceAccent),
-    [appearanceTheme, appearanceAccent],
+    () => buildTheme(dark, appearanceAccent),
+    [dark, appearanceAccent],
   );
   // Свои строки antd — «Нет данных», подписи пагинации, календарь — берёт из
   // собственных каталогов, и без locale остаётся английским посреди русского

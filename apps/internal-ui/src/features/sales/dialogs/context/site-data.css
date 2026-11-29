@@ -20,5 +20,5 @@ span.ctx-site-value { color: var(--n-2); }
 .ctx-site-badge.is-no { background: var(--n-10); color: var(--n-4); }
 .ctx-site-badge.is-enum { color: var(--site-field-color, var(--n-4)); background: color-mix(in srgb, var(--site-field-color, var(--n-4)) 12%, var(--surface-card)); }
 .ctx-site-copy { margin-left: auto; width: 22px; height: 22px; flex: none; padding: 0; border: none; background: transparent; color: var(--n-5); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.ctx-site-copy:hover, .ctx-site-copy.is-copied { color: var(--primary); }
+.ctx-site-copy:hover, .ctx-site-copy.is-copied { color: var(--primary-text); }
 .ctx-site-copy:focus-visible { outline: 2px solid var(--primary-border); border-radius: 4px; }

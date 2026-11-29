@@ -1,46 +1,31 @@
 import { t } from "../i18n";
+import { ACCENT_SCALES, accentProperties, type AccentPreset } from "@chatballs/ui";
 
-// Применение персональной темы и акцента (SPEC-CHATBALLS-0031 §7, дизайн-базлайн v2).
-// Тема ставится атрибутом data-theme на <html>; акцент — переменной --accent,
-// из неё в CSS считаются --primary (в тёмной теме приглушён подложкой, как в
-// дизайн-базлайне) и производные оттенки через color-mix.
+export { DEFAULT_ACCENT } from "@chatballs/ui";
 
 export type UiTheme = "LIGHT" | "DARK" | "SYSTEM";
 
-export const DEFAULT_ACCENT = "#0f9b8e";
-
-// Пресеты акцента; первый — цвет продукта по умолчанию.
-export const ACCENT_PRESETS: Array<[string, string]> = [
-  ["#0f9b8e", t("shared.teal")],
-  ["#1677ff", t("shared.blue")],
-  ["#6d5dfc", t("shared.indigo")],
-  ["#e8590c", t("shared.orange")],
-];
+export const ACCENT_PRESETS = (Object.keys(ACCENT_SCALES) as AccentPreset[]).map(name =>
+  [ACCENT_SCALES[name][500], t(`profile.accent_family.${name}`)] as const,
+);
 
 const media = typeof window !== "undefined" && window.matchMedia
   ? window.matchMedia("(prefers-color-scheme: dark)")
   : null;
 
-let currentTheme: UiTheme = "SYSTEM";
-let listenerBound = false;
-
-export function resolvedDark(theme: UiTheme): boolean {
-  if (theme === "DARK") return true;
-  if (theme === "LIGHT") return false;
+export function systemThemeIsDark(): boolean {
   return Boolean(media?.matches);
 }
 
-export function applyAppearance(theme: UiTheme, accent: string): void {
-  currentTheme = theme;
+export function subscribeToSystemTheme(onChange: () => void) {
+  media?.addEventListener("change", onChange);
+  return () => media?.removeEventListener("change", onChange);
+}
+
+export function applyAppearance(dark: boolean, accent: string): void {
   const root = document.documentElement;
-  root.dataset.theme = resolvedDark(theme) ? "dark" : "light";
-  root.style.setProperty("--accent", accent || DEFAULT_ACCENT);
-  if (media && !listenerBound) {
-    listenerBound = true;
-    media.addEventListener("change", () => {
-      if (currentTheme === "SYSTEM") {
-        document.documentElement.dataset.theme = media.matches ? "dark" : "light";
-      }
-    });
+  root.dataset.theme = dark ? "dark" : "light";
+  for (const [name, value] of Object.entries(accentProperties(dark, accent))) {
+    root.style.setProperty(name, value);
   }
 }

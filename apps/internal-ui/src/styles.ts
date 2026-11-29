@@ -1,5 +1,6 @@
 import "./styles/base.css";
 import "./shared/ui-controls.css";
+import "./shared/surface-tabs.css";
 import "./shared/form-controls.css";
 import "./shared/design-components.css";
 import "./features/auth/styles.css";
@@ -33,3 +34,4 @@ import "./features/onboarding/styles.css";
 import "./features/notifications/styles.css";
 import "./features/updates/styles.css";
 import "./shared/state.css";
+import "./layout/workspace-background.css";

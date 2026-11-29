@@ -3,8 +3,8 @@
 }
 
 /* Палитра токенов. Тема ставится атрибутом data-theme на <html> (App.tsx →
-   shared/appearance.ts); акцент --primary задаётся тем же путём, производные
-   оттенки считаются через color-mix и работают в обеих темах
+   shared/appearance.ts); пресеты задают семантические оттенки для обеих тем,
+   пользовательский HEX сохраняет производные оттенки через color-mix
    (SPEC-CHATBALLS-0031 §7, дизайн-базлайн v2). */
 :root {
   --n-1: #1f1f1f;
@@ -25,17 +25,16 @@
   --wallpaper-bg: #dedfd9;
   --wallpaper-ink: #5d635d;
   --msg-in: #ffffff;
-  /* --accent — выбранный акцент как есть (ставится из «Внешнего вида»),
-     --primary — акцент на экране: в тёмной теме он приглушён подложкой
-     карточки, как в дизайн-базлайне v2 (accentMuted). Производные оттенки
-     считаются от сырого акцента, а не от приглушённого. */
-  --accent: #0f9b8e;
-  --primary: var(--accent);
+  --accent: #00a6f4;
+  --primary: var(--accent-fill, var(--accent));
   --on-primary: #ffffff;
-  --primary-hover: color-mix(in srgb, var(--accent) 88%, black);
+  --primary-hover: var(--accent-fill-hover, color-mix(in srgb, var(--accent) 88%, black));
+  --primary-active: var(--accent-fill-active, var(--primary-hover));
   --primary-bg: color-mix(in srgb, var(--accent) 10%, var(--surface-card));
   --primary-border: color-mix(in srgb, var(--accent) 40%, var(--surface-card));
-  --primary-text: color-mix(in srgb, var(--accent) 82%, black);
+  --primary-text: var(--accent-text, color-mix(in srgb, var(--accent) 82%, black));
+  --primary-text-hover: var(--accent-text-hover, var(--primary-hover));
+  --primary-focus: var(--accent-focus, var(--primary));
   --border-strong: var(--n-6);
   /* Полутона считаются по формуле дизайн-базлайна v2: подложка — цвет в 11%
      от подложки карточки (в тёмной теме 12%), рамка — +20/+25 п.п. */
@@ -100,11 +99,11 @@
   --wallpaper-bg: #25292e;
   --wallpaper-ink: #f1f2f3;
   --msg-in: #1e2025;
-  --primary: color-mix(in srgb, var(--accent) 84%, var(--surface-card));
-  --primary-hover: color-mix(in srgb, var(--accent) 92%, white);
+  --primary: var(--accent-fill, color-mix(in srgb, var(--accent) 84%, var(--surface-card)));
+  --primary-hover: var(--accent-fill-hover, color-mix(in srgb, var(--accent) 92%, white));
   --primary-bg: color-mix(in srgb, var(--accent) 16%, var(--surface-card));
   --primary-border: color-mix(in srgb, var(--accent) 40%, var(--surface-card));
-  --primary-text: color-mix(in srgb, var(--accent) 62%, white);
+  --primary-text: var(--accent-text, color-mix(in srgb, var(--accent) 62%, white));
   --border-strong: var(--n-6);
   --warning: #faad14;
   --success: #52c41a;
@@ -158,7 +157,7 @@ button:focus {
 }
 
 button:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--primary-focus);
   outline-offset: 2px;
 }
 
