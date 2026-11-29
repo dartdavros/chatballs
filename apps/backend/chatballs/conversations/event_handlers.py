@@ -3,13 +3,14 @@
 from chatballs.ai.assistance_generation import run_requested_assistance
 from chatballs.ai.assistance_services import ASSISTANCE_REQUESTED
 from chatballs.conversations.ai_turn import AI_TURN_REQUESTED, run_requested_turn
+from chatballs.conversations.automatic_message_delivery import deliver_automatic_message
 from chatballs.conversations.email_continuation import EMAIL_SEND_REQUESTED
 from chatballs.conversations.email_delivery import deliver_email_reply
+from chatballs.conversations.inbound_greeting import GREETING_DELIVERY
 from chatballs.conversations.participant_notifications import (
     deliver_specialist_notice,  # noqa: F401
 )
 from chatballs.conversations.rules.executor import run_due_execution
-from chatballs.conversations.rules.message_delivery import deliver_rule_message
 from chatballs.conversations.rules.receipt_confirmation import RULE_MESSAGE_DELIVERY
 from chatballs.conversations.rules.scheduler import RULE_EXECUTION_DUE
 from chatballs.events.handlers import register
@@ -47,8 +48,9 @@ def handle_rule_execution_due(payload: dict, context: TenantContext | None) -> N
 
 
 @register(RULE_MESSAGE_DELIVERY, manages_own_transaction=True)
-def handle_rule_message_delivery(payload: dict, context: TenantContext | None) -> None:
+@register(GREETING_DELIVERY, manages_own_transaction=True)
+def handle_automatic_message_delivery(payload: dict, context: TenantContext | None) -> None:
     """Отправка идёт в мессенджер: транзакцию на время сети она не держит."""
-    if context is None:  # pragma: no cover - сообщение правила всегда арендное
+    if context is None:  # pragma: no cover - сообщение всегда арендное
         return
-    deliver_rule_message(payload, context)
+    deliver_automatic_message(payload, context)

@@ -4,8 +4,8 @@ from unittest import mock
 
 from django.test import TestCase
 
+from chatballs.conversations.automatic_message_delivery import DeliveryFailed
 from chatballs.conversations.models import Conversation, MessageAuthor
-from chatballs.conversations.rules.message_delivery import DeliveryFailed
 from chatballs.conversations.rules.models import HandlingRule, HandlingRuleKind
 from chatballs.conversations.rules.receipt_confirmation import RULE_MESSAGE_DELIVERY
 from chatballs.conversations.rules.rule_test_base import RuleScene
@@ -17,7 +17,7 @@ from chatballs.integrations.models import Integration
 from chatballs.testing import tenant_context_for
 
 CONFIRMATION = HandlingRuleKind.RECEIPT_CONFIRMATION
-SEND = "chatballs.conversations.rules.message_delivery.transports.send_reply"
+SEND = "chatballs.conversations.transports.send_reply"
 
 
 class ReceiptConfirmationTests(RuleScene, TestCase):

@@ -55,6 +55,25 @@ class PreChatSessionTests(TestCase):
             self.assertFalse(payload["autonomous"])
         self.assertFalse(Conversation.objects.exists())
 
+    def test_first_consent_for_existing_session_saves_the_agent_greeting(self):
+        agent = ensure_channel_agent(self.widget.integration.channel)
+        agent.greeting = "Здравствуйте, {{name}}!"
+        agent.save(update_fields=["greeting"])
+        response = self.client.post("/api/v1/webchat/session/", {
+            "widgetKey": self.widget.public_key,
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.content)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.json()['token']}")
+        self.assertEqual(self.client.get("/api/v1/webchat/messages/").json()["greeting"], "")
+        for name in ("Андрей", "Другой"):
+            response = self.client.post("/api/v1/webchat/consent/", {
+                "consentVersion": "v1", "preChatFields": {"name": name},
+            }, format="json")
+            self.assertEqual(response.status_code, 200, response.content)
+            payload = self.client.get("/api/v1/webchat/messages/").json()
+            self.assertEqual(payload["greeting"], "Здравствуйте, Андрей!")
+            self.assertFalse(payload["autonomous"])
+
     def test_form_values_override_site_values_and_write_contact_and_custom_fields(self):
         session = self._session(
             fields={"name": "Site", "email": "site@example.test", "order_id": "site", "amount": 12},

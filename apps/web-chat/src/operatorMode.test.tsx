@@ -16,3 +16,13 @@ it("shows the company greeting and operator waiting without an AI author or typi
   expect(html).not.toContain("wcTyping");
   expect(html).not.toContain("Передаём оператору");
 });
+
+it("shows a configured agent greeting as a neutral message in operator mode", () => {
+  const config: WebConfig = { available: true, autonomous: false, title: "Support", hasAgentGreeting: true, greeting: "Fallback" };
+  const html = renderToStaticMarkup(<ChatBody config={config} greeting="Configured welcome" bodyRef={{ current: null }} unavailable={false}
+    accepted accent="#1677ff" title="Support" messages={[]} pending={[]} awaiting={false} state="waiting"
+    lastContactRequestId={0} showPhoneForm={false} onSubmitContact={async () => true} />);
+  expect(html).toContain("Configured welcome");
+  expect(html).not.toContain("Fallback");
+  expect(html).not.toContain("Support");
+});

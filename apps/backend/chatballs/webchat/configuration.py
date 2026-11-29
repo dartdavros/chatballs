@@ -45,8 +45,8 @@ def public_config(*, context: TenantContext, widget: WebChatWidget, origin: str)
     recording.update(public_synthesis(integration))
     consent_text = clean_consent_html(str(consent.get("consent_text") or "")) or t("webchat.default_consent", language=language)
     from chatballs.ai.external_agents.consent import disclosure_html
+    from chatballs.ai.greeting import agent_greeting
     from chatballs.webchat.consent import current_version
-    from chatballs.webchat.greetings import agent_greeting
 
     disclosure = disclosure_html(widget, language=language)
     if integration.config.get("answerPlaybackEnabled", False):

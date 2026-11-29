@@ -33,7 +33,8 @@ export function ChatBody({ bodyRef, config, greeting, unavailable, accepted, acc
   playback?: AnswerPlaybackControl;
   siteEvent?: { related: boolean; status: import("@chatballs/contracts").SiteEventState | "expired" | null };
 }) {
-  const defaultGreeting = (!config?.hasAgentGreeting || greeting !== undefined) && config?.greeting;
+  const showDefaultGreeting = !siteEvent?.related && (!config?.hasAgentGreeting || greeting !== undefined);
+  const welcome = greeting || (showDefaultGreeting ? config?.greeting : undefined);
   return (
     <div ref={bodyRef} className={classes.body}>
       {config === null && <div style={{ textAlign: "center", color: "var(--cb-muted, #8c8c8c)", padding: 24, fontSize: 13 }}>{t("chat.loading")}</div>}
@@ -43,10 +44,9 @@ export function ChatBody({ bodyRef, config, greeting, unavailable, accepted, acc
       {config?.available && accepted && (
         <SiteReplyArea active={siteEvent?.related}>
           {!siteEvent?.related && <div style={{ textAlign: "center", marginBottom: 14 }}><span style={{ display: "inline-block", padding: "3px 11px", borderRadius: 20, background: "var(--cb-neutral-bg, #eef0f2)", fontSize: 11, color: "var(--cb-muted, #8c8c8c)" }}>{t("chat.today")}</span></div>}
-          {greeting ? <Bubble author="ai" text={greeting} accent={accent} authorName={title} />
-            : !siteEvent?.related && defaultGreeting && (config.autonomous === false
-              ? <SystemMessage neutral text={defaultGreeting} />
-              : <Bubble author="ai" text={defaultGreeting} accent={accent} authorName={title} />)}
+          {welcome && (config.autonomous === false
+            ? <SystemMessage neutral text={welcome} />
+            : <Bubble author="ai" text={welcome} accent={accent} authorName={title} />)}
           {siteEvent?.related && !messages.length && <ProactiveStatus state={siteEvent.status} autonomous={config.autonomous} />}
           {messages.map((message) => message.author === "system"
             ? <SystemMessage key={message.id} text={message.text} neutral={message.systemEvent === "specialist_joined"} />

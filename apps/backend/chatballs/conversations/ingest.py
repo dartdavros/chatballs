@@ -25,6 +25,7 @@ from chatballs.conversations.domain_events import (
     record_queue_entry,
 )
 from chatballs.conversations.inbound_dedup import _already_processed
+from chatballs.conversations.inbound_greeting import queue_inbound_greeting
 from chatballs.conversations.inbound_media import _store_attachment, _store_voice
 from chatballs.conversations.inbound_notifications import notify_inbound
 from chatballs.conversations.models import (
@@ -138,12 +139,14 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
             .first()
         )
         is_new = conversation is None
+        first_contact = False
         entered = False
         operation_id = operation_key(source, inbound.external_id)
         if conversation is None:
             # ADR-CHATBALLS-0002: новое сообщение после закрытия создаёт новый диалог,
             # связанный с предыдущим для навигации по истории.
             previous = Conversation.objects.filter(channel=channel, contact=contact).order_by("-created_at").first()
+            first_contact = previous is None
             conversation = Conversation.objects.create(
                 organization=channel.organization,
                 channel=channel,
@@ -203,6 +206,13 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
                 "subject": current.get("subject") or inbound.thread_meta.get("subject", ""),
             }
             update_fields.append("transport_meta")
+        greeted_start = queue_inbound_greeting(
+            context=context, conversation=conversation, identity=identity, integration=integration,
+            inbound=inbound, first_contact=first_contact,
+        )
+        if greeted_start and is_new and ai_available:
+            conversation.expected_responder = ExpectedResponder.CUSTOMER
+            update_fields.append("expected_responder")
         conversation.save(update_fields=update_fields)
         record_queue_entry(conversation, entered=entered, operation_id=operation_id, actor_kind="CONTACT", connection=integration)
         customer_message_received(conversation)
@@ -251,7 +261,7 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
 
     # Операторский канал без активного агента сразу создаёт очередь и не
     # имитирует сбой AI перед клиентом.
-    if conversation.control_mode != ControlMode.AI:
+    if greeted_start or conversation.control_mode != ControlMode.AI:
         return
 
     # Ход AI — отдельная работа: обращение к модели ждёт ответа секунды и

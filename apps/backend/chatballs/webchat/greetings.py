@@ -2,15 +2,14 @@
 
 from django.core.exceptions import ValidationError
 
+from chatballs.ai.greeting import MAX_GREETING_LENGTH, agent_greeting, substitute_greeting
 from chatballs.conversations.models import ContactFieldValue
 from chatballs.conversations.site_fields import field_display
-from chatballs.conversations.template_variables import TEMPLATE_TOKEN, variable_keys
+from chatballs.conversations.template_variables import variable_keys
 from chatballs.i18n import customer_language, t
 from chatballs.integrations.models import IntegrationProvider
 from chatballs.webchat.field_values import BUILTIN_TYPES, validate_field_value
 from chatballs.webchat.pre_chat import pre_chat_payload
-
-MAX_GREETING_LENGTH = 4000
 
 
 def _fields(integration):
@@ -48,11 +47,6 @@ def validate_greeting(channel, value):
     return value.strip()
 
 
-def agent_greeting(channel) -> str:
-    agent = getattr(channel, "ai_agent", None)
-    return agent.greeting if agent is not None and agent.status != "ARCHIVED" else ""
-
-
 def render_greeting(session) -> str:
     text = agent_greeting(session.connection.channel)
     if not text:
@@ -74,8 +68,12 @@ def render_greeting(session) -> str:
             continue
         if value is not None:
             values[row.key] = field_display(definition, value, language=language).strip()
-    if all(values.get(key) for key in keys):
-        rendered = TEMPLATE_TOKEN.sub(lambda match: values[match[1].strip()], text)
-        if len(rendered) <= MAX_GREETING_LENGTH:
-            return rendered
-    return session.widget.presentation_config.get("greeting") or t("webchat.default_greeting", language=language)
+    return (substitute_greeting(text, values) or session.widget.presentation_config.get("greeting")
+            or t("webchat.default_greeting", language=language))
+
+
+def save_session_greeting(session) -> None:
+    greeting = render_greeting(session)
+    if greeting:
+        session.greeting = greeting
+        session.save(update_fields=["greeting"])

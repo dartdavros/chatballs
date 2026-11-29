@@ -1,9 +1,7 @@
-"""Отправка клиенту сообщения, записанного действием правила.
+"""Отправка клиенту сохранённого автоматического сообщения.
 
-Сообщение уходит через подключение, в котором идёт обращение, — туда же, куда
-отвечает сотрудник. Отправка стоит вне транзакции: мессенджер может отвечать
-секунды. Сбой транспорта возвращает событие в outbox на повтор; гарантии
-«ровно один раз» у внешней доставки нет и здесь.
+Отправка стоит вне транзакции: мессенджер может отвечать секунды. Сбой
+транспорта возвращает событие в outbox на повтор.
 """
 
 from __future__ import annotations
@@ -28,7 +26,20 @@ def _target(payload: dict, context: TenantContext):
     if message is None:
         return None
     conversation = message.conversation
-    if conversation.connection is None or conversation.lifecycle != LifecycleState.OPEN:
+    if conversation.lifecycle != LifecycleState.OPEN:
+        return None
+    if "identityId" in payload:
+        identity = (
+            ConnectionIdentity.objects.select_related("connection").filter(
+                pk=payload["identityId"], organization_id=context.organization_id,
+                contact_id=conversation.contact_id, connection__channel_id=conversation.channel_id,
+                connection__is_active=True,
+            ).first()
+        )
+        if identity is None:
+            return None
+        return identity.connection, payload["chatId"], identity.external_user_id, message.text
+    if conversation.connection is None:
         return None
     identity = ConnectionIdentity.objects.filter(
         connection=conversation.connection, contact_id=conversation.contact_id
@@ -41,11 +52,11 @@ def _target(payload: dict, context: TenantContext):
     )
 
 
-def deliver_rule_message(payload: dict, context: TenantContext) -> None:
+def deliver_automatic_message(payload: dict, context: TenantContext) -> None:
     with tenant_atomic(context):
         target = _target(payload, context)
     if target is None:
         return
     connection, chat_id, user_id, text = target
     if not transports.send_reply(connection, chat_id=chat_id, user_id=user_id, text=text):
-        raise DeliveryFailed(f"connection {connection.pk} rejected rule message")
+        raise DeliveryFailed(f"connection {connection.pk} rejected automatic message")
