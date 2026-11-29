@@ -43,11 +43,12 @@ def binding_payload(binding):
 
 def connection_payload(row):
     service = row.integration.service_settings
+    checked_at = (row.integration.last_checked_at or row.checked_at) if row.checked_at else None
     return {"id": row.pk, "integrationId": row.integration_id, "name": row.integration.name,
             "baseUrl": service.settings["base_url"], "enabled": row.enabled,
             "revision": row.revision, "keyConfigured": bool(row.inbound_key_hash),
             "compatible": bool(row.checked_at and row.capabilities),
-            "checkedAt": row.checked_at.isoformat() if row.checked_at else None,
+            "checkedAt": checked_at.isoformat() if checked_at else None,
             "contentTypes": list(row.capabilities.get("contentTypes", [])),
             "checkFailure": row.integration.last_error_code if row.integration.last_error_code in {
                 "access", "unavailable", "incompatible"} else None,

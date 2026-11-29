@@ -54,7 +54,7 @@ export function useExternalAgentSettings(organization: string) {
     const created = await createConnection(organization, draft);
     try {
       if (after) {
-        const result = await connectionAction(organization, created.connection.id, after);
+        const result = await connectionAction(organization, created.connection.id, after, "POST", after === "key");
         if (result?.incomingKey && alive.current) setIncomingKey(result.incomingKey);
       }
     } finally { await reload(); }
@@ -65,9 +65,9 @@ export function useExternalAgentSettings(organization: string) {
     });
     if (alive.current) setSettings(updated);
   }, draft.id);
-  const action = (id: number, actionName: "check" | "key", method = "POST", onChecked?: (connection: ExternalConnection) => void) => perform(actionName === "check" ? "check" : "save", async () => {
+  const action = (id: number, actionName: "check" | "key", method = "POST", onChecked?: (connection: ExternalConnection) => void, onlyIfMissing = false) => perform(actionName === "check" ? "check" : "save", async () => {
     try {
-      const result = await connectionAction(organization, id, actionName, method);
+      const result = await connectionAction(organization, id, actionName, method, onlyIfMissing);
       if (actionName === "check" && result && alive.current) onChecked?.(result.connection);
       if (result?.incomingKey && alive.current) setIncomingKey(result.incomingKey);
     } finally { await reload(); }

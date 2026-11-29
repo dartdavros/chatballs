@@ -50,6 +50,15 @@ describe("accepted external settings design S01–S03, S20–S39, S72–S73", ()
     }
   });
 
+  it("keeps the compatible connection in access setup until an incoming key exists", () => {
+    const absent = renderConnection({ keyConfigured: false });
+    expect(absent).toContain("Не готово");
+    expect(absent).toContain("Создать ключ");
+    expect(absent).toContain("Новый ключ создаётся только по вашему действию");
+    expect(absent).not.toContain(">Готово<");
+    expect(renderConnection()).toContain(">Готово<");
+  });
+
   it("uses retained and review states instead of the initial setup instructions", () => {
     for (const enabled of [false, true]) {
       const html = renderToStaticMarkup(<FeatureCard enabled={enabled} retained review={enabled} busy={false} failed={null} onToggle={noop} />);

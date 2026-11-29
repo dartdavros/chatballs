@@ -9,6 +9,7 @@ from chatballs.ai.external_agents.formatted_replies import TemplateConflict
 from chatballs.ai.external_agents.handoff import handoff
 from chatballs.ai.external_agents.normalization import current as content_current
 from chatballs.ai.external_agents.payloads import open_payload
+from chatballs.ai.external_agents.receipt_delivery import aggregate_states
 from chatballs.ai.external_agents.send_guards import delivery_current, delivery_handoff
 from chatballs.ai.external_agents.state import (
     DELIVER,
@@ -28,8 +29,7 @@ from chatballs.tenancy.database import tenant_atomic
 
 
 def aggregate(items):
-    states = {item.state for item in items}
-    return "queued" if "queued" in states else next(iter(states)) if len(states) == 1 else "partial"
+    return aggregate_states(item.state for item in items)
 
 
 def claim(context, conversation_id):

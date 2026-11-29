@@ -49,6 +49,10 @@ class AttachmentTestCase(TestCase):
 
 
 class AttachmentIngestTests(AttachmentTestCase):
+    def setUp(self):
+        super().setUp()
+        self.enterContext(mock.patch("chatballs.conversations.transports.download_avatar", return_value=None))
+
     def test_file_only_message_is_stored_and_queued_for_operator(self) -> None:
         inbound = self._inbound(files=(InboundFile(name="смета.pdf", content_type="application/pdf", file_id="tg-1"),))
         with mock.patch(

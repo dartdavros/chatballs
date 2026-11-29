@@ -61,6 +61,20 @@ class RetentionVisibilityTests(ContextData, TestCase):
     def test_payload_and_metadata_boundaries_preserve_visibility_ack_and_delivery_truth(self):
         row, result, ack, accepted, suppressed = self.interrupted_batch()
         ordinary = Message.objects.create(conversation=self.conversation, author_type="OPERATOR", text="ordinary")
+        self.assertEqual(ack["state"], "queued")
+        current = {**ack, "state": "partial", "items": [
+            {**ack["items"][0], "state": "transport_accepted"},
+            {**ack["items"][1], "state": "suppressed"},
+        ]}
+        replay = self.callback(row, result)
+        self.assertEqual(replay.status_code, 200)
+        self.assertEqual(replay.json(), current)
+        delivery_url = f"/api/v1/external-agent/connections/{self.connection.pk}/deliveries/{ack['deliveryId']}/"
+        status = self.client.get(delivery_url, {"authorizationId": str(row.authorization_id)},
+                                 HTTP_AUTHORIZATION="Bearer " + self.created["incomingKey"])
+        self.assertEqual(status.status_code, 403)
+        changed = {**result, "externalSessionId": "changed"}
+        self.assertEqual(self.callback(row, changed).status_code, 409)
         row.refresh_from_db()
         terminal = row.terminal_at
         for age in (timedelta(days=7, microseconds=-1), timedelta(days=7),
@@ -82,7 +96,11 @@ class RetentionVisibilityTests(ContextData, TestCase):
                     suppressed.refresh_from_db()
                     self.assertEqual(message_payload(suppressed)["externalDelivery"]["state"], "suppressed")
         self.assertEqual(ExternalAgentTombstone.objects.count(), 1)
-        self.assertEqual(self.accept(row, result)[0], ack)
+        self.assertEqual(self.callback(row, result).json(), current)
+        self.assertEqual(ExternalAgentTombstone.objects.get().ack, ack)
+        self.assertEqual(self.callback(row, changed).status_code, 409)
+        self.assertEqual(self.client.delete(self.url + f"connections/{self.connection.pk}/key/").status_code, 204)
+        self.assertEqual(self.callback(row, result).status_code, 401)
         self.assertEqual(self.sender.call_count, 1)
 
     def test_fresh_inline_and_all_history_pages_exclude_suppressed_after_return_and_cleanup(self):

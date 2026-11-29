@@ -13,6 +13,14 @@ from chatballs.ai.external_agents.config_access import (
     connection_payload,
     owner,
 )
+from chatballs.ai.external_agents.config_duplicates import (
+    address_key,
+    canonical_connection,
+    key_for,
+    outbound_token,
+    rows_for,
+    visible_connections,
+)
 from chatballs.ai.external_agents.config_models import ExternalAgentConnection
 from chatballs.ai.external_agents.config_policy import invalid
 from chatballs.i18n import t
@@ -42,8 +50,7 @@ def settings(context):
         return {"enabled": organization.external_execution_enabled,
                 "version": organization.external_execution_version,
                 "catalog": catalog(context),
-                "connections": [connection_payload(row) for row in ExternalAgentConnection.objects.filter(
-                    organization_id=context.organization_id).select_related("integration__service_settings").order_by("pk")]}
+                "connections": [connection_payload(row) for row in visible_connections(organization)]}
 
 
 def set_feature(context, body):
@@ -82,9 +89,12 @@ def access_values(body, *, new):
         invalid()
     if "baseUrl" in body:
         try:
-            return clean_address(body["baseUrl"])
+            address = clean_address(body["baseUrl"])
+            if address_key(address) is not None:
+                return address
         except ValueError:
-            invalid()
+            pass
+        invalid()
 
 
 def create_connection(context, body):
@@ -92,6 +102,13 @@ def create_connection(context, body):
     with tenant_atomic(context):
         organization = owner(context)
         require_enabled(organization)
+        # owner() locks the organization, including when no connection exists yet.
+        matches = [row for row in rows_for(organization) if key_for(row) == address_key(address)]
+        if matches:
+            existing = canonical_connection(matches)
+            if existing is None or outbound_token(existing) != body["outboundKey"]:
+                invalid()
+            return {"connection": connection_payload(existing)}
         integration = Integration.objects.create(organization=organization, name=_clean_name(context, body["name"]),
                                                  kind="SERVICE", provider="ADAPTER", status="UNCHECKED")
         ServiceConnectionSettings.objects.create(
@@ -109,7 +126,7 @@ def create_connection(context, body):
 def update_connection(context, connection_id, body):
     from chatballs.integrations.service_connections.binding import load_credentials
 
-    access_values(body, new=False)
+    address = access_values(body, new=False)
     with tenant_atomic(context):
         organization = owner(context)
         row = connection_for(context, connection_id, lock=True)
@@ -119,6 +136,10 @@ def update_connection(context, connection_id, body):
         else:
             require_enabled(organization)
         service = row.integration.service_settings
+        if address is not None and address_key(address) != key_for(row) and any(
+            key_for(other) == address_key(address) for other in rows_for(organization).exclude(pk=row.pk)
+        ):
+            invalid()
         if "name" in body:
             row.integration.name = _clean_name(context, body["name"], exclude_id=row.integration_id)
             row.integration.save(update_fields=["name"])

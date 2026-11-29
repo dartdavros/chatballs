@@ -138,7 +138,11 @@ def cancel(row, context, reason):
         finish(row, context, reason=reason, cancelled=True)
 
 
+def pending_requests(conversation_id):
+    return ExternalAgentRequest.objects.filter(conversation_id=conversation_id).exclude(state__in=FINAL).order_by("sequence")
+
+
 def head(conversation_id):
-    return ExternalAgentRequest.objects.select_for_update(of=("self",)).select_related(
+    return pending_requests(conversation_id).select_for_update(of=("self",)).select_related(
         "session__connection__integration", "session__agent__external_binding", "conversation", "trigger",
-    ).filter(conversation_id=conversation_id).exclude(state__in=FINAL).order_by("sequence").first()
+    ).first()
