@@ -24,7 +24,7 @@ describe("participant messages in customer history", () => {
     expect(html).not.toContain("/messages/4/author-avatar/");
     expect(html).toContain("Игорь</span>");
     expect(html).toContain("К диалогу подключился специалист Мария.");
-    expect(html).toContain("background:#eceef2");
+    expect(html).toContain("background:var(--cb-neutral-bg, #eceef2)");
     expect(html).not.toContain("specialist_joined");
   });
 });

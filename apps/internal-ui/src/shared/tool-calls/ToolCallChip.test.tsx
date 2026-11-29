@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { setPreLoginLanguage, tn } from "../../i18n";
 import { ToolCallChip } from "./ToolCallChip";
 import { toolCallDetail, type ToolCall } from "./model";
@@ -7,7 +7,7 @@ import { toolCallDetail, type ToolCall } from "./model";
 const call: ToolCall = { tool: "Статус заказа", ok: true, error: "", durationMs: 400 };
 const createdAt = "2026-10-05T17:02:00";
 const render = (calls: ToolCall[]) => renderToStaticMarkup(<ToolCallChip calls={calls} createdAt={createdAt} />);
-afterEach(() => setPreLoginLanguage("ru"));
+beforeEach(() => setPreLoginLanguage("ru"));
 
 describe("ToolCallChip", () => {
   it("renders the single call with duration and time from frame T", () => {
