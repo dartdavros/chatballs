@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { setPreLoginLanguage } from "../../i18n";
 import { JournalRows } from "./JournalRows";
 import type { RuleExecution } from "./types";
 
@@ -16,6 +17,8 @@ function render(value: RuleExecution) {
 }
 
 describe("rule journal rows", () => {
+  beforeEach(() => setPreLoginLanguage("ru"));
+
   it("renders failure, safe reason and organization's time without raw API codes", () => {
     const html = render(entry);
     expect(html).toContain("Ошибка");
