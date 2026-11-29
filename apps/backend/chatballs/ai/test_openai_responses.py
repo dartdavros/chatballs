@@ -198,6 +198,7 @@ class ResponsesProviderTests(SimpleTestCase):
         request = opener.return_value.open.call_args.args[0]
         self.assertEqual(request.full_url, BASE + "/responses")
         self.assertEqual(request.get_header("Authorization"), "Bearer unit-test")
+        self.assertIn("Привет".encode("utf-8"), request.data)
         self.assertEqual(json.loads(request.data)["input"][0]["content"], "Привет")
 
     def test_url_normalization_and_explicit_protocol_selection(self):

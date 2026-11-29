@@ -64,7 +64,7 @@ def post_json(*, base_url: str, path: str, api_key: str, payload: dict, timeout:
 
         f"{base_url.rstrip('/')}{path}",
 
-        data=json.dumps(payload).encode("utf-8"),
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
 
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
 
