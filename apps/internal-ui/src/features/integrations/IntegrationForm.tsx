@@ -4,24 +4,30 @@ import { Icon } from "../../shared/icons";
 import { FormField, SelectField } from "../../shared/form-controls";
 import { Button } from "../../shared/ui-controls";
 import { EmailFields } from "./EmailFields";
-import type { Integration, IntegrationKind, IntegrationProvider } from "./model";
+import { AI_PROVIDER_ORDER, type AiProvider, type Integration, type IntegrationKind, type IntegrationProvider } from "./model";
 import { t } from "../../i18n";
 import { ConnectionRouteFields } from "./ConnectionRouteFields";
 import { useIntegrationForm } from "./useIntegrationForm";
+import { ProviderSummary } from "./provider-cards/ProviderSummary";
 
-export function IntegrationForm({ initial, kind, allowedProviders, title, onClose, onSaved, onSpeechKit }: {
+export function IntegrationForm({ initial, kind, allowedProviders, title, onClose, onSaved, selectedProvider, providerInfo }: {
   initial: Integration | null; kind: IntegrationKind; allowedProviders?: readonly IntegrationProvider[]; title?: string;
-  onClose: () => void; onSaved: () => void; onSpeechKit?: () => void;
+  onClose: () => void; onSaved: () => void; selectedProvider?: AiProvider; providerInfo?: Integration;
 }) {
-  const { isEdit, options, provider, setProvider, name, setName, secret, setSecret, baseUrl, setBaseUrl, defaultModel, setDefaultModel, transcriptionModel, setTranscriptionModel, proxyUrl, setProxyUrl, allowedOrigins, setAllowedOrigins, emailConfig, setEmailConfig, channelId, setChannelId, groupId, setGroupId, isNotifier, setIsNotifier, submitting, error, copied, meta, isMessenger, isWeb, isEmail, isDemo, widgetSnippet, copySnippet, badOrigin, ready, submit } = useIntegrationForm({ initial, kind, allowedProviders, onSaved });
+  const { isEdit, options, provider, setProvider, name, setName, secret, setSecret, baseUrl, setBaseUrl, defaultModel, setDefaultModel, proxyUrl, setProxyUrl, allowedOrigins, setAllowedOrigins, emailConfig, setEmailConfig, channelId, setChannelId, groupId, setGroupId, isNotifier, setIsNotifier, submitting, error, copied, meta, isMessenger, isWeb, isEmail, isDemo, widgetSnippet, copySnippet, badOrigin, ready, submit } = useIntegrationForm({ initial, kind, allowedProviders, selectedProvider, onSaved });
+  const aiProvider = AI_PROVIDER_ORDER.find(option => option === provider);
 
   return (
     <Modal open title={title ?? (isEdit ? t("settings.edit_integration") : t("settings.new_integration"))} onCancel={onClose} footer={null} destroyOnClose>
       <div className="integration-form">
-        {isEdit || options.length === 1 ? (
+        {aiProvider ? (
+          <div className="ai-provider-form-summary">
+            <ProviderSummary provider={aiProvider} integration={initial ?? providerInfo} />
+          </div>
+        ) : isEdit || options.length === 1 ? (
           <FormField label={t("settings.type")} value={meta.label} />
         ) : (
-          <SelectField label={t("settings.type")} value={provider} onChange={(value) => { if (value === "YANDEX_SPEECHKIT" && onSpeechKit) onSpeechKit(); else setProvider(value as IntegrationProvider); }} options={options} />
+          <SelectField label={t("settings.type")} value={provider} onChange={(value) => setProvider(value as IntegrationProvider)} options={options} />
         )}
         {meta.helpSlug && (
           <a className="link is-muted has-icon integration-form-help" href={helpArticleUrl(meta.helpSlug)} target="_blank" rel="noopener noreferrer">
@@ -30,7 +36,8 @@ export function IntegrationForm({ initial, kind, allowedProviders, title, onClos
           </a>
         )}
         <FormField label={t("common.title")} value={name} onChange={setName}
-          placeholder={isEmail ? t("settings.e_g_support_mailbox") : isMessenger ? "" : t("settings.e_g_openrouter_primary")} />
+          placeholder={isEmail ? t("settings.e_g_support_mailbox") : aiProvider
+            ? t("settings.e_g_provider_primary", { provider: meta.label }) : ""} />
         {isEmail && <EmailFields value={emailConfig} onChange={setEmailConfig} />}
         {meta.testable && (
           <FormField
@@ -66,9 +73,6 @@ export function IntegrationForm({ initial, kind, allowedProviders, title, onClos
         )}
         {meta.hasModel && (
           <FormField label={t("settings.default_model")} value={defaultModel} onChange={setDefaultModel} placeholder={meta.defaultModel ?? (provider === "OPENROUTER" ? "anthropic/claude-sonnet-4.6" : "")} />
-        )}
-        {meta.hasModel && !isDemo && (
-          <FormField label={t("settings.voice_transcription_model")} value={transcriptionModel} onChange={setTranscriptionModel} placeholder="whisper-1" />
         )}
         {initial && initial.config.botUsername && (
           <FormField label={t("settings.bot")} value={`${initial.config.botName || initial.config.botUsername}${initial.config.botUsername ? ` · @${initial.config.botUsername}` : ""}${initial.config.botId ? ` · id ${initial.config.botId}` : ""}`} />

@@ -3,10 +3,12 @@
 from django.core.exceptions import ValidationError
 
 from chatballs.integrations import services
+from chatballs.integrations.checking import check_chatrouter, finish_integration_check
 from chatballs.integrations.deletion import delete_integration
 from chatballs.integrations.external_server import validate_http_address
 from chatballs.integrations.external_tools import refresh_tools
 from chatballs.integrations.management_inputs import integration_input
+from chatballs.integrations.models import Integration, IntegrationProvider
 from chatballs.integrations.read_only import confirm_read_only, revoke_read_only
 from chatballs.integrations.selectors import integration_for_context, integrations_for_context
 from chatballs.integrations.serializers import integration_payload
@@ -56,18 +58,37 @@ def checked(context, integration_id, body=None, *, refresh=False, request=None):
 
     with tenant_atomic(context):
         row = load(context, integration_id)
-        if refresh or row.provider != "YANDEX_SPEECHKIT":
+        if refresh or row.provider not in {IntegrationProvider.YANDEX_SPEECHKIT, IntegrationProvider.CHATROUTER}:
             operation = refresh_tools if refresh else services.test_integration
             row = operation(context=context, integration=row)
             audit(context, "integrations.tools_refreshed" if refresh else "integrations.integration_tested",
                 row.pk, request=request)
             return {"integration": integration_payload(row)}
-        job = prepare_check(row, (body or {}).get("capability", "stt"))
+        if row.provider == IntegrationProvider.CHATROUTER:
+            chatrouter = row
+        else:
+            chatrouter = None
+            job = prepare_check(row, (body or {}).get("capability", "stt"))
+    if chatrouter is not None:
+        return _checked_chatrouter(context, chatrouter, request)
     error_code = run_check(job)
     with tenant_atomic(context):
         require(context, "integrations.manage")
         row = finish_check(context, job, error_code)
         audit(context, "integrations.integration_tested", row.pk, request=request)
+        return {"integration": integration_payload(row)}
+
+
+def _checked_chatrouter(context, snapshot, request):
+    result = check_chatrouter(snapshot)
+    with tenant_atomic(context):
+        require(context, "integrations.manage")
+        row = Integration.objects.select_for_update().get(
+            pk=snapshot.pk, organization_id=context.organization_id, provider=IntegrationProvider.CHATROUTER,
+        )
+        if row.updated_at == snapshot.updated_at:
+            row = finish_integration_check(row, result)
+            audit(context, "integrations.integration_tested", row.pk, request=request)
         return {"integration": integration_payload(row)}
 
 

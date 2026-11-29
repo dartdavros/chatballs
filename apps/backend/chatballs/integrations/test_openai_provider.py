@@ -40,6 +40,14 @@ class OpenAIPresetTests(SimpleTestCase):
         with self.assertRaises(ValidationError):
             _normalized_config(IntegrationProvider.OPENAI, {"baseUrl": "file:///private/responses"})
 
+    def test_editing_without_a_transcription_field_preserves_the_saved_model(self):
+        config = _normalized_config(
+            IntegrationProvider.OPENAI,
+            {"defaultModel": "gpt-4.1"},
+            previous_config={"transcription_model": "whisper-1"},
+        )
+        self.assertEqual(config["transcription_model"], "whisper-1")
+
     def test_runtime_uses_native_adapter_with_configured_credentials_and_timeout(self):
         integration = SimpleNamespace(provider=IntegrationProvider.OPENAI, secret="unit-test", config={"proxy_url": "http://proxy.test:8080"})
         provider = provider_for_integration(integration, timeout=13)

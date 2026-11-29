@@ -6,18 +6,19 @@ import { connectionGroupSettings, formatAllowedOrigins, invalidAllowedOrigin, pa
   type Integration, type IntegrationKind, type IntegrationProvider } from "./model";
 import { integrationProviderOptions } from "./integrationFormModel";
 
-export function useIntegrationForm({ initial, kind, allowedProviders, onSaved }: {
-  initial: Integration | null; kind: IntegrationKind; allowedProviders?: readonly IntegrationProvider[]; onSaved: () => void;
+export function useIntegrationForm({ initial, kind, allowedProviders, selectedProvider, onSaved }: {
+  initial: Integration | null; kind: IntegrationKind; allowedProviders?: readonly IntegrationProvider[];
+  selectedProvider?: IntegrationProvider; onSaved: () => void;
 }) {
   const isEdit = initial !== null;
   const options = integrationProviderOptions(kind, allowedProviders);
-  const initialProvider = initial?.provider ?? (options[0]?.[0] as IntegrationProvider | undefined) ?? "OPENROUTER";
+  const initialProvider = initial?.provider ?? selectedProvider ?? (options[0]?.[0] as IntegrationProvider | undefined) ?? "CHATROUTER";
   const [provider, updateProvider] = useState<IntegrationProvider>(initialProvider);
   const [name, setName] = useState(initial?.name ?? "");
   const [secret, setSecret] = useState("");
-  const [baseUrl, setBaseUrl] = useState(initial?.config.baseUrl ?? (initialProvider === "OPENAI" ? PROVIDERS.OPENAI.defaultBaseUrl : ""));
+  const [baseUrl, setBaseUrl] = useState(initial?.config.baseUrl ??
+    (initialProvider === "OPENAI" || (selectedProvider && selectedProvider !== "OPENROUTER") ? PROVIDERS[initialProvider].defaultBaseUrl : ""));
   const [defaultModel, setDefaultModel] = useState(initial?.config.defaultModel ?? PROVIDERS[initialProvider].defaultModel ?? "");
-  const [transcriptionModel, setTranscriptionModel] = useState(initial?.config.transcriptionModel ?? "");
   const [proxyUrl, setProxyUrl] = useState(initial?.config.proxyUrl ?? "");
   const [allowedOrigins, setAllowedOrigins] = useState(formatAllowedOrigins(initial?.config.allowedOrigins ?? []));
   const [emailConfig, setEmailConfig] = useState(initial ? emailConfigFromIntegration(initial.config) : EMAIL_CONFIG_DEFAULTS);
@@ -57,7 +58,8 @@ export function useIntegrationForm({ initial, kind, allowedProviders, onSaved }:
     }
   }
 
-  const customReady = provider !== "CUSTOM" || (baseUrl.trim().length > 0 && defaultModel.trim().length > 0);
+  const modelRequired = meta.hasModel && provider !== "OPENAI" && provider !== "OPENROUTER";
+  const modelReady = (!modelRequired || Boolean(defaultModel.trim())) && (provider !== "CUSTOM" || Boolean(baseUrl.trim()));
   const emailReady = !isEmail || Boolean(emailConfig.email.trim() && emailConfig.imapHost.trim() && emailConfig.smtpHost.trim());
   // Без доменов виджет сохранится, но на сайте покажет «Чат временно недоступен»:
   // origin_allowed на пустом списке запрещает всё. Поэтому поле обязательное.
@@ -65,7 +67,7 @@ export function useIntegrationForm({ initial, kind, allowedProviders, onSaved }:
   const badOrigin = isWeb ? invalidAllowedOrigin(originList) : undefined;
   const webReady = !isWeb || (originList.length > 0 && !badOrigin);
   const ready = options.some(([option]) => option === provider) && name.trim().length > 0
-    && customReady && emailReady && webReady && (isEdit || !meta.testable || secret.trim().length > 0);
+    && modelReady && emailReady && webReady && (isEdit || !meta.testable || secret.trim().length > 0);
 
   async function submit() {
     if (!ready) return;
@@ -83,7 +85,7 @@ export function useIntegrationForm({ initial, kind, allowedProviders, onSaved }:
             consentText: initial?.config.consentText ?? "",
             consentVersion: initial?.config.consentVersion ?? "",
           }
-        : { baseUrl: baseUrl.trim(), defaultModel: defaultModel.trim(), transcriptionModel: transcriptionModel.trim(), proxyUrl: proxyUrl.trim(), purpose: isNotifier ? "notifications" : "" };
+        : { baseUrl: baseUrl.trim(), defaultModel: defaultModel.trim(), proxyUrl: proxyUrl.trim(), purpose: isNotifier ? "notifications" : "" };
     // Сервисный бот уведомлений не привязывается к каналу продаж.
     const channel = isMessenger ? { channelId: channelId && !isNotifier ? Number(channelId) : null, ...(!isNotifier ? connectionGroupSettings(initial, channelId, groupId) : {}) } : {};
     try {
@@ -106,5 +108,5 @@ export function useIntegrationForm({ initial, kind, allowedProviders, onSaved }:
     }
   }
 
-  return { isEdit, options, provider, setProvider, name, setName, secret, setSecret, baseUrl, setBaseUrl, defaultModel, setDefaultModel, transcriptionModel, setTranscriptionModel, proxyUrl, setProxyUrl, allowedOrigins, setAllowedOrigins, emailConfig, setEmailConfig, channelId, setChannelId, groupId, setGroupId, isNotifier, setIsNotifier, submitting, error, copied, meta, isMessenger, isWeb, isEmail, isDemo, widgetSnippet, copySnippet, badOrigin, ready, submit };
+  return { isEdit, options, provider, setProvider, name, setName, secret, setSecret, baseUrl, setBaseUrl, defaultModel, setDefaultModel, proxyUrl, setProxyUrl, allowedOrigins, setAllowedOrigins, emailConfig, setEmailConfig, channelId, setChannelId, groupId, setGroupId, isNotifier, setIsNotifier, submitting, error, copied, meta, isMessenger, isWeb, isEmail, isDemo, widgetSnippet, copySnippet, badOrigin, ready, submit };
 }

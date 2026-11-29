@@ -25,6 +25,7 @@ from chatballs.ai.models import (
     AnswerLanguage,
     ReplyAssistanceAttempt,
 )
+from chatballs.ai.provider_selection import default_agent_provider
 from chatballs.channels.models import Channel
 from chatballs.channels.services import (
     CODE_MAX_LENGTH,
@@ -85,7 +86,7 @@ def _unique_agent_code(organization_id: int, name: str) -> str:
     raise ValidationError({"name": t("ai.agent_code_collision")})
 
 
-def ensure_channel_agent(channel: Channel) -> AIAgent:
+def ensure_channel_agent(channel: Channel, *, default_integration=None) -> AIAgent:
     """AIAgent обязателен для каждого канала: DRAFT = AI не отвечает."""
     agent = getattr(channel, "ai_agent", None)
     if agent is not None:
@@ -94,6 +95,7 @@ def ensure_channel_agent(channel: Channel) -> AIAgent:
         channel=channel,
         name=channel.name,
         status=AIAgentStatus.DRAFT,
+        provider_integration=default_integration,
     )
     # Обновляем кеш select_related, чтобы payload не перечитывал канал.
     channel.ai_agent = agent
@@ -121,7 +123,7 @@ def create_agent_card(
         name=clean_name,
         group=group,
     )
-    ensure_channel_agent(channel)
+    ensure_channel_agent(channel, default_integration=default_agent_provider(context=context))
     return channel
 
 

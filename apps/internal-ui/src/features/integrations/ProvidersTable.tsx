@@ -1,6 +1,8 @@
 import { PROVIDERS, type Integration } from "./model";
-import { ConnectionIcon, RowActions, StatusCell } from "./rows";
+import { RowActions, StatusCell } from "./rows";
 import { t } from "../../i18n";
+import { ProviderLogo } from "./provider-cards/ProviderLogo";
+import { providerBalance } from "./provider-cards/details";
 
 type ProvidersTableProps = {
   items: Integration[];
@@ -18,6 +20,7 @@ export function ProvidersTable({ items, testingId, onTest, onEdit, onToggleActiv
         <thead>
           <tr>
             <th>{t("settings.title")}</th>
+            <th className="ai-provider-table-balance">{t("navigation.provider_balance")}</th>
             <th>{t("settings.secret")}</th>
             <th>{t("settings.config")}</th>
             <th>{t("common.status_2")}</th>
@@ -31,9 +34,12 @@ export function ProvidersTable({ items, testingId, onTest, onEdit, onToggleActiv
               <tr key={item.id}>
                 <td>
                   <div className="product-cell">
-                    <ConnectionIcon provider={item.provider} />
+                    <ProviderLogo provider={item.provider} />
                     <span><strong>{item.name}</strong><small>{meta.label}</small></span>
                   </div>
+                </td>
+                <td className="ai-provider-table-balance">
+                  {providerBalance(item) ?? <span className="product-empty-value">{t("navigation.provider_balance_missing")}</span>}
                 </td>
                 <td>{item.hasSecret ? <code className="ai-mono">{item.secretMasked || "••••••••"}</code> : <span className="product-empty-value">—</span>}</td>
                 <td className="integration-config">

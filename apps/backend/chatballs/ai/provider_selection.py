@@ -13,17 +13,32 @@ from django.core.exceptions import ValidationError
 
 from chatballs.i18n import t
 from chatballs.integrations.models import (
+    PROVIDER_KIND,
     Integration,
     IntegrationKind,
     IntegrationProvider,
+    IntegrationStatus,
 )
 from chatballs.tenancy.context import TenantContext
+
+LLM_PROVIDERS = tuple(provider for provider, kind in PROVIDER_KIND.items() if kind == IntegrationKind.LLM_PROVIDER)
 
 
 @dataclass(frozen=True, slots=True)
 class ProviderSelection:
     model: str
     integration: Integration | None
+
+
+def default_agent_provider(*, context: TenantContext) -> Integration | None:
+    return Integration.objects.filter(
+        organization_id=context.organization_id,
+        kind=IntegrationKind.LLM_PROVIDER,
+        provider=IntegrationProvider.CHATROUTER,
+        is_active=True,
+        status=IntegrationStatus.OK,
+        config__default_model__isnull=False,
+    ).exclude(config__default_model="").order_by("id").first()
 
 
 def configure_agent_provider(
@@ -36,16 +51,7 @@ def configure_agent_provider(
             id=integration_id,
             organization_id=context.organization_id,
             kind=IntegrationKind.LLM_PROVIDER,
-            # DEMO — полноценный провайдер агента, а не заглушка настроек:
-            # на нём работает демо-стенд сразу после установки, без ключей.
-            # Без него любое сохранение агента демо-организации падало на
-            # «Неизвестная интеграция», хотя менялись инструкции, а не провайдер.
-            provider__in=[
-                IntegrationProvider.OPENAI,
-                IntegrationProvider.OPENROUTER,
-                IntegrationProvider.CUSTOM,
-                IntegrationProvider.DEMO,
-            ],
+            provider__in=LLM_PROVIDERS,
         )
     except (Integration.DoesNotExist, TypeError, ValueError) as error:
         raise ValidationError(

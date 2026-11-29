@@ -6,7 +6,7 @@ import type { PreChat } from "./pre-chat/model";
 import type { ExternalServer } from "./external/types";
 import type { SpeechCapabilities, MicrophoneMode } from "@chatballs/contracts";
 
-export type IntegrationProvider = "OPENAI" | "OPENROUTER" | "CUSTOM" | "DEMO" | "MAX" | "TELEGRAM" | "VK" | "WEB" | "EMAIL" | "MCP" | "HTTP" | "YANDEX_SPEECHKIT";
+export type IntegrationProvider = "CHATROUTER" | "OPENAI" | "OPENROUTER" | "ANTHROPIC" | "GEMINI" | "GROQ" | "CUSTOM" | "DEMO" | "MAX" | "TELEGRAM" | "VK" | "WEB" | "EMAIL" | "MCP" | "HTTP" | "YANDEX_SPEECHKIT";
 export type IntegrationKind = "LLM_PROVIDER" | "MESSENGER" | "EXTERNAL_SERVER" | "SPEECH_PROVIDER";
 export type IntegrationStatus = "UNCHECKED" | "OK" | "ERROR";
 export type WebChatWidgetSummary = {
@@ -30,6 +30,7 @@ export type Integration = {
   // Публичный префикс ключа + маска («sk-or-••••••••») для колонки «Секрет».
   secretMasked: string;
   isActive: boolean;
+  balance?: { amount: string; currency: "RUB" | "USD" } | null;
   // purpose="notifications" — сервисный бот уведомлений сотрудников (не привязан к каналу продаж).
   // email/imap*/smtp* — Email-подключение (SPEC-CHATBALLS-0025 §3.1).
   config: {
@@ -90,12 +91,21 @@ type ProviderMeta = {
   helpSlug?: string;
 };
 
+const llmPreset = (label: string, defaultBaseUrl: string): ProviderMeta => ({
+  label, defaultBaseUrl, secretLabel: t("settings.api_key"),
+  kind: "LLM_PROVIDER", hasModel: true, testable: true, checkable: true,
+});
+
 export const PROVIDERS: Record<IntegrationProvider, ProviderMeta> = {
   YANDEX_SPEECHKIT: { label: "Yandex SpeechKit", kind: "SPEECH_PROVIDER", secretLabel: t("speech.secret"), defaultBaseUrl: "", hasModel: false, testable: true, checkable: true },
   MCP: { label: t("servers.new_mcp"), kind: "EXTERNAL_SERVER", secretLabel: "", defaultBaseUrl: "", hasModel: false, testable: false, checkable: true, helpSlug: "instrumenty-agenta" },
   HTTP: { label: t("servers.new_http"), kind: "EXTERNAL_SERVER", secretLabel: "", defaultBaseUrl: "", hasModel: false, testable: false, checkable: true, helpSlug: "instrumenty-agenta" },
-  OPENAI: { label: "OpenAI", kind: "LLM_PROVIDER", secretLabel: t("settings.api_key"), defaultBaseUrl: "https://api.openai.com/v1", defaultModel: "gpt-6.1-sol", hasModel: true, testable: true, checkable: true },
-  OPENROUTER: { label: "OpenRouter", kind: "LLM_PROVIDER", secretLabel: t("settings.api_key"), defaultBaseUrl: "https://openrouter.ai/api/v1", hasModel: true, testable: true, checkable: true },
+  CHATROUTER: llmPreset("ChatRouter", "https://chatrouter.ru/v1"),
+  OPENAI: { ...llmPreset("OpenAI", "https://api.openai.com/v1"), defaultModel: "gpt-6.1-sol" },
+  OPENROUTER: llmPreset("OpenRouter", "https://openrouter.ai/api/v1"),
+  ANTHROPIC: llmPreset("Anthropic", "https://api.anthropic.com/v1"),
+  GEMINI: llmPreset("Gemini", "https://generativelanguage.googleapis.com/v1beta/openai"),
+  GROQ: llmPreset("Groq", "https://api.groq.com/openai/v1"),
   // Custom — generic BYOK для любого OpenAI-compatible endpoint (ADR-CHATBALLS-0034).
   // Каталога нет: модель вводится свободным текстом и читается в рантайме.
   CUSTOM: { label: "Custom (OpenAI-compatible)", kind: "LLM_PROVIDER", secretLabel: t("settings.api_key"), defaultBaseUrl: "", hasModel: true, testable: true, checkable: true },
@@ -110,6 +120,11 @@ export const PROVIDERS: Record<IntegrationProvider, ProviderMeta> = {
   // Email — подключение-ящик IMAP/SMTP (ADR-CHATBALLS-0035); секрет — пароль приложения.
   EMAIL: { label: "Email (IMAP/SMTP)", kind: "MESSENGER", secretLabel: t("common.password"), defaultBaseUrl: "", hasModel: false, testable: true, checkable: true, helpSlug: "pochtovyj-yashchik" },
 };
+
+export const AI_PROVIDER_ORDER = [
+  "CHATROUTER", "OPENROUTER", "OPENAI", "ANTHROPIC", "GEMINI", "GROQ", "YANDEX_SPEECHKIT", "CUSTOM", "DEMO",
+] as const;
+export type AiProvider = (typeof AI_PROVIDER_ORDER)[number];
 
 export const STATUS_META: Record<IntegrationStatus, { label: string; bg: string; color: string }> = {
   OK: { label: t("common.connected"), bg: "var(--success-bg)", color: "var(--success-text)" },

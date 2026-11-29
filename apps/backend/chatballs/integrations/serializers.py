@@ -73,6 +73,7 @@ def integration_payload(integration: Integration) -> dict[str, object]:
         "hasSecret": bool(integration.secret),
         "secretMasked": secret_mask(integration.secret),
         "isActive": integration.is_active,
+        "balance": integration.provider_balance,
         "config": {
             "baseUrl": integration.config.get("base_url", ""),
             "defaultModel": integration.config.get("default_model", ""),

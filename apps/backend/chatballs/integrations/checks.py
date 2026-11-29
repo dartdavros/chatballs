@@ -153,7 +153,8 @@ def check_openrouter(*, secret: str, base_url: str, proxy_url: str = "") -> Chec
     return _safe(run)
 
 
-def check_custom(*, secret: str, base_url: str, proxy_url: str = "") -> CheckResult:
+def check_custom(*, secret: str, base_url: str, proxy_url: str = "",
+                 native_anthropic: bool = False) -> CheckResult:
     """Connectivity check for a generic OpenAI-compatible endpoint (ADR-CHATBALLS-0034).
 
     Unlike OpenRouter there is no /key identity endpoint and no model catalog we
@@ -166,9 +167,13 @@ def check_custom(*, secret: str, base_url: str, proxy_url: str = "") -> CheckRes
         return False, t("integrations.check_base_url_missing"), {}
 
     base = normalize_base_url(base_url)
+    headers = (
+        {"x-api-key": secret, "anthropic-version": "2023-06-01"} if native_anthropic
+        else {"Authorization": f"Bearer {secret}"}
+    )
 
     def run() -> CheckResult:
-        status, data = _get(f"{base}/models", headers={"Authorization": f"Bearer {secret}"}, proxy_url=proxy_url)
+        status, data = _get(f"{base}/models", headers=headers, proxy_url=proxy_url)
         if status != 200:
             return False, t("integrations.check_endpoint_answered", status=status), {}
         # OpenAI shape: {"data": [{"id": "..."}, ...]}. Каталог не является

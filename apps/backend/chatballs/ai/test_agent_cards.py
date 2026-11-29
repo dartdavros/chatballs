@@ -15,6 +15,7 @@ from chatballs.integrations.models import (
     Integration,
     IntegrationKind,
     IntegrationProvider,
+    IntegrationStatus,
 )
 from chatballs.testing import TenantAPIClient as APIClient
 
@@ -51,6 +52,27 @@ class AgentCardCreateTests(AgentCardTestCase):
         channel = Channel.objects.get(id=card["id"])
         self.assertEqual(channel.ai_agent.id, card["aiAgentId"])
         self.assertEqual(channel.ai_agent.name, "Приёмная")
+
+    def test_new_agent_defaults_to_its_organizations_connected_chatrouter(self) -> None:
+        other = Organization.objects.create(slug="other-provider", name="Other")
+        for organization, provider, status in (
+            (other, IntegrationProvider.CHATROUTER, IntegrationStatus.OK),
+            (self.organization, IntegrationProvider.OPENAI, IntegrationStatus.OK),
+            (self.organization, IntegrationProvider.CHATROUTER, IntegrationStatus.UNCHECKED),
+        ):
+            Integration.objects.create(
+                organization=organization, provider=provider, kind=IntegrationKind.LLM_PROVIDER,
+                status=status, name=f"{organization.slug}-{provider}", secret="unit-test",
+                config={"default_model": "openai/example"},
+            )
+        unconfigured = self.create_agent(name="Без провайдера").json()["agent"]
+        self.assertIsNone(unconfigured["providerIntegrationId"])
+        active = Integration.objects.get(organization=self.organization, provider=IntegrationProvider.CHATROUTER)
+        active.status = IntegrationStatus.OK
+        active.save(update_fields=["status"])
+        configured = self.create_agent(name="С провайдером").json()["agent"]
+        self.assertEqual(configured["providerIntegrationId"], active.id)
+        self.assertIsNone(AIAgent.objects.get(channel_id=unconfigured["id"]).provider_integration_id)
 
     def test_codes_are_generated_and_unique(self) -> None:
         first = self.create_agent(name="Support line")

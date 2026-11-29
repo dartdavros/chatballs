@@ -10,6 +10,7 @@ from chatballs.integrations.external_server import apply_external_settings, is_e
 from chatballs.integrations.models import (
     PROVIDER_KIND,
     Integration,
+    IntegrationKind,
     IntegrationProvider,
     IntegrationStatus,
 )
@@ -29,6 +30,7 @@ from chatballs.integrations.outbound import (
     OutboundUrlRejected,
     clean_config_url,
 )
+from chatballs.integrations.provider_presets import COMPATIBLE_PRESETS
 from chatballs.integrations.runtime import (
     advance_revision_after_configuration_change,
 )
@@ -108,6 +110,8 @@ def _normalized_config(provider: str, config: dict, previous_config: dict | None
     base_url = str(config.get("baseUrl", config.get("base_url", ""))).strip()
     if provider == IntegrationProvider.OPENAI:
         base_url = normalize_base_url(base_url or DEFAULT_OPENAI_BASE_URL)
+    elif provider in COMPATIBLE_PRESETS:
+        base_url = normalize_base_url(base_url or COMPATIBLE_PRESETS[provider])
     result: dict[str, str] = {}
     # Схему проверяем на входе: без неё в base_url принимался, например,
     # file:///, и первый же ответ провайдера уводил скачивание в локальный
@@ -127,7 +131,7 @@ def _normalized_config(provider: str, config: dict, previous_config: dict | None
     # LLM-провайдеры (OpenRouter, Custom) хранят модель по умолчанию свободным текстом.
     # Для OpenRouter поле исторически декоративно; для Custom оно
     # читается в рантайме (ADR-CHATBALLS-0034 §4). Версионирование модели — дорожка ADR-0034.
-    if provider in (IntegrationProvider.OPENAI, IntegrationProvider.OPENROUTER, IntegrationProvider.CUSTOM, IntegrationProvider.DEMO):
+    if PROVIDER_KIND[provider] == IntegrationKind.LLM_PROVIDER:
         default_model = str(config.get("defaultModel", config.get("default_model", ""))).strip()
         if default_model:
             result["default_model"] = default_model
@@ -136,7 +140,10 @@ def _normalized_config(provider: str, config: dict, previous_config: dict | None
         elif provider == IntegrationProvider.DEMO:
             result["default_model"] = "demo"
         # Модель расшифровки голосовых (POST /audio/transcriptions); пусто — whisper-1.
-        transcription_model = str(config.get("transcriptionModel", config.get("transcription_model", ""))).strip()
+        saved_transcription_model = (previous_config or {}).get("transcription_model", "")
+        transcription_model = str(
+            config.get("transcriptionModel", config.get("transcription_model", saved_transcription_model))
+        ).strip()
         if transcription_model:
             result["transcription_model"] = transcription_model
     else:
@@ -153,6 +160,8 @@ def _normalized_config(provider: str, config: dict, previous_config: dict | None
             raise ValidationError({"config": t("settings.custom_base_url_required")})
         if "default_model" not in result:
             raise ValidationError({"config": t("settings.custom_model_required")})
+    if provider in COMPATIBLE_PRESETS and "default_model" not in result:
+        raise ValidationError({"config": t("ai.integration_model_required")})
     return result
 
 
@@ -184,7 +193,9 @@ def create_integration(*, context: TenantContext, data: IntegrationInput) -> Int
     name = data.name.strip()
     if not name:
         raise ValidationError({"name": t("settings.name_required")})
-    if provider in {IntegrationProvider.OPENAI, IntegrationProvider.CUSTOM, IntegrationProvider.YANDEX_SPEECHKIT} and not (data.secret or "").strip():
+    if (provider in COMPATIBLE_PRESETS or provider in {
+        IntegrationProvider.OPENAI, IntegrationProvider.CUSTOM, IntegrationProvider.YANDEX_SPEECHKIT,
+    }) and not (data.secret or "").strip():
         raise ValidationError({"secret": t("settings.api_key_required")})
     if provider == IntegrationProvider.EMAIL and not (data.secret or "").strip():
         raise ValidationError({"secret": t("settings.mailbox_password_required")})
@@ -217,8 +228,8 @@ def update_integration(
         raise ValidationError({"integration": t("settings.integration_other_organization")})
     if integration.provider == IntegrationProvider.ADAPTER:
         raise ValidationError({"provider": t("settings.unknown_provider")})
-    if integration.provider == IntegrationProvider.WEB:
-        # Версию согласия считаем по последней сохранённой конфигурации.
+    if integration.provider in {IntegrationProvider.WEB, IntegrationProvider.CHATROUTER}:
+        # Сверяемся с последней конфигурацией и балансом под той же блокировкой, что проверка.
         integration = Integration.objects.select_for_update().get(
             pk=integration.pk, organization=context.organization
         )
@@ -246,6 +257,11 @@ def update_integration(
     # Пустой/отсутствующий секрет при обновлении не затирает существующий.
     if data.secret:
         integration.secret = data.secret.strip()
+    if (
+        integration.secret != previous_secret
+        or any(integration.config.get(key) != previous_config.get(key) for key in ("base_url", "proxy_url"))
+    ):
+        integration.provider_balance = None
     advance_revision_after_configuration_change(
         integration,
         previous_config=previous_config,

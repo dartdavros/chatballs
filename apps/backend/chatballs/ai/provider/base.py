@@ -84,6 +84,7 @@ class ProviderRejected(ProviderError):
 
 class LLMProvider(abc.ABC):
     name: str = "base"
+    retry_requests: bool = True
 
     @abc.abstractmethod
     def chat(

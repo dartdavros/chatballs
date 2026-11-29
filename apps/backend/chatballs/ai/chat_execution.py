@@ -39,6 +39,6 @@ def run_chat(job):
         time.sleep(delay)
 
     return call_with_resilience(
-        invoke, retries=settings.CHATBALLS_AI_MAX_RETRIES,
+        invoke, retries=settings.CHATBALLS_AI_MAX_RETRIES if job.provider.retry_requests else 0,
         breaker=breaker_for(job.breaker_key, job.breaker_revision), sleep=sleep,
     )

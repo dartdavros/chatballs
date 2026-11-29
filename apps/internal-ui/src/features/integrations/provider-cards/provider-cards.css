@@ -1,0 +1,181 @@
+.ai-provider-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.ai-provider-option {
+  --provider-surface: var(--n-10);
+  --provider-hover: var(--surface-card);
+  --provider-fill: var(--provider-surface);
+  --provider-border: var(--border-input);
+  position: relative;
+  min-width: 0;
+  min-height: 151px;
+  padding: 18px 8px;
+  border: 1px solid var(--provider-border);
+  border-radius: var(--radius-2xl);
+  background: var(--provider-fill);
+  color: var(--text-heading);
+  cursor: pointer;
+}
+
+:root[data-theme="dark"] .ai-provider-option {
+  --provider-surface: var(--surface-card);
+  --provider-hover: var(--n-10);
+  --provider-border: var(--border-default);
+}
+
+.ai-provider-option:hover,
+:root[data-theme="dark"] .ai-provider-option:hover {
+  --provider-fill: var(--provider-hover);
+  --provider-border: var(--accent);
+}
+
+.ai-provider-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ai-provider-option[data-provider="CHATROUTER"] {
+  --chatrouter-brand-start: #9debc5;
+  --chatrouter-brand-mid: #25c5a1;
+  --chatrouter-recommendation-bg: color-mix(in srgb, var(--chatrouter-brand-start) 10%, transparent);
+  padding: 32px 7px 7px;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--provider-fill), var(--provider-fill)) padding-box,
+    linear-gradient(90deg, var(--chatrouter-brand-start), var(--chatrouter-brand-mid), #1688ac) border-box;
+}
+
+.ai-provider-option .ai-provider-recommendation {
+  position: absolute;
+  inset-block-start: 9px;
+  inset-inline-start: 9px;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.ai-provider-recommendation > svg {
+  flex: none;
+}
+
+.ai-provider-summary {
+  display: grid;
+  grid-template-rows: 44px auto auto 14px;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--text-heading);
+  text-align: center;
+}
+
+.ai-provider-summary > strong {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ai-provider-detail,
+.ai-provider-proxy {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-provider-detail b {
+  color: var(--text-heading);
+  font-weight: 650;
+}
+
+.ai-provider-option[data-provider="CHATROUTER"] .ai-provider-detail b {
+  font-size: 16px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.ai-provider-proxy {
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.ai-provider-connected {
+  position: absolute;
+  inset: 11px 11px auto auto;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.ai-provider-form-summary {
+  position: relative;
+  padding: 8px 0;
+}
+
+.ai-provider-logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 42px;
+}
+
+.ai-provider-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ai-provider-logo[data-provider="CHATROUTER"] { width: 66px; }
+.ai-provider-logo[data-provider="OPENAI"] img { transform: scale(1.65); }
+.ai-provider-logo img.is-dark,
+:root[data-theme="dark"] .ai-provider-logo img.is-light { display: none; }
+:root[data-theme="dark"] .ai-provider-logo img.is-dark { display: block; }
+.product-cell .ai-provider-logo { width: 26px; height: 26px; }
+.product-cell .ai-provider-logo > svg { width: 21px; height: 21px; }
+
+.ai-provider-table-balance {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+th.ai-provider-table-balance {
+  text-transform: uppercase;
+}
+
+@media (max-width: 650px) {
+  .ai-provider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ai-provider-option { min-height: 132px; }
+}
+
+@media (max-width: 385px) {
+  .ai-provider-option .ai-provider-recommendation {
+    inset-inline-start: 4px;
+    gap: 2px;
+    padding-inline: 2px;
+    font-size: 9px;
+  }
+
+  .ai-provider-recommendation > svg { width: 10px; height: 10px; }
+
+  .ai-provider-option[data-provider="CHATROUTER"] .ai-provider-connected {
+    inset-inline-end: 4px;
+    width: 17px;
+    height: 17px;
+  }
+}

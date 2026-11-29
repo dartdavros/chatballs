@@ -22,12 +22,14 @@ at runtime and overrides `AIAgent.model`.
 from __future__ import annotations
 
 from chatballs.ai.provider.base import LLMProvider, ProviderError
+from chatballs.ai.provider.chatrouter import ChatRouterProvider
 from chatballs.ai.provider.custom import CustomProvider
 from chatballs.ai.provider.demo import DemoProvider
 from chatballs.ai.provider.openai import OpenAIProvider
 from chatballs.ai.provider.openrouter import OpenRouterProvider
 from chatballs.i18n import t
 from chatballs.integrations.models import Integration, IntegrationProvider
+from chatballs.integrations.provider_presets import COMPATIBLE_PRESETS
 from chatballs.speech.contracts import Transcriber
 
 
@@ -160,10 +162,17 @@ def _provider_from_integration(
         )
     if integration.provider == IntegrationProvider.DEMO:
         return DemoProvider()
-    if integration.provider == IntegrationProvider.CUSTOM:
+    if integration.provider == IntegrationProvider.CHATROUTER:
+        return ChatRouterProvider(
+            api_key=integration.secret,
+            base_url=integration.config.get("base_url") or COMPATIBLE_PRESETS[integration.provider],
+            timeout=wait,
+            proxy_url=integration.config.get("proxy_url", ""),
+        )
+    if integration.provider in COMPATIBLE_PRESETS or integration.provider == IntegrationProvider.CUSTOM:
         return CustomProvider(
             api_key=integration.secret,
-            base_url=integration.config["base_url"],
+            base_url=integration.config.get("base_url") or COMPATIBLE_PRESETS.get(integration.provider, ""),
             timeout=wait,
             proxy_url=integration.config.get("proxy_url", ""),
         )

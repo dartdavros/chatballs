@@ -1,11 +1,11 @@
 import { t } from "../../i18n";
-import type { Integration, IntegrationProvider } from "./model";
+import { AI_PROVIDER_ORDER, type Integration, type IntegrationProvider } from "./model";
 
 export type IntegrationWorkspaceMode = "providers" | "widgets" | "messengers" | "mail" | "servers";
 export type ServerFilter = "all" | "MCP" | "HTTP";
 
 export const WORKSPACE_PROVIDERS: Record<IntegrationWorkspaceMode, readonly IntegrationProvider[]> = {
-  providers: ["OPENAI", "OPENROUTER", "CUSTOM", "DEMO", "YANDEX_SPEECHKIT"],
+  providers: AI_PROVIDER_ORDER,
   widgets: ["WEB"],
   messengers: ["TELEGRAM", "MAX", "VK"],
   mail: ["EMAIL"],

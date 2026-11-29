@@ -19,8 +19,12 @@ class IntegrationKind(models.TextChoices):
 
 class IntegrationProvider(models.TextChoices):
     YANDEX_SPEECHKIT = "YANDEX_SPEECHKIT", "Yandex SpeechKit"
+    CHATROUTER = "CHATROUTER", "ChatRouter"
     OPENAI = "OPENAI", "OpenAI"
     OPENROUTER = "OPENROUTER", "OpenRouter"
+    ANTHROPIC = "ANTHROPIC", "Anthropic"
+    GEMINI = "GEMINI", "Gemini"
+    GROQ = "GROQ", "Groq"
     CUSTOM = "CUSTOM", "Custom (OpenAI-compatible)"
     # Демо-провайдер: живой AI без ключей и сети — для знакомства с системой.
     DEMO = "DEMO", "Демо-провайдер (без ключа)"
@@ -47,8 +51,12 @@ class IntegrationStatus(models.TextChoices):
 # Какой провайдер к какому роду относится.
 PROVIDER_KIND = {
     IntegrationProvider.YANDEX_SPEECHKIT: IntegrationKind.SPEECH_PROVIDER,
+    IntegrationProvider.CHATROUTER: IntegrationKind.LLM_PROVIDER,
     IntegrationProvider.OPENAI: IntegrationKind.LLM_PROVIDER,
     IntegrationProvider.OPENROUTER: IntegrationKind.LLM_PROVIDER,
+    IntegrationProvider.ANTHROPIC: IntegrationKind.LLM_PROVIDER,
+    IntegrationProvider.GEMINI: IntegrationKind.LLM_PROVIDER,
+    IntegrationProvider.GROQ: IntegrationKind.LLM_PROVIDER,
     # Custom — generic BYOK для любого OpenAI-compatible endpoint (ADR-CHATBALLS-0034).
     IntegrationProvider.CUSTOM: IntegrationKind.LLM_PROVIDER,
     IntegrationProvider.DEMO: IntegrationKind.LLM_PROVIDER,
@@ -77,6 +85,7 @@ class Integration(models.Model):
     secret_headers = EncryptedCharField(max_length=16384, blank=True)
     # Несекретная конфигурация: base_url, модель по умолчанию и т.п.
     config = models.JSONField(default=dict, blank=True)
+    provider_balance = models.JSONField(null=True, blank=True, editable=False)
     status = models.CharField(max_length=16, choices=IntegrationStatus.choices, default=IntegrationStatus.UNCHECKED)
     # Операционное состояние подключения. В отличие от status (результата
     # последней проверки), is_active явно разрешает или запрещает runtime.
