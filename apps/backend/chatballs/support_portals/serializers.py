@@ -12,6 +12,10 @@ from chatballs.support_portals.models import (
 from chatballs.support_portals.public_address import help_public_ipv4
 
 
+def _logo_url(portal, path):
+    return f"{path}?v={portal.logo.name.split('/')[-2]}" if portal.logo else None
+
+
 def portal_payload(portal: SupportPortal, *, counts: dict | None = None) -> dict:
     server_ipv4 = help_public_ipv4() if portal.custom_domain else ""
     public_url = portal_public_url(
@@ -24,6 +28,8 @@ def portal_payload(portal: SupportPortal, *, counts: dict | None = None) -> dict
         "publicId": str(portal.public_id),
         "slug": portal.slug,
         "hostedDomain": portal.hosted_domain,
+        "hostedUrl": portal_public_url(hosted=portal.hosted_domain),
+        "logoUrl": _logo_url(portal, f"/api/v1/support/portals/{portal.id}/logo/"),
         "customDomain": portal.custom_domain or None,
         "customDomainAddress": (
             {
@@ -76,6 +82,7 @@ def category_payload(
         "parentId": category.parent_id,
         "sortOrder": category.sort_order,
         "isSystem": category.is_system,
+        "linkOnly": category.link_only,
     }
     if article_count is not None:
         payload["articleCount"] = article_count
@@ -112,6 +119,7 @@ def article_payload(
         "relatedArticleIds": article.related_article_ids,
         "status": article.status,
         "category": category_payload(article.category),
+        "linkOnly": article.link_only,
         "publishedRevision": (
             revision_payload(article.published_revision)
             if article.published_revision_id
@@ -174,6 +182,7 @@ def public_portal_payload(portal: SupportPortal) -> dict:
     return {
         "slug": portal.slug,
         "name": portal.name,
+        "logoUrl": _logo_url(portal, "/api/v1/help/logo/"),
         "defaultLocale": portal.default_locale,
         "theme": portal.theme,
         "themeScheme": portal.theme_scheme,

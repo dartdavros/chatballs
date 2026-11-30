@@ -4,6 +4,7 @@ import { Icon } from "./icons";
 import { SelectMenu } from "./ui-controls";
 
 type FormFieldProps = {
+  autoFocus?: boolean;
   disabled?: boolean;
   error?: string;
   label: string;
@@ -19,6 +20,7 @@ type FormFieldProps = {
 };
 
 export function FormField({
+  autoFocus = false,
   disabled = false,
   error,
   label,
@@ -43,7 +45,7 @@ export function FormField({
   return (
     <label className={className}>
       <span>{label}</span>
-      <input className={mono ? "mono" : ""} type={type} value={value} placeholder={placeholder} disabled={disabled} readOnly={!editable} onChange={(event) => onChange?.(event.target.value)} onBlur={onBlur} />
+      <input autoFocus={autoFocus} className={mono ? "mono" : ""} type={type} value={value} placeholder={placeholder} disabled={disabled} readOnly={!editable} onChange={(event) => onChange?.(event.target.value)} onBlur={onBlur} />
       {error && <small className="form-field-error" role="alert">{error}</small>}
     </label>
   );

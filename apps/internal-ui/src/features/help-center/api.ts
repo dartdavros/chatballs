@@ -1,5 +1,5 @@
 import { api } from "../../api/client";
-import type { HelpArticle, HelpManifest } from "./types";
+import type { HelpArticle, HelpCategory, HelpManifest } from "./types";
 
 export function fetchHelpManifest(): Promise<HelpManifest> {
   return api<HelpManifest>("/api/v1/help/");
@@ -7,7 +7,7 @@ export function fetchHelpManifest(): Promise<HelpManifest> {
 
 export function fetchHelpArticles(
   options: { locale?: string; category?: string; query?: string; offset?: number; limit?: number; direct?: boolean } = {},
-): Promise<{ items: HelpArticle[]; pagination: { hasMore: boolean; limit: number; offset: number; total: number } }> {
+): Promise<{ category: HelpCategory | null; items: HelpArticle[]; pagination: { hasMore: boolean; limit: number; offset: number; total: number } }> {
   const search = new URLSearchParams();
   if (options.locale) search.set("locale", options.locale);
   if (options.category) search.set("category", options.category);

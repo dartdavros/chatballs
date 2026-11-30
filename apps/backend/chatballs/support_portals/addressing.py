@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from ipaddress import IPv4Address
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -153,4 +154,5 @@ def article_public_url(article) -> str:
         custom=portal.custom_domain,
         custom_verified=portal.custom_domain_verified_at is not None,
     )
-    return f"{base}/articles/{article.slug}"
+    locale_query = "" if article.locale == portal.default_locale else "?" + urlencode({"locale": article.locale})
+    return f"{base}/articles/{article.slug}{locale_query}"

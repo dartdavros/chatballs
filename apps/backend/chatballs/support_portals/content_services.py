@@ -33,6 +33,7 @@ from chatballs.support_portals.models import (
     SupportPortal,
 )
 from chatballs.support_portals.statuses import ArticleStatus
+from chatballs.support_portals.visibility import link_only_input
 from chatballs.tenancy.context import TenantContext
 from chatballs.tenancy.storage import adjust_storage_usage
 from chatballs.tenancy.storage_quota import (
@@ -49,15 +50,18 @@ MAX_ARTICLE_FILE_BYTES = 25 * 1024 * 1024
 def create_article(
     *, context: TenantContext, portal: SupportPortal, data: dict
 ) -> PortalArticle:
+    portal = SupportPortal.objects.select_for_update().get(id=portal.id)
     ensure_portal_editable(portal)
     category = article_category(portal, data.get("categoryId"))
+    last_position = portal.articles.filter(category=category).aggregate(last=Max("sort_order"))["last"]
     article = PortalArticle(
         organization=context.organization,
         portal=portal,
         category=category,
         slug=str(data.get("slug", "")).strip().lower(),
         locale=str(data.get("locale", portal.default_locale)).strip().lower(),
-        sort_order=1000,
+        sort_order=1000 if last_position is None else last_position + 10,
+        link_only=link_only_input(data),
     )
     article.full_clean()
     article.save()
@@ -65,9 +69,11 @@ def create_article(
     return article
 
 
+@transaction.atomic
 def add_revision(
     *, context: TenantContext, article: PortalArticle, data: dict, author=None
 ) -> PortalArticleRevision:
+    article = PortalArticle.objects.select_for_update().get(pk=article.pk)
     ensure_portal_editable(article.portal)
     if article.status == ArticleStatus.ARCHIVED:
         raise ValidationError({"article": t("portals.archived_article_readonly")})
@@ -86,10 +92,13 @@ def add_revision(
     return revision
 
 
+@transaction.atomic
 def update_article(
     *, article: PortalArticle, data: dict
 ) -> PortalArticle:
-    ensure_portal_editable(article.portal)
+    portal = SupportPortal.objects.select_for_update().get(id=article.portal_id)
+    ensure_portal_editable(portal)
+    article = portal.articles.get(id=article.id)
     if article.status == ArticleStatus.ARCHIVED:
         raise ValidationError({"article": t("portals.archived_article_readonly")})
     article.category = article_category(
@@ -98,11 +107,25 @@ def update_article(
     article.slug = str(data.get("slug", article.slug)).strip().lower()
     article.locale = str(data.get("locale", article.locale)).strip().lower()
     apply_article_curation(article, data)
+    article.link_only = link_only_input(data, default=article.link_only)
     article.full_clean()
     article.save(update_fields=[
-        "category", "slug", "locale", "sort_order", "related_article_ids", "updated_at",
+        "category", "slug", "locale", "sort_order", "link_only", "related_article_ids", "updated_at",
     ])
     return article
+
+
+@transaction.atomic
+def save_article(
+    *, context: TenantContext, article: PortalArticle, data: dict, author=None,
+) -> tuple[PortalArticle, PortalArticleRevision | None]:
+    article = update_article(article=article, data=data)
+    if "revision" not in data:
+        return article, None
+    revision = data["revision"]
+    if not isinstance(revision, dict):
+        raise ValidationError({"revision": t("portals.invalid_article_data")})
+    return article, add_revision(context=context, article=article, data=revision, author=author)
 
 
 @transaction.atomic

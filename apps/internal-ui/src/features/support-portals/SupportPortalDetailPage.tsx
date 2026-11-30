@@ -166,6 +166,7 @@ export function SupportPortalDetailPage({
           canManage={canManage && portal.status !== "ARCHIVED"}
           categories={categories}
           portalId={portal.id}
+          published={portal.status === "PUBLISHED"}
           reload={load}
           onEditArticle={setEditing}
         />

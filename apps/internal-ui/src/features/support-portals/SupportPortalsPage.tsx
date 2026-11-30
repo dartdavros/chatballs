@@ -1,11 +1,10 @@
-import { Dropdown } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { hasCapability } from "../../auth/access";
 import { Icon } from "../../shared/icons";
 import { Pagination } from "../../shared/Pagination";
-import { ErrorScreen, LoadingState, StatusPill } from "../../shared/ui";
-import { Button, CopyButton, FilterDropdown, SearchInput } from "../../shared/ui-controls";
+import { ErrorScreen, LoadingState } from "../../shared/ui";
+import { Button, FilterDropdown, SearchInput } from "../../shared/ui-controls";
 import { useDebounced } from "../../shared/useDebounced";
 import { usePagedResource } from "../../shared/usePagedResource";
 import type { SessionUser } from "../../types";
@@ -15,15 +14,9 @@ import {
   portalErrorMessage,
   PORTAL_STATUS_LABEL,
   type PortalAddressConfig,
-  type PortalStatus,
   type SupportPortal,
 } from "./model";
-import {
-  contentSummary,
-  portalSubtitle,
-  publicHost,
-  updatedAt,
-} from "./portalText";
+import { PortalsTable } from "./PortalsTable";
 import { PortalCreateDialog } from "./PortalCreateDialog";
 import { DecisionDialog } from "../../shared/DecisionDialog";
 import "./styles";
@@ -38,12 +31,6 @@ const STATUS_FILTER: Array<{ value: string; label: string }> = [
   { value: "DRAFT", label: PORTAL_STATUS_LABEL.DRAFT },
   { value: "ARCHIVED", label: PORTAL_STATUS_LABEL.ARCHIVED },
 ];
-
-function pillStatus(status: PortalStatus): "published" | "archived" | "draft" {
-  if (status === "PUBLISHED") return "published";
-  if (status === "ARCHIVED") return "archived";
-  return "draft";
-}
 
 export function SupportPortalsPage({
   user,
@@ -201,67 +188,13 @@ export function SupportPortalsPage({
           />
         </div>
 
-        <table className="portals-table">
-          <thead>
-            <tr>
-              <th>{t("portals.portal")}</th>
-              <th>{t("portals.public_address")}</th>
-              <th>{t("common.status_2")}</th>
-              <th>{t("portals.material_2")}</th>
-              <th>{t("portals.updated")}</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {portals.items.map((portal) => {
-              const host = publicHost(portal);
-              const ownDomain = Boolean(portal.customDomain && portal.customDomainVerifiedAt);
-              const archived = portal.status === "ARCHIVED";
-              const menuItems = [
-                { key: "content", label: <button type="button" onClick={() => openPortal(portal.id)}><Icon name="folder" size={15} strokeWidth={1.9} />{t("portals.open_material")}</button> },
-                { key: "settings", label: <button type="button" onClick={() => openPortalSettings(portal.id)}><Icon name="settings" size={15} strokeWidth={1.9} />{t("shared.portal_settings")}</button> },
-                { key: "divider-1", type: "divider" as const },
-                { key: "copy", label: <button type="button" onClick={() => void navigator.clipboard?.writeText(portal.publicUrl)}><Icon name="copy" size={15} strokeWidth={1.9} />{t("portals.copy_public_link")}</button> },
-                { key: "open", label: <button type="button" onClick={() => window.open(portal.publicUrl, "_blank", "noreferrer")}><Icon name="external" size={15} strokeWidth={1.9} />{t("portals.open_portal")}</button> },
-                ...(canManage && !archived ? [
-                  { key: "divider-2", type: "divider" as const },
-                  { key: "archive", label: <button className="danger" type="button" onClick={() => setArchiving(portal)}><Icon name="trash" size={15} strokeWidth={1.9} />{t("common.move_archive")}</button> },
-                ] : []),
-              ];
-              return (
-                <tr className={`portals-row${archived ? " is-archived" : ""}`} key={portal.id} onClick={() => openPortal(portal.id)}>
-                  <td>
-                    <span className="portals-name">
-                      <i className={ownDomain || portal.status === "PUBLISHED" ? "is-live" : ""}><Icon name="globe" size={18} strokeWidth={1.8} /></i>
-                      <span>
-                        <strong>{portal.name}</strong>
-                        <small>{portalSubtitle(portal)}</small>
-                      </span>
-                    </span>
-                  </td>
-                  <td onClick={(event) => event.stopPropagation()}>
-                    <span className="portals-address">
-                      <code>{host}</code>
-                      <CopyButton className="portals-copy" label="" value={portal.publicUrl} />
-                      {ownDomain && (
-                        <small className="portals-domain-badge">
-                          <Icon name="check" size={11} strokeWidth={2.6} />{t("portals.custom_domain_2")}</small>
-                      )}
-                    </span>
-                  </td>
-                  <td><StatusPill status={pillStatus(portal.status)} label={PORTAL_STATUS_LABEL[portal.status]} /></td>
-                  <td className="portals-content-cell">{contentSummary(portal)}</td>
-                  <td className="portals-updated-cell">{updatedAt(portal.updatedAt)}</td>
-                  <td className="row-actions" onClick={(event) => event.stopPropagation()}>
-                    <Dropdown menu={{ items: menuItems }} overlayClassName="app-dropdown is-portal-menu" placement="bottomRight" trigger={["click"]}>
-                      <button aria-label={t("common.actions_for", { name: portal.name })} className="row-menu-button" type="button"><Icon name="more" size={16} strokeWidth={2} /></button>
-                    </Dropdown>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <PortalsTable
+          canManage={canManage}
+          items={portals.items}
+          onOpenPortal={openPortal}
+          onOpenSettings={openPortalSettings}
+          onArchive={setArchiving}
+        />
 
         <Pagination
           note={t("portals.portals_note", { count: tn("plural.portals", portals.total) })}

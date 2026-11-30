@@ -5,6 +5,7 @@ from django.utils.text import slugify
 from chatballs.i18n import t
 from chatballs.support_portals.models import PortalCategory, SupportPortal
 from chatballs.support_portals.statuses import PortalStatus
+from chatballs.support_portals.visibility import link_only_input
 from chatballs.tenancy.context import TenantContext
 
 
@@ -23,6 +24,7 @@ def create_category(
         name=name,
         description=str(data.get("description", "")).strip(),
         sort_order=int(data.get("sortOrder", 0)),
+        link_only=link_only_input(data),
     )
     category.full_clean()
     category.save()
@@ -44,16 +46,17 @@ def update_category(
 ) -> PortalCategory:
     ensure_portal_editable(portal)
     require_editable_category(category)
-    category.parent = (
-        category_for_portal(portal, data.get("parentId")) if data.get("parentId") else None
-    )
-    require_editable_category(category.parent)
+    if "parentId" in data:
+        parent_id = data["parentId"]
+        category.parent = category_for_portal(portal, parent_id) if parent_id is not None else None
+        require_editable_category(category.parent)
     category.slug = str(data.get("slug", category.slug)).strip().lower()
     category.name = str(data.get("name", category.name)).strip()
     category.description = str(
         data.get("description", category.description)
     ).strip()
     category.sort_order = int(data.get("sortOrder", category.sort_order))
+    category.link_only = link_only_input(data, default=category.link_only)
     category.full_clean()
     category.save()
     return category

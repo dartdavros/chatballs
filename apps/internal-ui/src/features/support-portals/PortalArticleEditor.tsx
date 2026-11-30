@@ -48,9 +48,8 @@ export function PortalArticleEditor({
         )}
         {canManage && (
           <Button
-            variant="primary"
-            className="portal-editor-publish"
-            icon="check"
+            variant="secondary"
+            className="portal-editor-save"
             disabled={busy || !ready}
             onClick={() => void publish()}
           >{t("common.publish")}</Button>

@@ -48,6 +48,16 @@ export function updateSupportPortal(
   });
 }
 
+export function uploadPortalLogo(portalId: number, file: File): Promise<{ portal: SupportPortal }> {
+  const body = new FormData();
+  body.append("file", file);
+  return apiUpload(`/api/v1/support/portals/${portalId}/logo/`, body);
+}
+
+export function removePortalLogo(portalId: number): Promise<{ portal: SupportPortal }> {
+  return api(`/api/v1/support/portals/${portalId}/logo/`, { method: "DELETE" });
+}
+
 export function changePortalStatus(
   id: number,
   status: PortalStatus,
@@ -142,6 +152,7 @@ export function createPortalArticle(
   portalId: number,
   input: {
     categoryId?: number | null;
+    linkOnly?: boolean;
     slug: string;
     locale: string;
     title: string;
@@ -165,11 +176,29 @@ export function loadPortalArticle(
 export function updatePortalArticle(
   portalId: number,
   articleId: number,
-  input: { categoryId?: number | null; locale: string; slug: string },
-): Promise<{ article: PortalArticle }> {
+  input: {
+    categoryId?: number | null;
+    locale: string;
+    slug: string;
+    linkOnly?: boolean;
+    revision?: Pick<ArticleRevision, "title" | "summary" | "content">;
+  },
+): Promise<{ article: PortalArticle; savedRevisionId?: number }> {
   return api(`/api/v1/support/portals/${portalId}/articles/${articleId}/`, {
     method: "PATCH",
     body: JSON.stringify(input),
+  });
+}
+
+export function movePortalArticle(
+  portalId: number,
+  articleId: number,
+  anchorId: number,
+  placement: "before" | "after",
+): Promise<void> {
+  return api(`/api/v1/support/portals/${portalId}/articles/${articleId}/order/`, {
+    method: "POST",
+    body: JSON.stringify({ anchorId, placement }),
   });
 }
 

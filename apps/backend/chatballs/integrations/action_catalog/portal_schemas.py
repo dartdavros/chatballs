@@ -28,7 +28,8 @@ EDIT = dict(slug=field("slug"), name=field("name"), defaultLocale=field("default
     theme=field("theme"), themeScheme=choice("themeScheme", ("LIGHT", "DARK", "SYSTEM")),
     themeSettings=field("themeSettings", "object", open=True))
 PORTAL = obj(**EDIT, id=field("portal", "integer"), publicId=field("publicId"),
-    hostedDomain=field("hostedDomain"), customDomain=field("customDomain", nullable=True),
+    hostedDomain=field("hostedDomain"), hostedUrl=field("publicUrl"),
+    logoUrl=field("logoUrl", nullable=True), customDomain=field("customDomain", nullable=True),
     customDomainAddress=named("customDomainAddress", obj(name=field("name"), type=field("recordType"),
         value=field("address")), nullable=True),
     customDomainVerifiedAt=field("customDomainVerifiedAt", "datetime", nullable=True),
@@ -46,7 +47,8 @@ FILTERS = obj(**PAGE_INPUTS, q=field("search"), status=field("status", "array", 
 WIDGET = obj(id=field("widget", "integer"), code=field("code"), publicKey=field("widgetKey"), name=field("name"),
     status=STATUS, channel=named("agent", obj(id=field("agent", "integer"), code=field("agentCode"), name=field("name")), nullable=True))
 CATEGORY_EDIT = dict(name=field("name"), slug=field("slug"), description=field("description"),
-    parentId=field("parent", "integer", nullable=True), sortOrder=field("sortOrder", "integer"))
+    parentId=field("parent", "integer", nullable=True), sortOrder=field("sortOrder", "integer"),
+    linkOnly=field("linkOnly", "boolean"))
 CATEGORY = obj(**CATEGORY_EDIT, id=field("category", "integer"), articleCount=field("articleCount", "integer"),
     isSystem=field("system", "boolean"))
 CATEGORY_ID = field("category", "integer", required=True)

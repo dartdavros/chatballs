@@ -5,7 +5,7 @@ from chatballs.integrations.action_catalog.portal_schemas import CATEGORY, EDIT,
 from chatballs.integrations.action_catalog.schema import obj
 
 PORTAL = obj(**{key: spec for key, spec in EDIT.items() if key not in {"widgetId", "widgetChannelId"}},
-    webWidgetKey=field("widgetKey", nullable=True), webWidgetChannelCode=field("agentCode", nullable=True))
+    logoUrl=field("logoUrl", nullable=True), webWidgetKey=field("widgetKey", nullable=True), webWidgetChannelCode=field("agentCode", nullable=True))
 DETAIL = obj(portal=named("portal", PORTAL), categories=field("categories", "array", items=CATEGORY))
 ARTICLE = obj(slug=field("slug"), locale=field("locale"), category=named("category", CATEGORY),
     revision=named("revision", REVISION), updatedAt=field("updatedAt", "datetime"),
@@ -13,7 +13,7 @@ ARTICLE = obj(slug=field("slug"), locale=field("locale"), category=named("catego
         size=field("size", "integer"), contentType=field("contentType"))))
 ARTICLE_DETAIL = obj(article=named("article", obj(**dict(ARTICLE.properties),
     relatedArticles=field("relatedArticles", "array", items=ARTICLE))))
-PAGE = obj(items=field("articles", "array", items=ARTICLE),
+PAGE = obj(category=named("category", CATEGORY, nullable=True), items=field("articles", "array", items=ARTICLE),
     pagination=named("pagination", obj(limit=field("limit", "integer"), offset=field("offset", "integer"),
         total=field("total", "integer"), hasMore=field("hasMore", "boolean"))))
 TARGET = dict(portal_id=ID, article_slug=field("slug", required=True), locale=field("locale"))

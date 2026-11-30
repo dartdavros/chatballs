@@ -5,6 +5,7 @@ export type ManagedContentCategory = {
   sortOrder: number;
   count: number;
   isSystem?: boolean;
+  extraValue?: string;
 };
 
 export type ManagedContentCategoryNode = ManagedContentCategory & {

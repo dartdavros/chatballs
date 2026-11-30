@@ -1,8 +1,10 @@
 import { Modal } from "antd";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
+import { SelectField } from "../form-controls";
 import { DecisionDialog } from "../DecisionDialog";
 import { Button } from "../ui-controls";
+import { CategoryManagementEditor } from "./CategoryManagementEditor";
 import { CategoryManagementRow } from "./CategoryManagementRow";
 import {
   buildCategoryTree,
@@ -17,12 +19,17 @@ export type CategoryMutation = {
   name?: string;
   parentId?: number | null;
   sortOrder?: number;
+  extraValue?: string;
 };
 
 export function CategoryManagementDialog({
   categories,
   createLabel = t("shared.create_category"),
   deleteDescription = t("shared.category_can_only_deleted_once"),
+  extraField,
+  indicatorLabel,
+  nameLabel = t("shared.category_name"),
+  renderIndicator,
   errorMessage = t("shared.could_not_change_categories"),
   onChanged,
   onClose,
@@ -36,9 +43,13 @@ export function CategoryManagementDialog({
   createLabel?: string;
   deleteDescription?: string;
   errorMessage?: string;
+  indicatorLabel?: string;
+  nameLabel?: string;
+  renderIndicator?: (category: ManagedContentCategoryNode) => ReactNode;
+  extraField?: { label: string; options: Array<[string, string]>; defaultValue: string };
   onChanged: () => Promise<unknown>;
   onClose: () => void;
-  onCreate: (input: Required<Pick<CategoryMutation, "name" | "parentId" | "sortOrder">>) => Promise<unknown>;
+  onCreate: (input: Required<Pick<CategoryMutation, "name" | "parentId" | "sortOrder">> & Pick<CategoryMutation, "extraValue">) => Promise<unknown>;
   onDelete: (categoryId: number) => Promise<unknown>;
   onUpdate: (categoryId: number, input: CategoryMutation) => Promise<unknown>;
   subtitle?: string;
@@ -47,11 +58,31 @@ export function CategoryManagementDialog({
   const [editingId, setEditingId] = useState<number | null>(null);
   const [createParentId, setCreateParentId] = useState<number | null | undefined>();
   const [draftName, setDraftName] = useState("");
+  const [extraValue, setExtraValue] = useState(extraField?.defaultValue);
   const [draggedId, setDraggedId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<ManagedContentCategoryNode | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const tree = useMemo(() => buildCategoryTree(categories), [categories]);
+
+  const extraEditor = extraField && (
+    <SelectField
+      label={extraField.label}
+      options={extraField.options}
+      value={extraValue ?? extraField.defaultValue}
+      onChange={setExtraValue}
+      disabled={busy}
+    />
+  );
+
+  const editorFields = { name: draftName, nameLabel, extraField: extraEditor, busy, onChange: setDraftName, onCancel: cancel };
+
+  function startCreate(parentId: number | null) {
+    setEditingId(null);
+    setCreateParentId(parentId);
+    setDraftName("");
+    setExtraValue(extraField?.defaultValue);
+  }
 
   function cancel() {
     setEditingId(null);
@@ -78,7 +109,7 @@ export function CategoryManagementDialog({
     if (!name || createParentId === undefined) return;
     const siblings = categories.filter((item) => item.parentId === createParentId);
     const sortOrder = Math.max(0, ...siblings.map((item) => item.sortOrder)) + 10;
-    void run(() => onCreate({ name, parentId: createParentId, sortOrder }));
+    void run(() => onCreate({ name, parentId: createParentId, sortOrder, extraValue }));
   }
 
   function drop(targetId: number, position: CategoryDropPosition) {
@@ -98,33 +129,34 @@ export function CategoryManagementDialog({
       <Modal
         className="content-category-modal"
         destroyOnHidden
-        footer={<div className="content-category-modal-footer"><Button variant="secondary" icon="plus" disabled={busy} onClick={() => { setEditingId(null); setCreateParentId(null); setDraftName(""); }}>{createLabel}</Button><Button variant="primary" disabled={busy} onClick={onClose}>{t("common.done")}</Button></div>}
+        footer={<div className="content-category-modal-footer"><Button variant="secondary" icon="plus" disabled={busy} onClick={() => startCreate(null)}>{createLabel}</Button><Button variant="primary" disabled={busy} onClick={onClose}>{t("common.done")}</Button></div>}
         open title={<div className="content-category-modal-title"><strong>{title}</strong><span>{subtitle}</span></div>}
         width={560} onCancel={onClose}
       >
         <div className="content-category-list" aria-busy={busy}>
+          {indicatorLabel && <div className="content-category-columns"><span>{indicatorLabel}</span></div>}
           {tree.map((category) => <CategoryManagementRow
-            category={category} createParentId={createParentId} draftName={draftName}
-            editingId={editingId} level={0} onCancel={cancel}
-            onCreateChild={(id) => { setEditingId(null); setCreateParentId(id); setDraftName(""); }}
+            category={category} createParentId={createParentId} editorFields={editorFields}
+            editingId={editingId} renderIndicator={renderIndicator} level={0}
+            onCreateChild={startCreate}
             onDelete={setDeleting} onDragStart={setDraggedId} onDrop={drop}
-            onDraftChange={setDraftName} onSaveCreate={saveCreate}
+            onSaveCreate={saveCreate}
             onSaveEdit={(item) => {
               const name = draftName.trim();
-              if (!name || name === item.name) cancel();
-              else void run(() => onUpdate(item.id, { name }));
+              if (!name || (name === item.name && extraValue === item.extraValue)) cancel();
+              else void run(() => onUpdate(item.id, { name, extraValue }));
             }}
-            onStartEdit={(item) => { setCreateParentId(undefined); setEditingId(item.id); setDraftName(item.name); }}
+            onStartEdit={(item) => {
+              setCreateParentId(undefined);
+              setEditingId(item.id);
+              setDraftName(item.name);
+              setExtraValue(item.extraValue ?? extraField?.defaultValue);
+            }}
             key={category.id}
           />)}
-          {createParentId === null && <div className="content-category-create root">
-            <input autoFocus placeholder={t("shared.category_name")} value={draftName} onChange={(event) => setDraftName(event.target.value)} onKeyDown={(event) => {
-              if (event.key === "Enter") saveCreate();
-              if (event.key === "Escape") cancel();
-            }} />
-            <button className="save" disabled={!draftName.trim()} type="button" onClick={saveCreate}>{t("common.save")}</button>
-            <button type="button" onClick={cancel}>{t("common.cancel")}</button>
-          </div>}
+          {createParentId === null && (
+            <CategoryManagementEditor className="content-category-create root" fields={editorFields} onSave={saveCreate} />
+          )}
           {error && <div className="content-category-error">{error}</div>}
         </div>
       </Modal>

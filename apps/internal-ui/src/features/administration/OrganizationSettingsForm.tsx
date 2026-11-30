@@ -5,7 +5,7 @@ import { shortDateTime, timezoneLabel } from "../../shared/utils";
 import { Button } from "../../shared/ui-controls";
 import type { OrganizationLanguageOption } from "./api";
 import type { OrganizationSettings } from "./model";
-import { OrganizationLogoField } from "./OrganizationLogoField";
+import { LogoField } from "../../shared/branding/LogoField";
 import { t } from "../../i18n";
 
 function savedLabel(updatedAt: string | null): string {
@@ -45,7 +45,7 @@ export function OrganizationSettingsForm({
 
   return (
     <form className="administration-card administration-organization" onSubmit={submit}>
-      <OrganizationLogoField
+      <LogoField
         logoUrl={organization.logoUrl}
         name={organization.name}
         disabled={!canManage}

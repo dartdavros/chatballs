@@ -83,47 +83,55 @@
 .content-category-delete { border-color: transparent; color: var(--error-text); }
 .content-category-delete:disabled { color: var(--n-5); cursor: not-allowed; }
 
-.content-category-edit,
-.content-category-create {
+.content-category-row.is-editing { align-items: flex-start; }
+.content-category-row.is-editing > :is(span, svg) { margin-top: 24px; }
+
+.content-category-columns {
   display: flex;
-  min-width: 0;
+  justify-content: flex-end;
+  padding: 0 110px 4px 10px;
+  color: var(--n-4);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.content-category-columns > span { width: 68px; }
+
+.content-category-indicator {
+  display: flex;
+  width: 68px;
+  flex: none;
+  justify-content: center;
+}
+
+.content-category-count { width: 24px; flex: none; }
+.content-category-action-spacer { width: 26px; flex: none; }
+.content-category-action,
+.content-category-delete,
+.content-category-grip,
+.content-category-grip-spacer { flex: none; }
+
+.content-category-editor {
   flex: 1;
-  align-items: center;
+  min-width: 0;
+  padding-block: 4px;
+}
+
+.content-category-editor-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
   gap: 8px;
 }
 
-.content-category-create { min-height: 42px; margin-right: 10px; }
+.content-category-editor-fields > :only-child { grid-column: 1 / -1; }
+.content-category-editor-fields > * { min-width: 0; }
+.content-category-editor-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.content-category-editor-actions button { min-height: 32px; height: 32px; }
+
+.content-category-create { margin-right: 10px; }
 .content-category-create.root { margin-left: 50px; }
-
-.content-category-edit input,
-.content-category-create input {
-  min-width: 0;
-  height: 34px;
-  flex: 1;
-  padding: 0 10px;
-  border: 1px solid var(--primary);
-  border-radius: 8px;
-  outline: none;
-  box-shadow: 0 0 0 3px var(--primary-bg);
-  font-size: 13px;
-}
-
-.content-category-edit button,
-.content-category-create button {
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--n-6);
-  border-radius: 8px;
-  color: var(--n-3);
-  background: var(--surface-card);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.content-category-edit button.save,
-.content-category-create button.save { border-color: var(--primary); color: #fff; background: var(--primary); }
-.content-category-edit button:disabled,
-.content-category-create button:disabled { opacity: 0.55; }
 
 .content-category-error { padding: 8px 10px; color: var(--error-text); font-size: 12.5px; }
 

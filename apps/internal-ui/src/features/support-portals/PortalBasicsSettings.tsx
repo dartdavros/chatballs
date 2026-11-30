@@ -1,3 +1,4 @@
+import { resolveApiUrl } from "../../api/client";
 import { useEffect, useState } from "react";
 
 import { SelectField } from "../../shared/form-controls";
@@ -6,11 +7,14 @@ import { Button, CopyButton } from "../../shared/ui-controls";
 import {
   portalErrorMessage,
   portalFieldErrors,
+  removePortalLogo,
   updateSupportPortal,
+  uploadPortalLogo,
   type PortalAddressConfig,
   type SupportPortal,
 } from "./model";
 import { LOCALE_OPTIONS } from "./portalText";
+import { LogoField } from "../../shared/branding/LogoField";
 import { t } from "../../i18n";
 
 // Кадр PT4: имя, ключ портала на этой установке и язык. Базовый домен —
@@ -38,7 +42,7 @@ export function PortalBasicsSettings({
     setName(portal.name);
     setSlug(portal.slug);
     setLocale(portal.defaultLocale);
-  }, [portal]);
+  }, [portal.id, portal.name, portal.slug, portal.defaultLocale]);
 
   const port = address.port ? `:${address.port}` : "";
   // Если установка сейчас не знает своего домена (её открыли по IP), суффикс
@@ -62,6 +66,20 @@ export function PortalBasicsSettings({
     }
   }
 
+  async function changeLogo(file?: File) {
+    setBusy(true);
+    setFeedback("");
+    try {
+      const payload = await (file ? uploadPortalLogo(portal.id, file) : removePortalLogo(portal.id));
+      onChanged(payload.portal);
+      setFeedback(t("portals.settings_saved"));
+    } catch (caught) {
+      setFeedback(portalErrorMessage(caught, t("portals.logo_change_failed")));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="portal-settings-card">
       <label className="portal-field">
@@ -74,6 +92,16 @@ export function PortalBasicsSettings({
         <small>{t("portals.shown_header_public_pages_browser")}</small>
         {fieldErrors.name && <small className="portal-field-error">{fieldErrors.name}</small>}
       </label>
+
+      <LogoField
+        variant="portal"
+        logoUrl={portal.logoUrl ? resolveApiUrl(portal.logoUrl) : null}
+        name={portal.name}
+        disabled={!canManage}
+        saving={busy}
+        onUpload={(file) => void changeLogo(file)}
+        onRemove={() => void changeLogo()}
+      />
 
       <div className="portal-field">
         <span className="portal-field-label">{t("portals.address_installation")}</span>

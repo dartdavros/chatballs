@@ -93,8 +93,7 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
-.portal-editor-save,
-.portal-editor-publish {
+.portal-editor-save {
   height: 32px;
   gap: 7px;
   border-radius: 8px;
@@ -102,7 +101,6 @@
 }
 
 .portal-editor-save { padding: 0 13px; font-weight: 500; }
-.portal-editor-publish { padding: 0 14px; font-weight: 600; }
 
 .portal-editor-error { margin: 10px 20px 0; }
 

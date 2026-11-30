@@ -76,6 +76,7 @@ a:hover{opacity:0.85;}
                 <thead><tr style="background:var(--c-n10);">
                   <th style="text-align:left;padding:9px 16px;font-size:11px;font-weight:600;letter-spacing:0.04em;color:var(--c-n4);border-bottom:1px solid var(--c-n7);">ПОРТАЛ</th>
                   <th style="text-align:left;padding:9px 12px;font-size:11px;font-weight:600;letter-spacing:0.04em;color:var(--c-n4);border-bottom:1px solid var(--c-n7);">ПУБЛИЧНЫЙ АДРЕС</th>
+                  <th style="text-align:left;padding:9px 12px;font-size:11px;font-weight:600;letter-spacing:0.04em;color:var(--c-n4);border-bottom:1px solid var(--c-n7);">СВОЙ ДОМЕН</th>
                   <th style="text-align:left;padding:9px 12px;font-size:11px;font-weight:600;letter-spacing:0.04em;color:var(--c-n4);border-bottom:1px solid var(--c-n7);">СТАТУС</th>
                   <th style="text-align:left;padding:9px 12px;font-size:11px;font-weight:600;letter-spacing:0.04em;color:var(--c-n4);border-bottom:1px solid var(--c-n7);">МАТЕРИАЛЫ</th>
                                     <th style="text-align:left;padding:9px 12px;font-size:11px;font-weight:600;letter-spacing:0.04em;color:var(--c-n4);border-bottom:1px solid var(--c-n7);">ОБНОВЛЁН</th>
@@ -91,12 +92,15 @@ a:hover{opacity:0.85;}
                         </span>
                       </td>
                       <td style="padding:11px 12px;">
-                        <span style="display:flex;align-items:center;gap:7px;">
-                          <code style="font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--c-accent-text);">{{ p.url }}</code>
+                        <span style="display:grid;grid-template-columns:minmax(0,1fr) 24px;align-items:center;gap:7px;">
+                          <code style="overflow-wrap:anywhere;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--c-accent-text);">{{ p.url }}</code>
                           <button title="Копировать адрес" style="width:24px;height:24px;flex:none;border:none;border-radius:6px;background:transparent;color:var(--c-n4);display:flex;align-items:center;justify-content:center;cursor:pointer;" style-hover="background:var(--c-n9);color:var(--c-n2);"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
-                          <sc-if value="{{ p.domainBadge }}" hint-placeholder-val="{{ false }}"><small style="display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:6px;background:var(--c-ok-bg);color:var(--c-ok-text);font-size:11px;font-weight:600;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m4 12 5 5L20 6"/></svg>{{ p.domainBadge }}</small></sc-if>
                         </span>
                       </td>
+                       <td style="padding:11px 12px;">
+                         <sc-if value="{{ p.customHref }}" hint-placeholder-val="{{ false }}"><a href="{{ p.customHref }}" target="_blank" rel="noopener noreferrer" style="color:var(--c-accent-text);font:12px ui-monospace,monospace;">{{ p.customDomain }}</a></sc-if>
+                         <sc-if value="{{ p.noCustomLink }}" hint-placeholder-val="{{ true }}"><code>{{ p.customDomain }}</code></sc-if>
+                       </td>
                       <td style="padding:11px 12px;"><span style="display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:6px;background:{{ p.stBg }};color:{{ p.stColor }};font-size:11.5px;font-weight:600;"><i style="width:6px;height:6px;border-radius:50%;background:currentColor;"></i>{{ p.status }}</span></td>
                       <td style="padding:11px 12px;font-size:13px;color:var(--c-n2);">{{ p.content }}</td>
                                             <td style="padding:11px 12px;font-size:12.5px;color:var(--c-n4);">{{ p.updated }}</td>
@@ -169,7 +173,7 @@ a:hover{opacity:0.85;}
               </sc-for>
             </span>
             <button style="display:flex;align-items:center;gap:7px;height:32px;padding:0 13px;border:1px solid var(--c-n7);border-radius:8px;background:var(--c-surface);color:var(--c-n2);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;" style-hover="border-color:var(--c-n6);">Сохранить черновик</button>
-            <button style="display:flex;align-items:center;gap:7px;height:32px;padding:0 14px;border:none;border-radius:8px;background:var(--c-accent);color:#fff;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;" style-hover="background:var(--c-accent-hover);"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m4 12 5 5L20 6"/></svg>Опубликовать</button>
+            <button style="display:flex;align-items:center;gap:7px;height:32px;padding:0 13px;border:1px solid var(--c-n7);border-radius:8px;background:var(--c-surface);color:var(--c-n2);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;" style-hover="border-color:var(--c-n6);">Опубликовать</button>
           </div>
 
           <div style="flex:1;min-height:0;display:flex;">
@@ -247,6 +251,7 @@ a:hover{opacity:0.85;}
               <div style="padding:16px 16px 8px;display:flex;flex-direction:column;gap:12px;">
                 <label style="display:block;"><span style="display:block;margin-bottom:5px;font-size:11.5px;font-weight:600;color:var(--c-n4);">Раздел</span><span style="display:flex;align-items:center;justify-content:space-between;height:34px;padding:0 10px;border:1px solid var(--c-n7);border-radius:8px;font-size:13px;color:var(--c-n1);">Ателье и мерки<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="var(--c-n4)" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg></span></label>
                 <label style="display:block;"><span style="display:block;margin-bottom:5px;font-size:11.5px;font-weight:600;color:var(--c-n4);">Язык</span><span style="display:flex;align-items:center;justify-content:space-between;height:34px;padding:0 10px;border:1px solid var(--c-n7);border-radius:8px;font-size:13px;color:var(--c-n1);">Русский<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="var(--c-n4)" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg></span></label>
+                <label style="display:grid;gap:6px;font-size:12px;">Видимость<select style="height:34px;border:1px solid var(--c-n7);border-radius:8px;background:var(--c-surface);color:var(--c-n2);"><option>Виден в портале</option><option>Только по ссылке</option></select></label>
                 <label style="display:block;"><span style="display:block;margin-bottom:5px;font-size:11.5px;font-weight:600;color:var(--c-n4);">Краткое описание <small style="font-weight:500;color:var(--c-n5);">· показывается в списке и поиске</small></span><span style="display:block;min-height:58px;padding:8px 10px;border:1px solid var(--c-n7);border-radius:8px;font-size:12.5px;line-height:1.5;color:var(--c-n2);">Что понадобится и как правильно снять три основные мерки.</span></label>
               </div>
 
@@ -330,19 +335,20 @@ a:hover{opacity:0.85;}
           <!-- ---- БИБЛИОТЕКА МАТЕРИАЛОВ ---- -->
           <sc-if value="{{ f.isLibrary }}" hint-placeholder-val="{{ false }}">
           <div style="flex:1;min-height:0;display:flex;">
-            <div style="width:260px;flex:none;display:flex;flex-direction:column;min-height:0;background:var(--c-surface);border-right:1px solid var(--c-n8);">
-              <div style="flex:none;display:flex;align-items:center;justify-content:space-between;padding:15px 14px 8px;"><span style="font-size:11.5px;font-weight:600;letter-spacing:0.04em;color:var(--c-n4);">РАЗДЕЛЫ</span><button style="display:flex;align-items:center;gap:5px;border:none;background:transparent;padding:0;color:var(--c-accent-text);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;">Управлять</button></div>
+            <div style="width:340px;flex:none;display:flex;flex-direction:column;min-height:0;background:var(--c-surface);border-right:1px solid var(--c-n8);">
+              <div style="flex:none;display:flex;align-items:center;justify-content:space-between;padding:15px 14px 8px;"><span style="font-size:11.5px;font-weight:600;letter-spacing:0.04em;color:var(--c-n4);">РАЗДЕЛЫ</span><button style="display:flex;align-items:center;gap:5px;border:none;background:transparent;padding:0;color:var(--c-accent-text);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;">Управлять</button><span style="width:68px;text-align:center;color:var(--c-n4);font-size:11.5px;">Видимость</span></div>
               <nav style="flex:1;min-height:0;overflow-y:auto;padding:0 8px 12px;display:flex;flex-direction:column;gap:1px;">
                 <sc-for list="{{ cats }}" as="c" hint-placeholder-count="8">
                   <button style="display:flex;align-items:center;gap:8px;min-height:32px;padding:0 9px 0 {{ c.pad }};border:none;border-radius:8px;background:{{ c.bg }};color:{{ c.color }};font-size:13px;font-weight:{{ c.weight }};cursor:pointer;text-align:left;font-family:inherit;" style-hover="background:var(--c-n9);">
                     <sc-if value="{{ c.icon }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="{{ c.icon }}"/></svg></sc-if>
                     <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ c.label }}</span>
                     <small style="font-size:11.5px;font-weight:600;color:{{ c.countColor }};">{{ c.count }}</small>
+                     <span style="width:68px;flex:none;text-align:center;color:var(--c-n4);"><sc-if value="{{ c.visibility }}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="{{ c.visibilityTip }}" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>{{ c.visibilityTip }}</title><path d="{{ c.visibility }}"/></svg></sc-if></span>
                   </button>
                 </sc-for>
               </nav>
               <div style="flex:none;padding:10px 14px;border-top:1px solid var(--c-n8);">
-                <button style="display:flex;align-items:center;gap:7px;width:100%;height:32px;padding:0 10px;border:1px dashed var(--c-n6);border-radius:8px;background:transparent;color:var(--c-n3);font-size:12.5px;font-weight:500;cursor:pointer;font-family:inherit;" style-hover="border-color:var(--c-accent);color:var(--c-accent-text);"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Добавить раздел</button>
+                <button style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:32px;padding:0 10px;border:1px dashed var(--c-n6);border-radius:8px;background:transparent;color:var(--c-n3);font-size:12.5px;font-weight:500;cursor:pointer;font-family:inherit;" style-hover="border-color:var(--c-accent);color:var(--c-accent-text);"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Добавить раздел</button>
               </div>
             </div>
 
@@ -363,15 +369,19 @@ a:hover{opacity:0.85;}
                   <th style="text-align:left;padding:9px 12px;font-size:11px;font-weight:600;letter-spacing:0.04em;color:var(--c-n4);border-bottom:1px solid var(--c-n7);">ЯЗЫК</th>
                   <th style="text-align:left;padding:9px 12px;font-size:11px;font-weight:600;letter-spacing:0.04em;color:var(--c-n4);border-bottom:1px solid var(--c-n7);">РЕДАКЦИЯ</th>
                   <th style="text-align:left;padding:9px 12px;font-size:11px;font-weight:600;letter-spacing:0.04em;color:var(--c-n4);border-bottom:1px solid var(--c-n7);">СТАТУС</th>
+                  <th scope="col" style="text-align:center;padding:9px 12px;font-size:11px;font-weight:600;color:var(--c-n4);border-bottom:1px solid var(--c-n7);">Видимость</th>
                   <th style="text-align:left;padding:9px 12px;font-size:11px;font-weight:600;letter-spacing:0.04em;color:var(--c-n4);border-bottom:1px solid var(--c-n7);">ОБНОВЛЕНО</th>
                   <th style="width:44px;border-bottom:1px solid var(--c-n7);"></th>
                 </tr></thead>
                 <tbody>
-                  <sc-for list="{{ articles }}" as="a" hint-placeholder-count="6">
+                  <sc-for list="{{ f.libraryArticles }}" as="a" hint-placeholder-count="6">
+                     <sc-if value="{{ a.slotBefore }}" hint-placeholder-val="{{ false }}">
+                       <tr aria-hidden="true"><td colspan="8" style="padding:0;"><div style="display:grid;place-items:center;height:54px;border-radius:8px;background:var(--c-accent-bg);box-shadow:inset 0 0 0 1px var(--c-accent);"><i style="width:28px;height:4px;border-radius:2px;background:var(--c-accent);"></i></div></td></tr>
+                     </sc-if>
                     <tr style="border-bottom:1px solid var(--c-n8);opacity:{{ a.opacity }};">
                       <td style="padding:11px 24px;">
                         <span style="display:flex;align-items:center;gap:10px;">
-                          <i style="width:28px;height:28px;flex:none;border-radius:7px;background:var(--c-n9);color:var(--c-n4);display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"/></svg></i>
+                          <button type="button" title="Изменить порядок статей" style="color:var(--c-n4);border:0;background:none;cursor:grab;padding:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h.1m-.1 6h.1m-.1 6h.1M15 6h.1m-.1 6h.1m-.1 6h.1" stroke-linecap="round"/></svg></button><i style="width:28px;height:28px;flex:none;border-radius:7px;background:var(--c-n9);color:var(--c-n4);display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"/></svg></i>
                           <span style="min-width:0;line-height:1.35;"><strong style="display:block;font-size:13.5px;font-weight:600;color:var(--c-n1);">{{ a.title }}</strong><small style="font-size:11.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--c-n4);">{{ a.slug }}</small></span>
                           <sc-if value="{{ a.attach }}" hint-placeholder-val="{{ false }}"><small title="Файлы в статье" style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--c-n4);"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.5 12.5 21a4.95 4.95 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a1.95 1.95 0 0 1-3-3l7-7"/></svg>{{ a.attach }}</small></sc-if>
                         </span>
@@ -380,6 +390,7 @@ a:hover{opacity:0.85;}
                       <td style="padding:11px 12px;font-size:13px;color:var(--c-n3);">{{ a.lang }}</td>
                       <td style="padding:11px 12px;font-size:13px;color:var(--c-n2);"><span>{{ a.rev }}</span><sc-if value="{{ a.revNote }}" hint-placeholder-val="{{ false }}"><small style="display:block;font-size:11px;color:var(--c-warn-text);">{{ a.revNote }}</small></sc-if></td>
                       <td style="padding:11px 12px;"><span style="display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:6px;background:{{ a.stBg }};color:{{ a.stColor }};font-size:11.5px;font-weight:600;"><i style="width:6px;height:6px;border-radius:50%;background:currentColor;"></i>{{ a.status }}</span></td>
+                       <td style="text-align:center;padding:11px 12px;color:var(--c-n4);"><svg role="img" aria-label="{{ a.visibilityTip }}" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>{{ a.visibilityTip }}</title><path d="{{ a.visibility }}"/></svg></td>
                       <td style="padding:11px 12px;font-size:12.5px;color:var(--c-n4);">{{ a.updated }}</td>
                       <td style="padding:11px 12px;"><button title="Действия" style="width:28px;height:28px;border:none;border-radius:7px;background:transparent;color:var(--c-n4);display:flex;align-items:center;justify-content:center;cursor:pointer;" style-hover="background:var(--c-n9);color:var(--c-n2);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></td>
                     </tr>
@@ -397,6 +408,28 @@ a:hover{opacity:0.85;}
               </div>
             </div>
           </div>
+          </sc-if>
+
+          <sc-if value="{{ f.editSection }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.38);">
+              <div style="width:560px;max-width:calc(100% - 32px);padding:20px 24px;border:1px solid var(--c-n7);border-radius:12px;background:var(--c-surface);">
+                <h3 style="margin:0 0 16px;font-size:17px;color:var(--c-n1);">Управление разделами</h3>
+                <div style="display:grid;grid-template-columns:minmax(0,1fr) 68px;align-items:center;gap:8px;margin-bottom:12px;color:var(--c-n4);font-size:11.5px;text-align:right;">Видимость<span style="display:grid;place-items:center;"><svg role="img" aria-label="Виден в портале" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Виден в портале</title><path d="{{ f.sectionEditIcon }}"/></svg></span></div>
+                <div style="padding:4px 8px;">
+                  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+                    <label style="display:grid;gap:6px;color:var(--c-n3);font-size:12.5px;font-weight:600;">Название раздела<input value="Ателье и мерки" style="min-width:0;height:36px;padding:0 12px;border:1px solid var(--c-n7);border-radius:8px;color:var(--c-n1);background:var(--c-n10);"></label>
+                    <label style="display:grid;gap:6px;color:var(--c-n3);font-size:12.5px;font-weight:600;">Видимость<select style="height:36px;padding:0 12px;border:1px solid var(--c-n7);border-radius:8px;background:var(--c-n10);color:var(--c-n1);"><option>Виден в портале</option><option>Только по ссылке</option></select></label>
+                  </div>
+                  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+                    <button type="button" style="height:32px;border:1px solid var(--c-n7);border-radius:8px;background:var(--c-surface);color:var(--c-n2);">Отмена</button>
+                    <button type="button" style="height:32px;border:0;border-radius:8px;background:var(--c-accent);color:#fff;">Сохранить</button>
+                  </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;margin-top:16px;">
+                  <button type="button">Добавить раздел</button><button type="button">Готово</button>
+                </div>
+              </div>
+            </div>
           </sc-if>
 
           <!-- ---- НАСТРОЙКИ ПОРТАЛА ---- -->
@@ -418,6 +451,7 @@ a:hover{opacity:0.85;}
                 <div style="margin-bottom:20px;"><h3 style="margin:0 0 4px;font-size:17px;font-weight:700;color:var(--c-n1);">Основные</h3><p style="margin:0;font-size:13px;color:var(--c-n3);">Название, публичный адрес и язык материалов портала.</p></div>
                 <div style="background:var(--c-surface);border:1px solid var(--c-n7);border-radius:10px;padding:20px 22px;display:flex;flex-direction:column;gap:18px;">
                   <label style="display:block;"><span style="display:block;margin-bottom:6px;font-size:12.5px;font-weight:600;color:var(--c-n2);">Название портала</span><input value="Помощь Ателье Норд" style="width:100%;height:36px;padding:0 11px;border:1px solid var(--c-n7);border-radius:8px;background:var(--c-surface);font-family:inherit;font-size:13.5px;color:var(--c-n1);outline:none;"><small style="display:block;margin-top:6px;font-size:11.5px;color:var(--c-n4);">Показывается в шапке публичных страниц и в заголовке браузера.</small></label>
+                   <div style="display:flex;align-items:center;gap:16px;padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--c-n9);"><span style="display:grid;place-items:center;width:64px;height:64px;background:var(--c-n9);border-radius:12px;">ПО</span><span style="flex:1;"><strong>Логотип</strong><br><small style="color:var(--c-n4);">PNG, JPEG, WebP или SVG до 2 МБ</small></span><button type="button">Загрузить</button><button type="button" disabled>Удалить</button></div>
                   <div>
                     <span style="display:block;margin-bottom:6px;font-size:12.5px;font-weight:600;color:var(--c-n2);">Адрес на этой установке</span>
                     <div style="display:flex;align-items:stretch;max-width:520px;">
@@ -578,11 +612,12 @@ class Component extends DCLogic {
       arch: { status: "В архиве", stBg: "var(--c-n9)", stColor: "var(--c-n4)" },
     };
     const portals = [
-      { name: "Помощь Ателье Норд", locale: "русский · создан 12 июля", url: "help.atelie-nord.ru", domainBadge: "свой домен", ...ST.pub, content: "6 разделов · 48 статей", updated: "5 сен, 11:20", menuOpen: true, tileBg: "var(--c-accent-bg)", tileColor: "var(--c-accent-text)", rowBg: "var(--c-n10)", menuBg: "var(--c-n9)", opacity: 1 },
+      { name: "Помощь Ателье Норд", locale: "русский · создан 12 июля", url: "nord.help.nord-crm.ru", customDomain: "help.atelie-nord.ru", customHref: "https://help.atelie-nord.ru/", ...ST.pub, content: "6 разделов · 48 статей", updated: "5 сен, 11:20", menuOpen: true, tileBg: "var(--c-accent-bg)", tileColor: "var(--c-accent-text)", rowBg: "var(--c-n10)", menuBg: "var(--c-n9)", opacity: 1 },
       { name: "База знаний для дизайнеров", locale: "русский · создан 2 сентября", url: "designers.help.nord-crm.ru", ...ST.draft, content: "3 раздела · 7 статей", updated: "4 сен, 18:02", tileBg: "var(--c-n9)", tileColor: "var(--c-n4)", rowBg: "transparent", menuBg: "transparent", opacity: 1 },
       { name: "Norda Shop · FAQ", locale: "русский, английский", url: "shop.help.nord-crm.ru", ...ST.pub, content: "4 раздела · 21 статья", updated: "2 сен, 09:15", tileBg: "var(--c-n9)", tileColor: "var(--c-n4)", rowBg: "transparent", menuBg: "transparent", opacity: 1 },
       { name: "Старый help (до переноса)", locale: "русский", url: "old.help.nord-crm.ru", ...ST.arch, content: "5 разделов · 33 статьи", updated: "12 авг, 14:40", tileBg: "var(--c-n9)", tileColor: "var(--c-n5)", rowBg: "transparent", menuBg: "transparent", opacity: 0.6 },
     ];
+    portals.forEach(p => { p.noCustomLink = !p.customHref; p.customDomain ??= "—"; });
     const rowMenu = [
       { label: "Открыть материалы", icon: ICON.folder, color: "var(--c-n2)" },
       { label: "Настройки портала", icon: ICON.settings, color: "var(--c-n2)" },
@@ -747,10 +782,21 @@ class Component extends DCLogic {
     const dropCalm = { dropBorder: "var(--c-n6)", dropBg: "transparent", dropIcon: "var(--c-n4)" };
     const dropHot = { dropBorder: "var(--c-accent)", dropBg: "var(--c-accent-bg)", dropIcon: "var(--c-accent-text)" };
 
+    // В существующем диалоге разделов выбор видимости показан рядом с названием. Системный раздел сохраняет режим только чтения.
+    // Перетаскивание в PT3 повторяет «План» Skaro: копия строки, место вставки и короткая анимация после отпускания.
+    const visibilityOpen = { visibility: ICON.eye, visibilityTip: "Виден в портале" };
+    const visibilityLink = { visibility: ICON.attach, visibilityTip: "Только по ссылке" };
+    const visibilityHidden = { visibility: "M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2a11 11 0 0 1 2.1-.2c6 0 10 7 10 7a19 19 0 0 1-3 3.7M6.4 6.4C3.6 8.2 2 12 2 12s4 7 10 7c1.9 0 3.7-.7 5.2-1.7", visibilityTip: "Не виден в портале" };
+    cats.forEach((category, index) => { if (index > 0) Object.assign(category, index === 3 ? visibilityLink : visibilityOpen); });
+    articles.forEach((article, index) => Object.assign(article, article.stBg === A.pub.stBg
+      ? (index === 1 ? visibilityLink : visibilityOpen) : visibilityHidden));
+    const draggingArticles = articles.slice(1).map((article, index) => ({ ...article, slotBefore: index === 1 }));
     const frames = [
       { id: "PT1", title: "Порталы · список", note: "адрес — колонка со ссылкой и копированием; действия в ⋯", isList: true },
       { id: "PT2", title: "Список · пусто", note: "создание доступно всегда (§1.1)", isEmpty: true },
-      { id: "PT3", title: "Карточка портала · материалы", note: "шапка со ссылкой + библиотека без вкладок (§1.2–1.3)", hasPortal: true, isCard: true, isLibrary: true, ...settingsBtn(false) },
+      { id: "PT3", title: "Карточка портала · материалы", note: "шапка со ссылкой + библиотека без вкладок (§1.2–1.3)", hasPortal: true, isCard: true, isLibrary: true, libraryArticles: articles, ...settingsBtn(false) },
+      { id: "PT3A", title: "Материалы · видимость раздела", hasPortal: true, isCard: true, isLibrary: true, libraryArticles: articles, editSection: true, sectionEditIcon: ICON.eye, ...settingsBtn(false) },
+      { id: "PT3B", title: "Материалы · перетаскивание статьи", hasPortal: true, isCard: true, isLibrary: true, libraryArticles: draggingArticles, ...settingsBtn(false) },
       { id: "PT4", title: "Настройки · Основные", note: "вместо модалки — страница с субменю разделов", hasPortal: true, isCard: true, isSettings: true, isBasics: true, sub: sub("basics"), ...settingsBtn(true) },
       { id: "PT5", title: "Настройки · Адрес и домен", note: "DNS-записи с копированием и статусом проверки", hasPortal: true, isCard: true, isSettings: true, isDomain: true, sub: sub("domain"), ...settingsBtn(true) },
       { id: "PT6", title: "Настройки · Оформление", note: "тема выбирается превью-карточкой (§6, ADR-0044)", hasPortal: true, isCard: true, isSettings: true, isTheme: true, sub: sub("theme"), ...settingsBtn(true) },

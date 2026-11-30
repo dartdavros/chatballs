@@ -88,6 +88,7 @@ def load_actions():
             portal_articles,
             portal_categories,
             portal_files,
+            portal_logos,
             portal_public,
             portals,
             profile,

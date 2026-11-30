@@ -1,0 +1,23 @@
+.portal-section-visibility-heading,
+.portal-section-visibility {
+  width: 68px;
+  flex: none;
+  text-align: center;
+}
+
+.portal-section-visibility {
+  display: inline-flex;
+  justify-content: center;
+}
+
+.portal-visibility-indicator {
+  display: inline-flex;
+  width: 20px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  color: var(--n-3);
+}
+
+.portal-visibility-indicator[data-visibility="hidden"] { color: var(--n-5); }
+.portal-articles-table .portal-article-visibility { text-align: center; }

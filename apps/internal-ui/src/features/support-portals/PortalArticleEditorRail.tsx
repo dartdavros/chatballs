@@ -3,6 +3,7 @@ import { SelectField, TextAreaField } from "../../shared/form-controls";
 import { shortDateTime } from "../../shared/utils";
 import { t } from "../../i18n";
 import { LOCALE_OPTIONS } from "./portalText";
+import { portalVisibilityOptions } from "./visibility";
 import { PortalArticleFiles } from "./PortalArticleFiles";
 import type { PortalArticleEditorState } from "./usePortalArticleEditor";
 
@@ -27,6 +28,13 @@ export function PortalArticleEditorRail({ state, canManage }: { state: PortalArt
           value={locale}
           onChange={setLocale}
           options={LOCALE_OPTIONS.map(([value, label]) => [value, label])}
+        />
+        <SelectField
+          disabled={!canManage || state.busy}
+          label={t("portals.visibility")}
+          value={String(state.linkOnly)}
+          onChange={(value) => state.setLinkOnly(value === "true")}
+          options={portalVisibilityOptions()}
         />
         <div>
           <TextAreaField label={t("ai.short_description")} value={summary} onChange={setSummary} />

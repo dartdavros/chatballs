@@ -13,9 +13,9 @@ REVISION = obj(**REVISION_FIELDS, id=field("revision", "integer"), revision=fiel
 FILE = obj(id=field("file", "integer"), name=field("name"), contentType=field("contentType"),
     size=field("size", "integer"), path=field("path"), url=field("publicUrl"), createdAt=field("createdAt", "datetime"))
 EDIT = dict(categoryId=field("category", "integer", nullable=True), slug=field("slug"), locale=field("locale"),
-    sortOrder=field("sortOrder", "integer"), relatedArticleIds=field("relatedArticles", "array", items=TypeSpec("integer")))
+    linkOnly=field("linkOnly", "boolean"), sortOrder=field("sortOrder", "integer"), relatedArticleIds=field("relatedArticles", "array", items=TypeSpec("integer")))
 ARTICLE = obj(id=field("article", "integer"), slug=EDIT["slug"], locale=EDIT["locale"],
-    sortOrder=EDIT["sortOrder"], relatedArticleIds=EDIT["relatedArticleIds"], status=STATUS,
+    linkOnly=EDIT["linkOnly"], sortOrder=EDIT["sortOrder"], relatedArticleIds=EDIT["relatedArticleIds"], status=STATUS,
     category=named("category", CATEGORY), publishedRevision=named("publishedRevision", REVISION, nullable=True),
     latestRevision=named("latestRevision", REVISION, nullable=True),
     createdAt=field("createdAt", "datetime"), updatedAt=field("updatedAt", "datetime"),
@@ -23,6 +23,7 @@ ARTICLE = obj(id=field("article", "integer"), slug=EDIT["slug"], locale=EDIT["lo
     fileCount=field("fileCount", "integer"), files=field("files", "array", items=FILE),
     revisions=field("revisions", "array", items=REVISION))
 OUTPUT = obj(article=named("article", ARTICLE))
+SAVED = obj(article=named("article", ARTICLE), savedRevisionId=field("revision", "integer"))
 PAGE = page_of(ARTICLE)
 FILTERS = obj(portal_id=ID, **PAGE_INPUTS, q=field("search"), category=field("category", "integer"),
     locale=field("locale", "array", items=TypeSpec("string")), status=field("status", "array", items=STATUS))

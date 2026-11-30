@@ -1,0 +1,101 @@
+.portal-articles-table .portal-article-grip-cell {
+  width: 22px;
+  padding-inline: 16px 0;
+}
+
+.portal-articles-table .portal-article-grip-cell + :is(td, th) {
+  padding-left: 8px;
+}
+
+.portal-article-grip {
+  display: grid;
+  width: 22px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--n-4);
+  cursor: grab;
+  touch-action: none;
+}
+
+.portal-article-grip:hover,
+.portal-article-grip:focus-visible {
+  color: var(--n-2);
+  background: var(--n-9);
+}
+
+.portal-article-grip[aria-pressed="true"] { cursor: grabbing; }
+.portal-articles-table { position: relative; }
+.portal-articles-table[data-reordering] { table-layout: fixed; }
+
+.portal-article-row[data-drag-source] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.portal-articles-table tbody > tr[data-portal-order-slot] > td {
+  padding: 0;
+  border: 0;
+}
+
+.portal-order-slot {
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--primary-bg);
+  box-shadow: inset 0 0 0 1px var(--primary);
+  animation: portal-order-slot 0.16s ease-out;
+}
+
+.portal-order-slot > i {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+body:has(.portal-order-overlay) .portal-articles-table,
+body:has(.portal-order-overlay) .portal-articles-table * { cursor: grabbing; }
+
+.portal-article-row[data-dropped] { animation: portal-order-drop 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+.portal-order-overlay {
+  position: fixed;
+  z-index: 200;
+  inset: 0 auto auto 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 8px;
+  background: var(--surface-card);
+  box-shadow: var(--shadow-lg), 0 0 0 1px var(--primary);
+}
+
+.portal-order-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@keyframes portal-order-slot {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes portal-order-drop {
+  from { transform: scale(1.03); box-shadow: 0 0 0 1.5px var(--primary); }
+  to { transform: none; box-shadow: 0 0 0 0 transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-order-slot,
+  .portal-article-row[data-dropped] { animation-duration: 1ms; }
+}

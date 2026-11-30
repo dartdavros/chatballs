@@ -99,18 +99,13 @@ def portal_articles_queryset(portal: SupportPortal, params) -> QuerySet[PortalAr
             | Q(latest_title__icontains=query)
             | Q(latest_summary__icontains=query)
         )
-    return articles.order_by("-id")
+    return articles.order_by(
+        "category__sort_order", "category_id", "sort_order", "published_revision__title", "id",
+    )
 
 
-def public_articles(
-    portal: SupportPortal,
-    *,
-    locale: str,
-    category: str = "",
-    query: str = "",
-    direct_category: bool = False,
-) -> QuerySet[PortalArticle]:
-    articles = (
+def published_articles(portal: SupportPortal, *, locale: str) -> QuerySet[PortalArticle]:
+    return (
         PortalArticle.objects.filter(
             portal=portal,
             status="PUBLISHED",
@@ -121,12 +116,12 @@ def public_articles(
         .prefetch_related("files")
         .order_by("category__sort_order", "sort_order", "published_revision__title", "id")
     )
-    if category:
-        root = portal.categories.filter(slug=category).first()
-        if root is None:
-            return articles.none()
-        category_ids = {root.id} if direct_category else descendant_category_ids(portal, root.id)
-        articles = articles.filter(category_id__in=category_ids)
+
+
+def discoverable_articles(portal, *, locale, category_ids, query=""):
+    articles = published_articles(portal, locale=locale).filter(
+        link_only=False, category_id__in=category_ids,
+    )
     if query:
         articles = articles.filter(
             Q(published_revision__title__icontains=query)
@@ -152,10 +147,14 @@ def descendant_category_ids(portal: SupportPortal, root_id: int) -> set[int]:
 
 
 def category_article_counts(
-    portal: SupportPortal, *, published_only: bool = False, locale: str | None = None
+    portal: SupportPortal, *, published_only: bool = False, locale: str | None = None,
+    visible_ids: set[int] | None = None,
 ) -> dict[int, int]:
     categories = list(portal.categories.all())
     direct_query = PortalArticle.objects.filter(portal=portal)
+    if visible_ids is not None:
+        categories = [category for category in categories if category.id in visible_ids]
+        direct_query = direct_query.filter(link_only=False, category_id__in=visible_ids)
     if locale is not None:
         direct_query = direct_query.filter(locale=locale)
     if published_only:

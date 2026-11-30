@@ -4,7 +4,7 @@ import { fetchHelpArticles } from "./api";
 import { HelpArrowIcon, HelpFolderIcon } from "./HelpIcons";
 import { HelpLayout } from "./HelpLayout";
 import { HelpSearch } from "./HelpSearch";
-import type { HelpArticle, HelpManifest } from "./types";
+import type { HelpArticle, HelpCategory, HelpManifest } from "./types";
 import { t, tn } from "../../i18n";
 
 function articleHref(articleSlug: string): string {
@@ -15,6 +15,7 @@ export function HelpHome({ manifest }: { manifest: HelpManifest }) {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const [search, setSearch] = useState(params.get("q") ?? "");
   const [category, setCategory] = useState(params.get("category") ?? "");
+  const [openedCategory, setOpenedCategory] = useState<HelpCategory | null>(null);
   const [articles, setArticles] = useState<HelpArticle[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -36,6 +37,7 @@ export function HelpHome({ manifest }: { manifest: HelpManifest }) {
       })
         .then((payload) => {
           if (cancelled) return;
+          setOpenedCategory(payload.category);
           setArticles(payload.items);
           setHasMore(payload.pagination.hasMore);
         })
@@ -52,7 +54,8 @@ export function HelpHome({ manifest }: { manifest: HelpManifest }) {
   }, [category, manifest.portal.defaultLocale, search]);
 
   const filtering = Boolean(search.trim() || category);
-  const selectedCategory = manifest.categories.find((item) => item.slug === category);
+  const selectedCategory = manifest.categories.find((item) => item.slug === category)
+    ?? (openedCategory?.slug === category ? openedCategory : null);
 
   function chooseCategory(slug: string) {
     setCategory(slug);

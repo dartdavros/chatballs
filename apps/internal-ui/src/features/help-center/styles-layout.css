@@ -60,6 +60,12 @@ html.help-center-document body {
   color: var(--help-ink);
 }
 
+.help-brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .help-brand-mark svg {
   width: 28px;
   height: 28px;

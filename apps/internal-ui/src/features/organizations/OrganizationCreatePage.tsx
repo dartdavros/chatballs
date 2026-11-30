@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 
 import { ApiError } from "../../api/client";
-import { OrganizationLogoField } from "../administration/OrganizationLogoField";
+import { LogoField } from "../../shared/branding/LogoField";
 import { FormField, SelectField } from "../../shared/form-controls";
 import { BackLink, Button } from "../../shared/ui-controls";
 import { timezoneLabel } from "../../shared/utils";
@@ -98,7 +98,7 @@ export function OrganizationCreatePage({ user, onCreated, onBack }: {
         <p>{t("organizations.create_lead")}</p>
       </header>
       <form className="administration-card administration-organization" onSubmit={submit}>
-        <OrganizationLogoField
+        <LogoField
           logoUrl={logoPreview}
           name={draft.name}
           disabled={false}

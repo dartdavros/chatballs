@@ -236,12 +236,16 @@
 }
 
 .portals-address {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px;
   align-items: center;
   gap: 7px;
 }
 
-.portals-address code {
+.portals-address .link {
+  justify-self: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--primary-text);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -266,19 +270,6 @@
 .portal-dns-copy:hover {
   background: var(--n-9);
   color: var(--n-2);
-}
-
-.portals-domain-badge {
-  display: inline-flex;
-  height: 20px;
-  align-items: center;
-  gap: 4px;
-  padding: 0 7px;
-  border-radius: 6px;
-  background: var(--success-bg);
-  color: var(--success-text);
-  font-size: 11px;
-  font-weight: 600;
 }
 
 .portals-content-cell { color: var(--n-2); font-size: 13px; }

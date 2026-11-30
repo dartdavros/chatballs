@@ -11,7 +11,7 @@ from django.db import transaction
 
 from chatballs.i18n import t
 from chatballs.i18n.languages import normalize_language
-from chatballs.identity.logo_svg import SVG_CONTENT_TYPE, looks_like_svg, svg_is_safe
+from chatballs.identity.logo_images import read_logo_image
 from chatballs.identity.models import Organization
 from chatballs.tenancy.context import TenantContext
 from chatballs.tenancy.storage import adjust_storage_usage
@@ -20,8 +20,6 @@ from chatballs.tenancy.storage_quota import (
     release_storage,
     reserve_storage,
 )
-
-MAX_LOGO_BYTES = 2 * 1024 * 1024
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,37 +76,13 @@ def update_organization_settings(
     return organization
 
 
-def _image_type(data: bytes) -> tuple[str, str] | None:
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png", ".png"
-    if data.startswith(b"\xff\xd8\xff"):
-        return "image/jpeg", ".jpg"
-    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "image/webp", ".webp"
-    if looks_like_svg(data):
-        return SVG_CONTENT_TYPE, ".svg"
-    return None
-
-
 @transaction.atomic
 def replace_organization_logo(
     *,
     context: TenantContext,
     upload: UploadedFile,
 ) -> Organization:
-    data = upload.read()
-    if not data:
-        raise ValidationError({"file": t("admin.choose_logo_file")})
-    if len(data) > MAX_LOGO_BYTES:
-        raise ValidationError({"file": t("admin.logo_too_large")})
-    detected = _image_type(data)
-    if detected is None:
-        raise ValidationError({"file": t("admin.image_formats")})
-    if detected[0] == SVG_CONTENT_TYPE and not svg_is_safe(data):
-        # Скрипты, внешние ссылки и обработчики событий в логотипе не нужны:
-        # файл отклоняется целиком, а не переписывается молча.
-        raise ValidationError({"file": t("admin.svg_logo_unsafe")})
-    content_type, suffix = detected
+    data, content_type, suffix = read_logo_image(upload)
     organization = Organization.objects.select_for_update(no_key=True).get(
         pk=context.organization_id
     )

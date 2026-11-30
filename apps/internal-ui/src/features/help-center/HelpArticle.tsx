@@ -30,7 +30,8 @@ export function HelpArticle({
   const [feedback, setFeedback] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
   useEffect(() => {
-    fetchHelpArticle(articleSlug, manifest.portal.defaultLocale)
+    const locale = new URLSearchParams(window.location.search).get("locale") || manifest.portal.defaultLocale;
+    fetchHelpArticle(articleSlug, locale)
       .then((payload) => setArticle(payload.article))
       .catch(() => setFailed(true));
   }, [articleSlug, manifest.portal.defaultLocale]);
@@ -131,7 +132,7 @@ export function HelpArticle({
                   </>
                 )}
               </section>
-              <HelpRelatedArticles articles={article.relatedArticles ?? []} />
+              <HelpRelatedArticles articles={article.relatedArticles ?? []} portalLocale={manifest.portal.defaultLocale} />
             </article>
             {headings.length > 0 && (
               <aside className="help-toc" aria-label={t("portals.article_contents")}>

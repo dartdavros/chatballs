@@ -15,7 +15,7 @@ from chatballs.support_portals.content_services import (
     delete_article_file,
     delete_category,
     publish_revision,
-    update_article,
+    save_article,
     update_category,
 )
 from chatballs.support_portals.models import PortalArticle
@@ -168,13 +168,18 @@ class ArticleDetailView(PortalBaseView):
         if article is None:
             return Response({"detail": t("portals.article_not_found")}, status=404)
         try:
-            article = update_article(article=article, data=request.data)
+            article, revision = save_article(
+                context=request.tenant_context, article=article, data=request.data, author=request.user,
+            )
         except (ValidationError, TypeError, ValueError) as error:
             if isinstance(error, ValidationError):
                 return validation_response(error)
             return Response({"detail": t("portals.invalid_article_data")}, status=400)
         article = _article(portal, article.id)
-        return Response({"article": article_payload(article, revisions=True, files=True)})
+        payload = {"article": article_payload(article, revisions=True, files=True)}
+        if revision is not None:
+            payload["savedRevisionId"] = revision.id
+        return Response(payload)
 
 
 class ArticleRevisionListView(PortalBaseView):

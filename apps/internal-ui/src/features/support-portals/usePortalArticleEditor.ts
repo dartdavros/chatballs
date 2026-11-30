@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
-  addArticleRevision,
   createPortalArticle,
   deleteArticleFile,
   loadPortalArticle,
@@ -45,6 +44,7 @@ export function usePortalArticleEditor({
   const [loaded, setLoaded] = useState<PortalArticle | null>(article);
   const [mode, setMode] = useState<Mode>("split");
   const [categoryId, setCategoryId] = useState(String(article?.category.id ?? categories.find(item => item.isSystem)?.id ?? ""));
+  const [linkOnly, setLinkOnly] = useState(article?.linkOnly ?? false);
   const [locale, setLocale] = useState(article?.locale ?? portal.defaultLocale);
   const [slug, setSlug] = useState(article?.slug ?? "");
   const [editingSlug, setEditingSlug] = useState(!article);
@@ -73,6 +73,7 @@ export function usePortalArticleEditor({
     loadPortalArticle(portalId, article.id)
       .then(({ article: detail }) => {
         setLoaded(detail);
+        setLinkOnly(detail.linkOnly);
         setFiles(detail.files ?? []);
         const revision = detail.revisions?.[0] ?? detail.publishedRevision;
         setSelectedRevisionId(revision?.id ?? null);
@@ -184,34 +185,30 @@ export function usePortalArticleEditor({
     setError("");
     try {
       if (loaded) {
-        await updatePortalArticle(portalId, loaded.id, {
+        const { article: saved, savedRevisionId } = await updatePortalArticle(portalId, loaded.id, {
           categoryId: categoryId ? Number(categoryId) : null,
           locale,
           slug,
+          linkOnly,
+          revision: { title, summary, content },
         });
-        const payload = await addArticleRevision(portalId, loaded.id, { title, summary, content });
-        const detail = await loadPortalArticle(portalId, loaded.id);
-        setLoaded(detail.article);
-        setCategoryId(String(detail.article.category.id));
-        setFiles(detail.article.files ?? []);
-        setSelectedRevisionId(payload.revision.id);
+        const revision = saved.revisions?.find(({ id }) => id === savedRevisionId);
+        if (!revision) throw new Error(t("portals.could_not_save_article"));
+        setLoaded(saved);
+        setCategoryId(String(saved.category.id));
+        setFiles(saved.files ?? []);
+        setSelectedRevisionId(revision.id);
         window.localStorage.removeItem(draftKey(portalId, loaded.id));
-        // Бэкенд приводит ссылки на файлы к относительным — снимок и текст
-        // берутся из сохранённой редакции, иначе экран сразу считался бы
-        // изменённым.
-        setContent(payload.revision.content);
-        setBaseline({
-          title: payload.revision.title,
-          summary: payload.revision.summary,
-          content: payload.revision.content,
-        });
+        setContent(revision.content);
+        setBaseline({ title: revision.title, summary: revision.summary, content: revision.content });
         await onSaved();
-        return { article: detail.article, revisionId: payload.revision.id };
+        return { article: saved, revisionId: revision.id };
       } else {
         const created = await createPortalArticle(portalId, {
           categoryId: categoryId ? Number(categoryId) : null,
           slug,
           locale,
+          linkOnly,
           title,
           summary,
           content,
@@ -257,7 +254,7 @@ export function usePortalArticleEditor({
     const latest = await loadPortalArticle(portalId, loaded.id)
       .then(({ article: detail }) => detail.revisions?.[0] ?? null)
       .catch(() => null);
-    if (latest && category?.id === loaded.category.id && locale === loaded.locale && slug === loaded.slug
+    if (latest && category?.id === loaded.category.id && locale === loaded.locale && slug === loaded.slug && linkOnly === loaded.linkOnly
       && latest.title === title && latest.summary === summary && latest.content === content) {
       onPublish(loaded, latest.id);
       return;
@@ -269,8 +266,8 @@ export function usePortalArticleEditor({
   const ready = Boolean(title.trim() && content.trim() && slug.trim());
   const draftPending = latestRevision !== null && latestRevision.id !== publishedRevisionId;
   // Правки живут в браузере, пока не создана редакция: на портале их нет.
-  const dirty = baseline !== null
-    && (baseline.title !== title || baseline.summary !== summary || baseline.content !== content);
+  const dirty = (loaded !== null && loaded.linkOnly !== linkOnly)
+    || (baseline !== null && (baseline.title !== title || baseline.summary !== summary || baseline.content !== content));
   const badge = loaded === null
     ? { tone: "draft", text: t("portals.new_article_not_saved") }
     : dirty
@@ -278,7 +275,7 @@ export function usePortalArticleEditor({
       : draftPending
         ? { tone: "draft", text: t("portals.revision_draft", { revision: latestRevision!.revision }) }
         : { tone: "live", text: t("portals.revision_published", { revision: loaded.publishedRevision?.revision ?? "—" }) };
-  return { mode, setMode, category, categories, categoryId, setCategoryId, locale, setLocale, summary, setSummary,
+  return { mode, setMode, category, categories, categoryId, setCategoryId, locale, setLocale, linkOnly, setLinkOnly, summary, setSummary,
     fileInputRef, imageInputRef, upload, railDropping, setRailDropping, uploading, files, content, insertText,
     removeFile, loaded, revisions, publishedRevisionId, selectedRevisionId, selectRevision, title, setTitle,
     editingSlug, setEditingSlug, slug, setSlug, textRef, applyEdit, setContent, setDropping, setCaret, dropping,

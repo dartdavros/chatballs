@@ -16,6 +16,7 @@ from chatballs.integrations.action_catalog.schema import action, obj, required
 from chatballs.integrations.adapters.contracts import Effect
 from chatballs.support_portals import content_services as services
 from chatballs.support_portals.article_import import import_articles
+from chatballs.support_portals.article_order import move_article
 from chatballs.support_portals.selectors import portal_articles_queryset
 from chatballs.support_portals.serializers import article_payload, revision_payload
 
@@ -36,9 +37,14 @@ def create(context, values):
 
 
 def update(context, values):
-    services.update_article(article=article(context, values), data=values)
-    return detail(context, values)
-
+    _, saved_revision = services.save_article(
+        context=context.tenant, article=article(context, values), data=values,
+        author=context.tenant.actor_user,
+    )
+    payload = detail(context, values)
+    if saved_revision is not None:
+        payload["savedRevisionId"] = saved_revision.id
+    return payload
 
 def revision(context, values):
     row = services.add_revision(context=context.tenant, article=article(context, values),
@@ -63,6 +69,11 @@ def importing(context, values):
     return result
 
 
+def reorder(context, values):
+    move_article(portal(context, values), values["article_id"], values)
+    return {}
+
+
 TARGET = dict(portal_id=ID, article_id=schema.ARTICLE_ID)
 for key, method, route, view, inputs, outputs, service, effect, execution in (
     ("portals.articles.get", "GET", "", "ArticleListView", schema.FILTERS, schema.PAGE, listing, Effect.READ, "local"),
@@ -71,9 +82,12 @@ for key, method, route, view, inputs, outputs, service, effect, execution in (
             for key, value in schema.EDIT.items() if key not in {"sortOrder", "relatedArticleIds"}}, **schema.REVISION_FIELDS),
         schema.OUTPUT, create, Effect.CREATE, "local"),
     ("portals.article.get", "GET", "<int:article_id>/", "ArticleDetailView", obj(**TARGET), schema.OUTPUT, detail, Effect.READ, "local"),
-    ("portals.article.patch", "PATCH", "<int:article_id>/", "ArticleDetailView", obj(**TARGET, **schema.EDIT), schema.OUTPUT, update, Effect.UPDATE, "local"),
+    ("portals.article.patch", "PATCH", "<int:article_id>/", "ArticleDetailView", obj(**TARGET, **schema.EDIT, revision=named("revision", obj(**schema.REVISION_FIELDS))), schema.SAVED, update, Effect.UPDATE, "local"),
     ("portals.article.revision.post", "POST", "<int:article_id>/revisions/", "ArticleRevisionListView",
         obj(**TARGET, **schema.REVISION_FIELDS), obj(revision=named("revision", schema.REVISION)), revision, Effect.CREATE, "local"),
+    ("portals.article.order.post", "POST", "<int:article_id>/order/", "ArticleOrderView",
+        obj(**TARGET, anchorId=field("article", "integer", required=True),
+            placement=field("placement", required=True)), obj(), reorder, Effect.UPDATE, "local"),
     ("portals.article.publish.post", "POST", "<int:article_id>/publish/", "ArticlePublishView",
         obj(**TARGET, revisionId=field("revision", "integer", required=True)), schema.OUTPUT, publish, Effect.UPDATE, "io"),
     ("portals.article.archive.post", "POST", "<int:article_id>/archive/", "ArticleArchiveView",
@@ -82,7 +96,7 @@ for key, method, route, view, inputs, outputs, service, effect, execution in (
         schema.IMPORT, schema.IMPORT_RESULT, importing, Effect.CREATE, "local"),
 ):
     capability = "support.view" if method == "GET" else "support.operate"
-    module = "article_import_views" if view == "ArticleImportView" else "content_views"
+    module = {"ArticleImportView": "article_import_views", "ArticleOrderView": "article_order_views"}.get(view, "content_views")
     action(key=key, title=f"native.{key}", input=inputs, output=outputs,
         handler=partial(invoke, service=service, capability=capability), capability=capability, scope="organization",
         route=f"support/portals/<int:portal_id>/articles/{route}",

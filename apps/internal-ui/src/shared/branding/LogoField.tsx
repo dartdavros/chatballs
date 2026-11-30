@@ -1,12 +1,15 @@
 import { useRef, useState } from "react";
 
-import { DecisionDialog } from "../../shared/DecisionDialog";
-import { Button } from "../../shared/ui-controls";
+import { DecisionDialog } from "../DecisionDialog";
+import { Button } from "../ui-controls";
 import { t } from "../../i18n";
 
-export function OrganizationLogoField({
+import "./logo-field.css";
+
+export function LogoField({
   logoUrl,
   name,
+  variant = "organization",
   disabled,
   saving,
   onUpload,
@@ -14,6 +17,7 @@ export function OrganizationLogoField({
 }: {
   logoUrl: string | null;
   name: string;
+  variant?: "organization" | "portal";
   disabled: boolean;
   saving: boolean;
   onUpload: (file: File) => void;
@@ -22,19 +26,20 @@ export function OrganizationLogoField({
   const input = useRef<HTMLInputElement>(null);
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);
 
+  const isPortal = variant === "portal";
   return (
-    <div className="administration-logo-field">
-      <div className="administration-logo-preview">
+    <div className="logo-field">
+      <div className="logo-field-preview">
         {logoUrl
-          ? <img src={logoUrl} alt={t("admin.organization_logo_alt", { name })} />
+          ? <img src={logoUrl} alt={t(isPortal ? "portals.logo_alt" : "admin.organization_logo_alt", { name })} />
           : <span>{name.trim().slice(0, 2).toUpperCase() || "CR"}</span>}
       </div>
-      <div className="administration-logo-copy">
+      <div className="logo-field-copy">
         <strong>{t("admin.logo")}</strong>
-        <span>{t("admin.png_jpeg_or_webp_up")}</span>
+        <span>{t(isPortal ? "portals.logo_hint" : "admin.png_jpeg_or_webp_up")}</span>
       </div>
       {!disabled && (
-        <div className="administration-logo-actions">
+        <div className="logo-field-actions">
           <input
             ref={input}
             type="file"
@@ -52,7 +57,7 @@ export function OrganizationLogoField({
             onClick={() => input.current?.click()}
           >{t("common.upload")}</Button>
           <button
-            className="administration-logo-remove"
+            className="logo-field-remove"
             type="button"
             disabled={saving || !logoUrl}
             onClick={() => setConfirmingRemoval(true)}
@@ -65,7 +70,7 @@ export function OrganizationLogoField({
         tone="danger"
         icon="trash"
         title={t("admin.remove_logo")}
-        description={t("admin.chatballs_mark_will_shown_menu")}
+        description={t(isPortal ? "portals.logo_remove_description" : "admin.chatballs_mark_will_shown_menu")}
         actions={(
           <>
             <Button variant="secondary" onClick={() => setConfirmingRemoval(false)}>{t("common.cancel")}</Button>

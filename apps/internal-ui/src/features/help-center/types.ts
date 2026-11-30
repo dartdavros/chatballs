@@ -41,6 +41,7 @@ export type HelpArticle = {
 export type HelpPortal = {
   slug: string;
   name: string;
+  logoUrl: string | null;
   defaultLocale: string;
   theme: string;
   themeScheme: PortalThemeSchemeSetting;
