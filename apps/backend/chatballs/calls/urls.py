@@ -1,8 +1,10 @@
 from django.urls import path
 
 from chatballs.calls import views
+from chatballs.calls.incoming import IncomingCallView
 
 urlpatterns = [
+    path("incoming/", IncomingCallView.as_view(), name="call-incoming"),
     path(
         "conversations/<int:conversation_id>/",
         views.CallCreateView.as_view(),

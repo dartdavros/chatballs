@@ -52,6 +52,10 @@ from chatballs.tenancy.context import TenantContext
 logger = logging.getLogger(__name__)
 
 
+class InvalidInboundReply(ValueError):
+    pass
+
+
 @transaction.atomic
 def ingest_inbound(integration, inbound: InboundMessage) -> None:
     organization = lock_organization(integration.organization_id)
@@ -171,6 +175,10 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
                 record_fact(conversation, "FOLLOW_UP", operation_id=operation_id, actor_kind="CONTACT", connection=integration)
         elif inbound.chat_id and not conversation.external_chat_id:
             conversation.external_chat_id = inbound.chat_id
+        if inbound.reply_to_id is not None and not Message.objects.select_for_update().filter(
+            pk=inbound.reply_to_id, conversation=conversation,
+        ).exists():
+            raise InvalidInboundReply
 
         message = None
         if not (files_only or caption_on_file):
@@ -187,6 +195,7 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
                 text="" if is_voice else message_text,
                 content_html=inbound.content_html,
                 external_id=inbound.external_id,
+                reply_to_id=inbound.reply_to_id,
             )
             if is_voice:
                 _store_voice(integration, inbound, message)
@@ -199,6 +208,7 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
                 text=inbound.text if caption_on_file and index == 0 else "",
                 external_id=(inbound.external_id if index == 0 and message is None
                              else f"{inbound.external_id}:file:{index}"),
+                reply_to_id=inbound.reply_to_id if index == 0 and message is None else None,
             )
             _store_attachment(integration, inbound_file, file_message)
             attachments.append(file_message)

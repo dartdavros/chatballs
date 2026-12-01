@@ -1,6 +1,7 @@
 """Employee message projection; delivery truth is independent of stored content."""
 
 from chatballs.conversations.message_presentation import presentation_payload
+from chatballs.conversations.message_replies import reply_payload
 from chatballs.conversations.models import Message, SystemEvent
 from chatballs.conversations.site_fields import field_display
 from chatballs.conversations.tool_call_events import tool_call_payload, tool_call_text
@@ -18,6 +19,10 @@ def _system_text(message: Message) -> str:
     if message.system_event == SystemEvent.SITE_FIELDS_UPDATED:
         definition = {"type": params["fieldType"]}
         params = {**params, **{key: field_display(definition, params.get(key)) for key in ("old", "new")}}
+    if params.get("customerInitiated"):
+        return t(f"conversations.system.customer_{message.system_event}")
+    if params.get("callSettingDisabled"):
+        return t("conversations.system.call_setting_disabled")
     rendered = t(f"conversations.system.{message.system_event}", **params)
     # Ключа нет в каталоге — t вернул сам ключ; тогда честнее показать то, что
     # записано, чем служебный код.
@@ -52,6 +57,8 @@ def message_payload(message: Message) -> dict[str, object]:
         payload["durationSeconds"] = message.duration_seconds
         payload["transcript"] = message.transcript
         payload["transcriptStatus"] = message.transcript_status
+    if message.reply_to_id is not None:
+        payload.update(reply_payload(message))
     if message.kind == "file":
         payload["attachmentUrl"] = (
             f"/api/v1/conversations/messages/{message.id}/attachment/" if message.attachment else None

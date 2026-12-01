@@ -17,34 +17,41 @@ type Props = {
   loading: boolean;
   invalid: boolean;
   onCall: (call: CallInfo) => void;
+  onClose?: () => void;
+  bootstrapError?: string;
+  resume?: boolean;
 };
 
-export function VideoCallStage({ call, accessToken, iceServers, loading, invalid, onCall }: Props) {
+export function VideoCallStage({ call, accessToken, iceServers, loading, invalid, onCall, onClose, bootstrapError, resume }: Props) {
   const [started, setStarted] = useState(false);
   const [joining, setJoining] = useState(false);
   const [errorText, setErrorText] = useState("");
+  const outgoing = call?.initiatorSide === "CUSTOMER";
+  const waiting = outgoing && (call.status === "REQUESTED" || call.status === "RINGING");
 
   const rtc = useCallRtcSession({
     resetKey: call?.callId ?? "",
-    previewEnabled: Boolean(call && accessToken && !isTerminalCall(call.status) && !started),
+    previewEnabled: Boolean(call && accessToken && !waiting && !isTerminalCall(call.status) && !started),
     accessToken,
     side: "CUSTOMER",
     iceServers,
     onCallState: (state) => { if (call) onCall({ ...call, ...state }); },
   });
   const close = useCallback(async () => {
-    if (accessToken && call && !isTerminalCall(call.status) && call.status !== "REQUESTED" && call.status !== "RINGING") {
-      try { onCall(await endCall(accessToken)); } catch { /* terminal polling remains authoritative */ }
+    if (accessToken && call && !isTerminalCall(call.status) && (onClose || (call.status !== "REQUESTED" && call.status !== "RINGING"))) {
+      try { onCall(await endCall(accessToken)); }
+      catch { if (onClose) { setErrorText(t("call.could_not_end")); return; } }
     }
     rtc.stop();
-    if (history.length > 1) history.back(); else window.close();
-  }, [accessToken, call, onCall, rtc.stop]);
+    if (onClose) onClose();
+    else if (history.length > 1) history.back(); else window.close();
+  }, [accessToken, call, onCall, onClose, rtc.stop]);
 
   // Поллинг состояния до терминала.
   useEffect(() => {
     if (!accessToken || !call || isTerminalCall(call.status)) return;
     const timer = setInterval(async () => {
-      const result = await fetchCallState(accessToken);
+      const result = await fetchCallState(accessToken).catch(() => null);
       if (result) onCall(result.call);
     }, 2000);
     return () => clearInterval(timer);
@@ -53,6 +60,11 @@ export function VideoCallStage({ call, accessToken, iceServers, loading, invalid
   useEffect(() => {
     if (isTerminalCall(call?.status)) rtc.stop();
   }, [call?.status, rtc.stop]);
+  useEffect(() => {
+    if (!resume || !accessToken || started || !["ACCEPTED", "CONNECTING", "ACTIVE"].includes(call?.status ?? "")) return;
+    setStarted(true);
+    void rtc.start();
+  }, [resume, accessToken, started, call?.status, rtc.start]);
 
   async function join() {
     if (!accessToken || joining) return;
@@ -77,7 +89,7 @@ export function VideoCallStage({ call, accessToken, iceServers, loading, invalid
     if (!accessToken) return;
     setErrorText("");
     try {
-      const ended = call?.status === "REQUESTED" || call?.status === "RINGING"
+      const ended = !outgoing && (call?.status === "REQUESTED" || call?.status === "RINGING")
         ? await declineCall(accessToken)
         : await endCall(accessToken);
       onCall(ended);
@@ -94,11 +106,12 @@ export function VideoCallStage({ call, accessToken, iceServers, loading, invalid
     finally { rtc.stop(); }
   }
 
-  const mode = resolveCallViewMode({ loading, invalid, call, started, connection: rtc.connectionPhase, mediaIssue: rtc.mediaIssue, errorText });
-  useLoopingAudio("/chat/audio/ringtone.mp3", !started && (call?.status === "REQUESTED" || call?.status === "RINGING"));
+  const issue = bootstrapError || errorText;
+  const mode = resolveCallViewMode({ loading, invalid, call, started, connection: rtc.connectionPhase, mediaIssue: rtc.mediaIssue, errorText: issue });
+  useLoopingAudio("/chat/audio/ringtone.mp3", !outgoing && !started && (call?.status === "REQUESTED" || call?.status === "RINGING"));
   const status = useMemo(
-    () => buildCallViewStatus({ loading, invalid, call, connection: rtc.connectionPhase, mediaIssue: rtc.mediaIssue, errorText, close: () => void close(), retry: rtc.restart, prepare: rtc.prepare, join: () => void join() }),
-    [loading, invalid, call, joining, rtc.connectionPhase, rtc.mediaIssue, errorText, close, rtc.restart, rtc.prepare],
+    () => buildCallViewStatus({ loading, invalid, call, connection: rtc.connectionPhase, mediaIssue: rtc.mediaIssue, errorText: issue, close: () => void close(), retry: rtc.restart, prepare: rtc.prepare, join: () => void join() }),
+    [loading, invalid, call, joining, rtc.connectionPhase, rtc.mediaIssue, issue, close, rtc.restart, rtc.prepare],
   );
   const elapsed = useConnectionTimer(rtc.connectionPhase === "connected");
   const peerName = call?.staffName || t("call.operator");
@@ -122,7 +135,7 @@ export function VideoCallStage({ call, accessToken, iceServers, loading, invalid
         elapsedSeconds={elapsed}
         status={status}
         joining={joining || rtc.preparing}
-        cancelLabel={t("call.decline")}
+        cancelLabel={outgoing ? undefined : t("call.decline")}
         onToggleMic={rtc.toggleMic}
         onToggleCam={rtc.toggleCam}
         onJoin={() => void join()}

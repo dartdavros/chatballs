@@ -3,10 +3,13 @@
 from django.db import transaction
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
+from chatballs.calls.queue_policy import call_queue_policy, validated_call_queue
 from chatballs.i18n import t
 from chatballs.identity.audit import record_audit_event
+from chatballs.identity.group_models import EmployeeGroup
+from chatballs.identity.operation_modes import lock_organization
 from chatballs.identity.policy import has_capability_any_scope
-from chatballs.integrations.features import supports_calls
+from chatballs.integrations.features import features_payload, supports_calls
 from chatballs.integrations.models import Integration, IntegrationKind
 
 
@@ -18,9 +21,8 @@ def _item(integration: Integration) -> dict[str, object]:
         "isActive": integration.is_active,
         "agentName": integration.channel.name if integration.channel_id else "",
         "supportsCalls": supports_calls(integration),
-        "voiceMessages": integration.voice_messages_enabled,
-        "audioCalls": integration.audio_calls_enabled and supports_calls(integration),
-        "videoCalls": integration.video_calls_enabled and supports_calls(integration),
+        "callQueue": call_queue_policy(integration).payload() if supports_calls(integration) else None,
+        **features_payload(integration),
     }
 
 
@@ -35,8 +37,14 @@ def _entry_points(organization):
 def read_communication(context):
     if not has_capability_any_scope(context.membership, "settings.view"):
         raise PermissionDenied()
-    organization = context.organization
-    return {"items": [_item(i) for i in _entry_points(organization)]}
+    return _payload(context.organization)
+
+
+def _payload(organization):
+    return {
+        "items": [_item(i) for i in _entry_points(organization)],
+        "groups": list(EmployeeGroup.objects.filter(organization=organization).values("id", "name")),
+    }
 
 
 @transaction.atomic
@@ -47,8 +55,10 @@ def update_communication(context, body, *, request=None):
     items = body.get("items")
     if not isinstance(items, list):
         raise ValidationError({"detail": t("settings.items_list_expected")})
+    lock_organization(organization.pk)
     by_id = {i.id: i for i in _entry_points(organization)}
     changed: list[dict[str, object]] = []
+    calls_changed = set()
     for raw in items:
         if not isinstance(raw, dict):
             continue
@@ -56,6 +66,7 @@ def update_communication(context, body, *, request=None):
         if integration is None:
             raise NotFound({"detail": t("settings.entry_point_not_found")})
         fields: list[str] = []
+        audit_changes = {}
         for key, attr in (
             ("voiceMessages", "voice_messages_enabled"),
             ("audioCalls", "audio_calls_enabled"),
@@ -64,6 +75,16 @@ def update_communication(context, body, *, request=None):
             if key in raw:
                 setattr(integration, attr, bool(raw[key]))
                 fields.append(attr)
+                audit_changes[key] = raw[key]
+                if key in ("audioCalls", "videoCalls"):
+                    calls_changed.add(integration.id)
+        if "callQueue" in raw:
+            if not supports_calls(integration):
+                raise ValidationError({"detail": t("calls.queue_unsupported")})
+            queue = validated_call_queue(raw["callQueue"], organization.pk)
+            integration.config = {**integration.config, "callQueue": queue}
+            fields.append("config")
+            audit_changes["callQueue"] = queue
         if fields:
             if integration.provider == "WEB" and "voiceMessages" in raw:
                 from chatballs.webchat.recording_configuration import recording_settings
@@ -71,16 +92,15 @@ def update_communication(context, body, *, request=None):
                 if recording_settings(integration)["microphoneMode"] != "dictation":
                     integration.config = {**integration.config,
                         "microphoneMode": "voice_message" if integration.voice_messages_enabled else "off"}
-                    fields.append("config")
+                    if "config" not in fields:
+                        fields.append("config")
             integration.save(update_fields=[*fields, "updated_at"])
-            changed.append(
-                {
-                    "id": integration.id,
-                    **{
-                        k: raw[k] for k in ("voiceMessages", "audioCalls", "videoCalls") if k in raw
-                    },
-                }
-            )
+            changed.append({"id": integration.id, **audit_changes})
+    if calls_changed:
+        from chatballs.calls.entry_point_settings import cancel_disabled_invites
+
+        for integration_id in sorted(calls_changed):
+            cancel_disabled_invites(by_id[integration_id])
     if changed:
         record_audit_event(
             action="administration.communication_updated",
@@ -91,4 +111,4 @@ def update_communication(context, body, *, request=None):
             payload={"items": changed},
             request=request,
         )
-    return {"items": [_item(i) for i in _entry_points(organization)]}
+    return _payload(organization)

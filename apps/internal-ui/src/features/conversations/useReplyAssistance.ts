@@ -162,14 +162,15 @@ export function useReplyAssistance(conversationId: number | null, onError: (mess
   }
 
   /** Ручная отправка текста из поля со ссылкой на исходное предложение. */
-  async function send(text: string) {
+  async function send(text: string, replyTo?: number) {
     if (conversationId == null || !linked) return;
     // Повтор той же отправки идёт с прежним ключом: сервер вернёт уже
     // записанное сообщение, а не создаст второе.
     const previous = sendKeyRef.current;
-    const key = previous?.text === text ? previous.key : operationKey();
-    sendKeyRef.current = { text, key };
-    await sendSuggestedReply(conversationId, text, linked.suggestionId, key);
+    const content = JSON.stringify([text, replyTo]);
+    const key = previous?.text === content ? previous.key : operationKey();
+    sendKeyRef.current = { text: content, key };
+    await sendSuggestedReply(conversationId, text, linked.suggestionId, key, replyTo);
     sendKeyRef.current = null;
     setLinked(null);
   }

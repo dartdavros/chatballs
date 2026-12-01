@@ -1,4 +1,5 @@
 import { fmt, t } from "../../i18n";
+import { MessageReplyQuote, ReplyIcon } from "@chatballs/ui";
 import { Icon } from "../../shared/icons";
 import { TransferTimelineEvent } from "../transfers/TransferTimelineEvent";
 import { EmailMessageBody } from "./EmailMessageBody";
@@ -11,6 +12,7 @@ import { SnapshotMessage } from "./SnapshotMessage";
 import type { ApiMessage } from "./apiTypes";
 import type { ConversationListItem } from "./types";
 import { et } from "../settings/external-agent/copy";
+import { useConversationReply } from "./ConversationReplyContext";
 
 export function ConversationMessage(props: { message: ApiMessage; dialog: ConversationListItem; viewerId: number | null }) {
   const { message } = props;
@@ -24,6 +26,7 @@ export function ConversationMessage(props: { message: ApiMessage; dialog: Conver
 }
 
 function MessageContent({ message, dialog, viewerId }: { message: ApiMessage; dialog: ConversationListItem; viewerId: number | null }) {
+  const reply = useConversationReply();
   const confirmed = !message.externalDelivery || message.externalDelivery.state === "transport_accepted";
   const footer = !confirmed && <>{et("chat.notConfirmed")} · </>;
   if (message.author === "SYSTEM") {
@@ -54,12 +57,30 @@ function MessageContent({ message, dialog, viewerId }: { message: ApiMessage; di
       ? `${message.authorName || t("common.operator")}${viewerId != null && message.authorUserId === viewerId ? t("common.you_suffix") : ""}`
       : undefined;
   if (message.transport?.provider === "EMAIL") return <EmailConversationMessage message={message} actor={actor} />;
+  const target = message.replyQuote;
+  const quote = target && (
+    <MessageReplyQuote
+      author={target.author === "CONTACT" ? dialog.name : target.author === "AI" ? dialog.agentName : target.authorName || t("common.operator")}
+      text={replyText(target)}
+    />
+  );
+  const replyLabel = t("conversations.reply_to_message");
+  const replyAction = reply.select && (
+    <button type="button" className="sales-message-reply" title={replyLabel} aria-label={replyLabel}
+      onClick={() => reply.select?.({
+        id: message.id,
+        author: message.author === "CONTACT" ? dialog.name : message.author === "AI" ? dialog.agentName : message.authorName || t("common.operator"),
+        text: replyText(message),
+      })}>
+      <ReplyIcon />
+    </button>
+  );
   if (message.author === "AI" && message.kind !== "voice"
     && (message.formatVersion !== undefined || message.presentation !== undefined)) {
-    return <SnapshotMessage message={message} bubble={{ side, actor, actorColor: dialog.agentColor, time: fmt.time(message.createdAt), confirmed, footer }} />;
+    return <SnapshotMessage message={message} bubble={{ side, actor, actorColor: dialog.agentColor, time: fmt.time(message.createdAt), confirmed, footer, quote, replyAction }} />;
   }
   return (
-    <MessageBubble side={side} actor={actor} actorColor={message.author === "AI" ? dialog.agentColor : undefined} time={fmt.time(message.createdAt)} authorInitials={message.authorName ? initialsOf(message.authorName) : ""} authorAvatarUrl={message.authorAvatarUrl ?? null} confirmed={confirmed} footer={footer}>
+    <MessageBubble side={side} actor={actor} actorColor={message.author === "AI" ? dialog.agentColor : undefined} time={fmt.time(message.createdAt)} authorInitials={message.authorName ? initialsOf(message.authorName) : ""} authorAvatarUrl={message.authorAvatarUrl ?? null} confirmed={confirmed} footer={footer} quote={quote} replyAction={replyAction}>
       {message.kind === "voice"
         ? <VoiceMessage message={message} />
         : message.kind === "file"
@@ -69,4 +90,9 @@ function MessageContent({ message, dialog, viewerId }: { message: ApiMessage; di
           : <ConversationText text={message.text} syntax={dialog.channel === "TG" ? "telegram" : "markdown"} />}
     </MessageBubble>
   );
+}
+
+function replyText({ text, kind, attachmentName }: Pick<ApiMessage, "text" | "kind" | "attachmentName">) {
+  return text || attachmentName || t(kind === "voice" ? "conversations.reply_quote_voice"
+    : kind === "file" ? "conversations.file" : "conversations.message");
 }

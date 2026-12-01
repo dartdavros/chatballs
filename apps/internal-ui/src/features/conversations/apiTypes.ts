@@ -1,4 +1,5 @@
 import type { MessagePresentation, SiteField } from "@chatballs/contracts";
+import type { MessageQuote } from "@chatballs/ui";
 
 // kind: "" — текст, "contact_request" — запрос контакта, "contact" — клиент поделился номером.
 export type ApiMessage = MessagePresentation & {
@@ -7,6 +8,8 @@ export type ApiMessage = MessagePresentation & {
   externalReturned?: boolean;
   templateUpdatedAt?: string;
   id: number;
+  replyTo?: number;
+  replyQuote?: MessageQuote;
   author: "CONTACT" | "AI" | "OPERATOR" | "SYSTEM";
   authorUserId?: number | null;
   authorName?: string;

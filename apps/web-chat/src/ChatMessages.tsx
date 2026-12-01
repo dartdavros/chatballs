@@ -1,6 +1,6 @@
 import { BotAvatar } from "./BotIcon";
 import { useState } from "react";
-import { PreparedMessage } from "@chatballs/ui";
+import { MessageReplyQuote, PreparedMessage } from "@chatballs/ui";
 import type { WebMessage } from "./api";
 import { ChatProposalDocument } from "./north-wind/ChatProposalDocument";
 import { PickupRecommendations } from "./north-wind/PickupRecommendations";
@@ -12,6 +12,9 @@ import { widgetClasses as classes } from "./widgetClasses";
 import { AnswerPlayback } from "./speech/AnswerPlayback";
 import type { AnswerPlaybackControl } from "./speech/useAnswerPlayback";
 import { MessageLinks } from "./MessageLinks";
+import { MessageBubble } from "./widget-ui/messages/MessageBubble";
+import { MessageAvatarImage } from "./widget-ui/messages/MessageAvatarImage";
+import type { MessageReplyTarget } from "./widget-ui/messages/MessageReplyButton";
 
 export function SystemMessage({ text, neutral = false }: { text: string; neutral?: boolean }) {
   return <div style={{ textAlign: "center", margin: "12px 0" }}><span style={neutral
@@ -32,7 +35,7 @@ function AuthorRow({ accent, name, operator, avatarUrl }: { accent: string; name
   );
 }
 
-export function Bubble({ author, authorName, authorAvatarUrl, text, accent, time, pendingState, audioUrl, voice, attachment, snapshot, playback }: { author: "client" | "ai" | "operator"; authorName: string; authorAvatarUrl?: string; text: string; accent: string; time?: string; pendingState?: boolean; audioUrl?: string; voice?: { messageId: number; durationSeconds?: number }; attachment?: BubbleAttachment; snapshot?: Partial<WebMessage>; playback?: { messageId: number; control: AnswerPlaybackControl } }) {
+export function Bubble({ author, authorName, authorAvatarUrl, agentName, text, accent, time, pendingState, audioUrl, voice, attachment, snapshot, playback, onReply }: { author: "client" | "ai" | "operator"; authorName: string; authorAvatarUrl?: string; agentName?: string; text: string; accent: string; time?: string; pendingState?: boolean; audioUrl?: string; voice?: { messageId: number; durationSeconds?: number }; attachment?: BubbleAttachment; snapshot?: Partial<WebMessage>; onReply?: (target: MessageReplyTarget) => void; playback?: { messageId: number; control: AnswerPlaybackControl } }) {
   const at = formatTime(time);
   const content = audioUrl && voice
     ? <VoiceMessage accent={accent} durationSeconds={voice.durationSeconds} light={author === "client"} messageId={voice.messageId} url={audioUrl} />
@@ -45,24 +48,34 @@ export function Bubble({ author, authorName, authorAvatarUrl, text, accent, time
       : author === "ai" && snapshot && (snapshot.formatVersion !== undefined || snapshot.presentation !== undefined)
         ? <PreparedMessage content={{ ...snapshot, text }} title={t("chat.formatted_message")}
           renderText={plainText => <MessageLinks text={plainText} />} /> : <MessageLinks text={text} />;
-  if (author === "client") {
-    return (
-      <div className={`${classes.message} ${classes.messageClient}`}>
-        <div className={classes.messageContent}>
-          <div className={`${classes.bubble} ${classes.bubbleClient} ${audioUrl ? classes.bubbleAudio : ""}`} style={{ "--cb-accent": accent } as React.CSSProperties}>{content}</div>
-          <div className={classes.messageTime}>{pendingState ? t("chat.sending_lower") : at}</div>
-        </div>
-      </div>
-    );
-  }
   const operator = author === "operator";
+  const quote = snapshot?.replyQuote;
+  const prepared = author === "ai" && snapshot && (snapshot.northWindRecommendations || snapshot.northWindDocument || snapshot.formatVersion !== undefined || snapshot.presentation !== undefined);
   return (
-    <div className={classes.message}>
-      <AuthorRow accent={accent} name={operator ? authorName || t("chat.specialist") : authorName} operator={operator} avatarUrl={authorAvatarUrl} />
-      <div className={classes.messageContent}>
-        <div className={`${classes.bubble} ${classes.bubbleAgent} ${operator ? classes.bubbleOperator : ""} ${audioUrl ? classes.bubbleAudio : ""}`}>{content}{playback && <AnswerPlayback control={playback.control} messageId={playback.messageId} text={text} />}</div>
-      </div>
-    </div>
+    <MessageBubble
+      id={snapshot?.id}
+      author={author}
+      authorName={operator ? authorName || t("chat.specialist") : authorName}
+      text={text}
+      replyText={text || attachment?.name || t(snapshot?.kind === "voice" ? "chat.voice_message" : "chat.message")}
+      accent={accent}
+      contentKind={audioUrl ? "voice" : attachment ? "attachment" : prepared ? "prepared" : "text"}
+      avatar={operator
+        ? <MessageAvatarImage url={authorAvatarUrl} fallback={t("chat.operator_initial")} />
+        : <BotAvatar size={32} accent={accent} />}
+      time={pendingState ? t("chat.sending_lower") : at}
+      playback={playback && <AnswerPlayback control={playback.control} messageId={playback.messageId} text={text} />}
+      playbackActive={Boolean(playback && playback.control.state?.messageId === playback.messageId)}
+      replyLabel={t("chat.reply")}
+      onReply={onReply}
+    >
+      {quote && <MessageReplyQuote
+        author={quote.author === "CONTACT" ? t("chat.reply_author_self")
+          : quote.author === "OPERATOR" ? quote.authorName || t("chat.specialist") : quote.authorName || agentName || authorName}
+        text={quote.text || quote.attachmentName || t(quote.kind === "voice" ? "chat.voice_message" : "chat.message")}
+      />}
+      {content}
+    </MessageBubble>
   );
 }
 

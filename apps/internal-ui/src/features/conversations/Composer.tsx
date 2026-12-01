@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { MessageReplyQuote } from "@chatballs/ui";
 
 import { t } from "../../i18n";
 import { pathFromRoute } from "../../router";
@@ -45,7 +46,8 @@ export function Composer({ mode, loaded, assignedOperatorName, isParticipant = f
   }
   if (model.recorder.state !== "idle") return <ComposerVoiceRecorder recorder={model.recorder} />;
 
-  const placeholder = isEmail ? t("mail.text_placeholder") : isComment ? t("comments.field_placeholder") : model.attachment ? t("conversations.caption_file_optional") : compact ? t("conversations.message") : t("conversations.type_message_shift_enter_line");
+  const placeholder = isEmail ? t("mail.text_placeholder") : isComment ? t("comments.field_placeholder")
+    : model.attachment ? t("conversations.caption_file_optional") : compact ? t("conversations.message") : t("conversations.type_message_shift_enter_line");
   const foot = mark ? t("conversations.draft_sent_as_you") : assist.rejected ? t("conversations.draft_rejected") : "";
   const draftState = !assistanceEnabled ? "off" : assist.busy ? "busy" : assist.view ? "active" : "idle";
   const unfilledNames = unfilled.map((key) => templates.variables.find((variable) => variable.key === key)?.label ?? `{{${key}}}`).join("», «");
@@ -61,6 +63,10 @@ export function Composer({ mode, loaded, assignedOperatorName, isParticipant = f
           {!isComment && !isEmail && assist.view && <ComposerDraftPanel view={assist.view} rejecting={assist.rejecting} onSelect={assist.select} onInsert={model.insertDraft} onRephrase={assist.rephrase} onRetry={assist.retry} onReject={assist.reject} onDismiss={assist.dismiss} />}
           {model.attachment && !isComment && <ComposerAttachment file={model.attachment} disabled={model.busy} onRemove={model.removeAttachment} />}
           <div className="composer-field">
+            {!isComment && !isEmail && model.reply.selected && <MessageReplyQuote
+              author={model.reply.selected.author} text={model.reply.selected.text}
+              onClear={() => model.reply.clear()} clearLabel={t("conversations.cancel_reply")}
+            />}
             <TokenEditor
               editorRef={model.editorRef}
               fieldRef={model.fieldRef}
@@ -74,6 +80,7 @@ export function Composer({ mode, loaded, assignedOperatorName, isParticipant = f
               onChange={model.changeText}
               onKeyDown={(event) => {
                 if (event.key === "Escape" && templates.menuOpen) { event.preventDefault(); templates.escape(); return; }
+                if (event.key === "Escape" && model.reply.selected) model.reply.clear();
                 if (templates.menuOpen && (event.key === "ArrowUp" || event.key === "ArrowDown")) { event.preventDefault(); templates.move(event.key === "ArrowDown" ? 1 : -1); return; }
                 if (event.key === "Enter" && !event.shiftKey) {
                   event.preventDefault();

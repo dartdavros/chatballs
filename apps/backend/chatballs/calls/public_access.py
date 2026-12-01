@@ -52,7 +52,7 @@ def resolve_invite(*, token: str) -> ResolvedInvite:
     context = TenantContext.for_resource(organization)
     with tenant_atomic(context):
         invite = (
-            CallInvite.objects.select_for_update()
+            CallInvite.objects.select_for_update(of=("self", "call_session"))
             .select_related(
                 "call_session",
                 "call_session__initiated_by",
@@ -133,6 +133,7 @@ def _authorize_call_access(
             valid = invite is not None and (
                 invite.expires_at > timezone.now()
                 or call.status not in {CallStatus.REQUESTED, CallStatus.RINGING}
+                or (allow_terminal and call.queue_deadline is not None)
             )
         if not valid:
             raise CallTokenError(t("calls.token_invalid"))
@@ -163,22 +164,12 @@ def authorize_call_access_context(
         expected_organization_id=expected_organization_id)
 
 
-def _customer_call(
-    *,
-    token: str,
-    allow_terminal: bool = False,
-) -> tuple[CallSession, TenantContext]:
-    claims, call, context = _authorize_call_access(
-        token=token,
-        allow_terminal=allow_terminal,
-    )
-    if claims.side != ParticipantSide.CUSTOMER:
-        raise CallTokenError(t("calls.token_invalid"))
-    return call, context
-
-
 def accept_call_by_access_token(*, token: str) -> CallSession:
-    call, context = _customer_call(token=token)
+    claims, call, context = _authorize_call_access(token=token)
+    if claims.side == call.initiator_side:
+        raise CallTokenError(t("calls.token_invalid"))
+    if claims.side == ParticipantSide.STAFF:
+        return _answer_customer_call(call=call, context=context, accept=True)
     with tenant_atomic(context):
         try:
             if call.status == CallStatus.REQUESTED:
@@ -193,7 +184,11 @@ def accept_call_by_access_token(*, token: str) -> CallSession:
 
 
 def decline_call_by_access_token(*, token: str) -> CallSession:
-    call, context = _customer_call(token=token, allow_terminal=True)
+    claims, call, context = _authorize_call_access(token=token, allow_terminal=True)
+    if claims.side == call.initiator_side:
+        raise CallTokenError(t("calls.token_invalid"))
+    if claims.side == ParticipantSide.STAFF:
+        return _answer_customer_call(call=call, context=context, accept=False)
     with tenant_atomic(context):
         if call.status == CallStatus.DECLINED:
             return call
@@ -211,9 +206,50 @@ def decline_call_by_access_token(*, token: str) -> CallSession:
             raise CallConflict(t("calls.invite_cannot_decline")) from error
 
 
+def _answer_customer_call(*, call, context, accept):
+    from chatballs.calls.queue_routing import decline_current_offer
+    from chatballs.conversations.models import Conversation, LifecycleState
+    from chatballs.conversations.services import ClaimError, claim_locked_conversation
+    from chatballs.identity.operation_modes import lock_organization
+
+    target = CallStatus.ACCEPTED if accept else CallStatus.DECLINED
+    with tenant_atomic(context):
+        lock_organization(context.organization_id)
+        conversation = Conversation.objects.select_for_update().get(pk=call.conversation_id)
+        call = CallSession.objects.select_for_update().get(pk=call.pk)
+        if call.initiated_by_id != context.actor_user.id:
+            raise CallTokenError(t("calls.token_invalid"))
+        if call.status == target:
+            return call
+        expires_at = call.offer_expires_at or call.invite.expires_at
+        if call.status != CallStatus.RINGING or expires_at <= timezone.now():
+            raise CallConflict(t("calls.invite_cannot_accept" if accept else "calls.invite_cannot_decline"))
+        if not accept and call.queue_deadline:
+            return decline_current_offer(context, call)
+        try:
+            if accept:
+                assigned_here = conversation.assigned_operator_id in (None, context.actor_user.id)
+                if not assigned_here and not call.queue_deadline:
+                    raise ClaimError(t("calls.conversation_taken"))
+                if assigned_here:
+                    claim_locked_conversation(context=context, conversation=conversation)
+                elif conversation.lifecycle != LifecycleState.OPEN:
+                    raise ClaimError(t("conversations.not_found"))
+            return transition_call(call_session_id=call.id, target_status=target, ended_by=CallEndedBy.STAFF)
+        except (ClaimError, CallInvalidTransition) as error:
+            raise CallConflict(str(error)) from error
+
+
 def end_call_by_access_token(*, token: str) -> CallSession:
     claims, call, context = _authorize_call_access(token=token, allow_terminal=True)
     with tenant_atomic(context):
+        if claims.side == ParticipantSide.STAFF and call.queue_deadline:
+            from chatballs.calls.services import cancel_call
+
+            try:
+                return cancel_call(context=context, call_session=call)
+            except (CallAccessDenied, CallConflict) as error:
+                raise CallTokenError(t("calls.token_invalid")) from error
         return finish_call(call_session_id=call.id, side=claims.side)
 
 

@@ -5,6 +5,7 @@ import { EmailContinuationProvider } from "./EmailContinuationContext";
 import { ConversationAccessLost } from "./ConversationAccessLost";
 import { ConversationContextPane } from "./ConversationContextPane";
 import { ConversationThread } from "./ConversationThread";
+import { ConversationReplyProvider } from "./ConversationReplyContext";
 import { DialogList } from "./DialogList";
 import { PaneToggle } from "../../shared/PaneToggle";
 import { useMediaQuery } from "../../shared/useMediaQuery";
@@ -111,6 +112,8 @@ export function ConversationWorkspace({ isOwner = false, canDelete = false, reta
       )}
       {selectedDialog && (
       <EmailContinuationProvider key={selectedDialog.id} id={selectedDialog.id} enabled={selectedDialog.channel === "WEB"} messageIds={feed.rows.flatMap((row) => row.kind === "message" ? [row.message.id] : [])}>
+      <ConversationReplyProvider enabled={detailLoaded && !revocation && controlMode !== "closed" && controlMode !== "assigned"
+        && !(detail?.access?.supervised && !detail.access.canControl && controlMode !== "human")}>
       <section className="sales-conversation enter-surface" key={selectedDialog.id}>
         <button className="ctx-backdrop" type="button" aria-label={t("admin.close_panel")} inert={!narrowContext || !contextOpen} onClick={() => setContextOpen(false)} />
         <ConversationThread revocation={revocation} onBack={clearRevocation} retainsReplyAfterTransfer={retainsReplyAfterTransfer} onUpdated={applyUpdated} onRefresh={() => { if (selectedId != null) void fetchConversation(selectedId).then(applyUpdated).catch(() => void list.refresh()); }} controlMode={controlMode} dialog={selectedDialog} detail={detail} feed={feed} isOwner={isOwner} onExpandList={expandList} viewerId={viewerId} onClaim={onClaim} onRelease={onRelease} onClose={onClose} onSpam={onSpam} onReturnQueue={onReturnQueue} canDelete={canDelete} onDelete={onDelete} onDiagnosticError={setActionError} contextOpen={contextOpen} contextId={contextId} onToggleContext={() => setContextOpen(!contextOpen)} onMobileBack={() => setMobileDialogOpen(false)} />
@@ -151,6 +154,7 @@ export function ConversationWorkspace({ isOwner = false, canDelete = false, reta
           onCommentSaved={() => void feed.catchUpComments()}
         />
       </section>
+      </ConversationReplyProvider>
       </EmailContinuationProvider>
       )}
       {selectedDialog && <ConversationContextPane id={contextId} open={contextOpen}><ConversationRunPanel>{renderContextPanel({

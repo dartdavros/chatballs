@@ -31,7 +31,7 @@ METRIC = obj(side=SIDE, connectionType=enum(CallConnectionType.values, "native.c
         "native.call_candidate_unknown", nullable=True),
     roundTripMs=TypeSpec("number", nullable=True))
 CALL = obj(id=TEXT, conversationId=INTEGER, status=STATUS, kind=KIND,
-    initiatedByUserId=INTEGER, deliveryConnectionId=INTEGER, requestedAt=DATE, acceptedAt=DATE,
+    initiatedByUserId=INTEGER, receivingUserId=INTEGER, deliveryConnectionId=INTEGER, requestedAt=DATE, acceptedAt=DATE,
     connectedAt=DATE, endedAt=DATE, endedBy=ENDED_BY,
     failureCode=labelled_codes(("ABORTED_BEFORE_CONNECT",), "native.call_failure",
         "native.call_failure_unknown", nullable=True),

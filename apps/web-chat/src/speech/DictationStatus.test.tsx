@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { t } from "../i18n";
+import { ChatComposer } from "../ChatComposer";
 import { DictationStatus, type ComposerDictation } from "./DictationStatus";
 
 function dictation(notice: ComposerDictation["notice"]): ComposerDictation {
@@ -18,12 +19,28 @@ describe("dictation panel visibility", () => {
     }
   });
 
-  it.each(["permission", "recording", "recognizing", "result", "cancelled", "denied", "networkError"] as const)(
+  it.each(["permission", "recording", "recognizing", "result", "cancelled"] as const)(
+    "keeps the old panel hidden in the %s state", (notice) => {
+      expect(renderToStaticMarkup(<DictationStatus dictation={dictation(notice)} tooLong={false} />)).toBe("");
+    },
+  );
+
+  it.each(["denied", "networkError"] as const)(
     "offers close in the %s state", (notice) => {
       const html = renderToStaticMarkup(<DictationStatus dictation={dictation(notice)} tooLong={false} />);
       expect(html).toContain('role="status"');
       expect(html).toContain(`aria-label="${t("speech.cancel")}"`);
-      expect(html.includes("wc-dictation-stop")).toBe(notice === "recording");
+      expect(html).not.toContain("wc-dictation-stop");
+    },
+  );
+
+  it.each([["recording", "speech.stop"], ["recognizing", "speech.recognizing"]] as const)(
+    "keeps one primary action during %s", (notice, label) => {
+      const html = renderToStaticMarkup(<ChatComposer accent="#1677ff" input="" onInput={() => {}} onSend={() => {}}
+        dictation={dictation(notice)} />);
+      expect(html.match(/data-primary-action/g)).toHaveLength(1);
+      expect(html).toContain(`aria-label="${t(label)}"`);
+      expect(html).not.toContain("wc-dictation-status");
     },
   );
 });

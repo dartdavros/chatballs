@@ -1,0 +1,51 @@
+/* The header's existing logo, title, padding and height stay in the application. */
+.cb-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 19px;
+  flex: none;
+}
+
+.cb-header-action-group {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.cb-header-actions .cb-header-button {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: none;
+  color: #fff;
+}
+
+/* Average of the four original rendered strokes = 1.3729 CSS pixels. */
+.cb-header-actions .cb-header-button > svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  color: inherit;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.375px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+.cb-header-actions .cb-header-button > svg :is(path, line, polyline, polygon, rect, circle, ellipse) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.375px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 1;
+}

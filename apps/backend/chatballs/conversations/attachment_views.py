@@ -61,4 +61,5 @@ class ConversationAttachmentView(ConversationViewBase):
         return reply_response(send_attachment_reply(context=request.tenant_context,
             conversation_id=conversation_id, upload=request.FILES.get("file"),
             text=request.data.get("text", ""),
+            reply_to=request.data.get("replyTo"),
             operation_id=request.headers.get("Idempotency-Key"), request=request))

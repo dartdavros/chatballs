@@ -1,0 +1,25 @@
+.cb-voice-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cb-secondary, #595959);
+  cursor: pointer;
+}
+.cb-voice-delete > svg,
+[data-stop-active] > svg {
+  display: block;
+  flex: none;
+}
+.cb-voice-delete:hover {
+  color: var(--cb-label, #434343);
+  background: transparent;
+  box-shadow: none;
+}

@@ -1,0 +1,40 @@
+.sales-message-content > .has-message-reply {
+  position: relative;
+}
+
+.sales-message .sales-message-reply {
+  position: absolute;
+  inset-inline-start: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  inline-size: 24px;
+  block-size: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sales-message:not(.client) .sales-message-reply {
+  inset-inline-start: auto;
+  inset-inline-end: calc(100% + 4px);
+}
+
+.sales-message:hover .sales-message-reply,
+.sales-message:focus-within .sales-message-reply {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .sales-message .sales-message-reply {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

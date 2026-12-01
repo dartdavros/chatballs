@@ -17,13 +17,17 @@ type Props = {
   loading: boolean;
   invalid: boolean;
   onCall: (call: CallInfo) => void;
+  onClose?: () => void;
+  bootstrapError?: string;
+  resume?: boolean;
 };
 
-export function AudioCallStage({ call, accessToken, iceServers, loading, invalid, onCall }: Props) {
+export function AudioCallStage({ call, accessToken, iceServers, loading, invalid, onCall, onClose, bootstrapError, resume }: Props) {
   const [started, setStarted] = useState(false);
   const [joining, setJoining] = useState(false);
   const [speakerOn, setSpeakerOn] = useState(true);
   const [errorText, setErrorText] = useState("");
+  const outgoing = call?.initiatorSide === "CUSTOMER";
 
   const rtc = useCallRtcSession({
     resetKey: call?.callId ?? "",
@@ -39,7 +43,7 @@ export function AudioCallStage({ call, accessToken, iceServers, loading, invalid
   useEffect(() => {
     if (!accessToken || !call || isTerminalCall(call.status)) return;
     const timer = setInterval(async () => {
-      const result = await fetchCallState(accessToken);
+      const result = await fetchCallState(accessToken).catch(() => null);
       if (result) onCall(result.call);
     }, 2000);
     return () => clearInterval(timer);
@@ -50,12 +54,14 @@ export function AudioCallStage({ call, accessToken, iceServers, loading, invalid
   }, [call?.status, rtc.stop]);
 
   const close = useCallback(async () => {
-    if (accessToken && call && !isTerminalCall(call.status) && call.status !== "REQUESTED" && call.status !== "RINGING") {
-      try { onCall(await endCall(accessToken)); } catch { /* terminal polling remains authoritative */ }
+    if (accessToken && call && !isTerminalCall(call.status) && (onClose || (call.status !== "REQUESTED" && call.status !== "RINGING"))) {
+      try { onCall(await endCall(accessToken)); }
+      catch { if (onClose) { setErrorText(t("call.could_not_end")); return; } }
     }
     rtc.stop();
-    if (history.length > 1) history.back(); else window.close();
-  }, [accessToken, call, onCall, rtc.stop]);
+    if (onClose) onClose();
+    else if (history.length > 1) history.back(); else window.close();
+  }, [accessToken, call, onCall, onClose, rtc.stop]);
 
   async function join() {
     if (!accessToken || joining) return;
@@ -80,7 +86,7 @@ export function AudioCallStage({ call, accessToken, iceServers, loading, invalid
     if (!accessToken) return;
     setErrorText("");
     try {
-      const ended = call?.status === "REQUESTED" || call?.status === "RINGING"
+      const ended = !outgoing && (call?.status === "REQUESTED" || call?.status === "RINGING")
         ? await declineCall(accessToken)
         : await endCall(accessToken);
       onCall(ended);
@@ -88,7 +94,7 @@ export function AudioCallStage({ call, accessToken, iceServers, loading, invalid
     } catch (error) {
       setErrorText(error instanceof Error ? error.message : t("call.could_not_end"));
     }
-  }, [accessToken, call?.status, onCall, rtc.stop]);
+  }, [accessToken, call?.status, onCall, outgoing, rtc.stop]);
 
   const onEnd = useCallback(async () => {
     if (!accessToken) return;
@@ -101,20 +107,28 @@ export function AudioCallStage({ call, accessToken, iceServers, loading, invalid
     }
   }, [accessToken, onCall, rtc.stop]);
 
-  const mode: AudioCallMode = resolveAudioCallViewMode({ loading, invalid, call, started, connection: rtc.connectionPhase, mediaIssue: rtc.mediaIssue, errorText });
-  useLoopingAudio("/chat/audio/ringtone.mp3", !started && (call?.status === "REQUESTED" || call?.status === "RINGING"));
+  useEffect(() => {
+    if ((!outgoing && !resume) || started || !["ACCEPTED", "CONNECTING", "ACTIVE"].includes(call?.status ?? "")) return;
+    setStarted(true);
+    void rtc.start();
+  }, [outgoing, resume, started, call?.status, rtc.start]);
+  const issue = bootstrapError || errorText;
+  const mode: AudioCallMode = resolveAudioCallViewMode({ loading, invalid, call, started, connection: rtc.connectionPhase, mediaIssue: rtc.mediaIssue, errorText: issue });
+  useLoopingAudio("/chat/audio/ringtone.mp3", !outgoing && !started && (call?.status === "REQUESTED" || call?.status === "RINGING"));
   const status: AudioCallStatus | undefined = useMemo(
-    () => buildAudioCallViewStatus({ loading, invalid, call, connection: rtc.connectionPhase, mediaIssue: rtc.mediaIssue, errorText, close }),
-    [loading, invalid, call, rtc.connectionPhase, rtc.mediaIssue, errorText, close],
+    () => buildAudioCallViewStatus({ loading, invalid, call, connection: rtc.connectionPhase, mediaIssue: rtc.mediaIssue, errorText: issue, close }),
+    [loading, invalid, call, rtc.connectionPhase, rtc.mediaIssue, issue, close],
   );
   // «Повторить» на статус-экране: при проблеме с микрофоном/браузером — перепроверка
   // устройств, при сорвавшемся соединении — рестарт RTC (раньше и там, и там звался
   // prepare, и кнопка на упавшем соединении ничего не чинила).
   const onRetry = useCallback(() => {
     setErrorText("");
-    if (rtc.mediaIssue === "devices" || rtc.mediaIssue === "unsupported") void rtc.prepare();
+    if (rtc.mediaIssue === "devices" || rtc.mediaIssue === "unsupported") {
+      void rtc.prepare().then((stream) => { if (stream && outgoing && started) void rtc.start(); });
+    }
     else void rtc.restart();
-  }, [rtc.mediaIssue, rtc.prepare, rtc.restart]);
+  }, [outgoing, started, rtc.mediaIssue, rtc.prepare, rtc.restart, rtc.start]);
 
   const elapsed = useConnectionTimer(rtc.connectionPhase === "connected");
   const peerName = call?.staffName || t("call.operator");

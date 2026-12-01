@@ -1,0 +1,145 @@
+/* Message-only changes. Space for the reply action is reserved before hover. */
+.cb-widget {
+  --cb-incoming-text: #595959;
+  --cb-incoming-surface: #fff;
+  --cb-message-author: #9b9da3;
+}
+.cb-widget[data-widget-theme="dark"] {
+  --cb-incoming-text: #e5e6e9;
+  --cb-incoming-surface: var(--cb-surface, #1e2025);
+  --cb-message-author: #686b73;
+}
+.cb-message-v2 {
+  display: flex;
+  align-items: flex-start;
+}
+.cb-message-v2 > .cb-message-stack {
+  width: fit-content;
+  min-width: 0;
+  max-width: calc(100% - 64px);
+  margin-left: 36px;
+}
+.cb-message-v2.cb-message--client > .cb-message-stack {
+  max-width: min(82%, calc(100% - 28px));
+  margin-left: 0;
+}
+.cb-message-v2 .cb-message-bubble-anchor {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+.cb-message-v2 .cb-bubble {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 14.5px;
+  font-weight: 500;
+  border-radius: 24px 24px 24px 4px;
+}
+.cb-message-v2 .cb-bubble--client {
+  border-radius: 24px 24px 4px 24px;
+}
+.cb-widget .cb-message-v2 .cb-bubble--agent {
+  border: 0;
+  color: var(--cb-incoming-text);
+  background: var(--cb-incoming-surface);
+}
+.cb-message-v2 .cb-message-avatar {
+  position: absolute;
+  left: -36px;
+  bottom: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.cb-message-v2 .cb-message-avatar > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cb-message-v2 .cb-message-name {
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--cb-message-author);
+  overflow-wrap: anywhere;
+}
+.cb-message-v2 .cb-message-reply {
+  position: absolute;
+  --cb-reply-offset: -4px;
+  left: calc(100% + 4px);
+  top: 50%;
+  transform: translate(var(--cb-reply-offset), -50%) scale(.82);
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--cb-neutral-bg, #e6e9ed);
+  color: var(--cb-secondary, #595959);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .16s cubic-bezier(.22, .61, .36, 1), transform .16s cubic-bezier(.22, .61, .36, 1);
+}
+.cb-message-v2.cb-message--client .cb-message-reply {
+  --cb-reply-offset: 4px;
+  left: auto;
+  right: calc(100% + 4px);
+}
+.cb-message-v2 .cb-message-reply > svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+.cb-message-v2:hover .cb-message-reply,
+.cb-message-v2:focus-within .cb-message-reply {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(0, -50%) scale(1);
+}
+.cb-message-v2 .cb-message-reply:hover {
+  box-shadow: inset 0 0 0 9999px rgba(0, 0, 0, .07);
+}
+.cb-message-v2 .cb-message-reply:active {
+  transform: translateY(-50%) scale(.93);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cb-message-v2 .cb-message-reply {
+    transition: none;
+  }
+}
+@media (hover: none) {
+  .cb-message-v2 .cb-message-reply {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(0, -50%) scale(1);
+  }
+}
+.cb-message-v2 .cb-message-bubble-anchor:has(.prepared-message) {
+  width: 340px;
+}
+.cb-message-v2 .cb-message-bubble-anchor:has(.prepared-message) > .cb-bubble {
+  width: 100%;
+}
+/* The original 216px player yields only when the avatar and reply need room. */
+.cb-message-v2:not(.cb-message--client) .cb-bubble--audio > div {
+  min-width: 0 !important;
+  width: 216px;
+  max-width: 100%;
+}
+.cb-message-v2:not(.cb-message--client) .cb-bubble--audio > div > div > span:first-of-type {
+  min-width: 0 !important;
+  overflow: hidden;
+}

@@ -11,10 +11,11 @@ import { applyAppearance, DEFAULT_ACCENT, subscribeToSystemTheme, systemThemeIsD
 import { acceptServerLanguage, language } from "./i18n";
 import { api, setActiveOrganization } from "./api/client";
 import { fetchAgentDirectory } from "./features/agents/model";
-import { canAccess, defaultRoute, isManager } from "./auth/access";
+import { canAccess, defaultRoute, hasCapability, isManager } from "./auth/access";
 import { activateOrganization, clearOrganizationPreference } from "./auth/session";
 import { AuthChangePassword, AuthChooseOrganization, AuthJoin, AuthJoinGuest, AuthLogin, AuthPasswordRecovery, AuthResetPassword, AuthSetup, AuthTotpCode, AuthTotpSetup } from "./features/auth/AuthScreens";
 import { RealtimeProvider } from "./features/realtime/RealtimeProvider";
+import { IncomingCall } from "./features/conversations/IncomingCall";
 import { Shell } from "./layout/Shell";
 import { pathFromRoute, pathFromRouteState, routeFromPath } from "./router";
 import { ErrorScreen, LoadingScreen, PermissionScreen } from "./shared/ui";
@@ -263,6 +264,7 @@ export function App() {
         // переоткрыться на адрес новой, а не остаться на прежней.
         <RealtimeProvider key={user.organizationPublicId}>
           <Shell key={user.organizationPublicId} navigationVersion={navigation.navigationVersion} route={navigation.route} setRoute={(nextRoute) => navigate(nextRoute)} selectedEmployeeId={navigation.selectedEmployeeId} selectedAgentId={navigation.selectedAgentId} selectedKnowledgeId={navigation.selectedKnowledgeId} selectedConversationId={navigation.selectedConversationId} selectedClientId={navigation.selectedClientId} openClientRoute={(clientId) => navigate("salesClientDetail", clientId)} selectedChannelId={navigation.selectedChannelId} openChannelRoute={(channelId) => navigate("agentDetail", channelId)} selectedIntegrationId={navigation.selectedIntegrationId} openWebIntegrationRoute={(id) => navigate("webIntegrationSettings", id)} openServerRoute={(id) => navigate("externalServerSettings", id)} openScenarioRoute={(id) => navigate("scenarios", null, false, user.organizationPublicId, new URLSearchParams({ scenario: id }).toString())} resolveLegacyIntegrationRoute={(route, id) => navigate(route, id, true, user.organizationPublicId, window.location.search)} openServiceConnectionRoute={(id) => navigate("serviceConnection", id)} selectedSupportPortalId={navigation.selectedSupportPortalId} openSupportPortalRoute={(portalId) => navigate("supportPortalDetail", portalId)} portalSettingsSection={navigation.selectedPortalSection} openPortalSettingsRoute={(portalId, section) => navigate("supportPortalSettings", `${portalId}/${section ?? ""}`)} settingsSection={navigation.selectedSettingsSection} openSettingsRoute={(section) => navigate("settings", section)} openEmployeeRoute={(employeeId) => navigate("employeeDetail", employeeId)} openAgentRoute={(agentId) => navigate("agentDetail", agentId)} openKnowledgeRoute={(knowledgeId) => navigate("knowledgeDetail", knowledgeId)} openKnowledgeEditorRoute={(knowledgeId) => (knowledgeId === null ? navigate("knowledgeCreate") : navigate("knowledgeEdit", knowledgeId))} openConversationRoute={(conversationId) => navigate("chat", conversationId)} user={user} data={data} reload={loadData} onUserUpdated={refreshIdentity} onLogout={logout} onSwitchOrganization={switchOrganization} onOrganizationCreated={finishOrganizationCreate} />
+          {hasCapability(user, "conversations.call") && <IncomingCall viewerId={user.id} />}
         </RealtimeProvider>
       )}
     </ConfigProvider>

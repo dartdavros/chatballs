@@ -33,6 +33,13 @@ def queue_specialist_notice(*, conversation, participant, context):
 
 
 def customer_message_text(message):
+    if (message.system_params or {}).get("callSettingDisabled"):
+        return t("conversations.system.call_setting_disabled", language=customer_language(message.conversation.organization))
+    if (message.system_params or {}).get("customerInitiated"):
+        return t(
+            f"conversations.system.customer_{message.system_event}",
+            language=customer_language(message.conversation.organization),
+        )
     if message.system_event != SystemEvent.SPECIALIST_JOINED:
         return message.text
     return t(

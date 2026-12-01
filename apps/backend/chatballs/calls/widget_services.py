@@ -6,6 +6,7 @@ from django.utils import timezone
 from chatballs.calls.errors import CallConflict, CallInvalidTransition, CallTokenError
 from chatballs.calls.lifecycle import transition_call
 from chatballs.calls.models import (
+    PENDING_CALL_STATUSES,
     UNFINISHED_CALL_STATUSES,
     CallEndedBy,
     CallInvite,
@@ -36,7 +37,7 @@ def open_call_for_identity(*, identity: ConnectionIdentity) -> ResolvedInvite:
     if call is None:
         raise CallTokenError(t("webchat.no_active_invite"))
     invite = CallInvite.objects.select_for_update().get(call_session=call)
-    if invite.expires_at <= timezone.now():
+    if call.status in PENDING_CALL_STATUSES and invite.expires_at <= timezone.now():
         raise CallTokenError(t("webchat.no_active_invite"))
     if invite.opened_at is None:
         invite.opened_at = timezone.now()

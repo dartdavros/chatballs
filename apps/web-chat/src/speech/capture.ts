@@ -2,11 +2,12 @@ import { beginRecording, endRecording } from "./audioFocus";
 
 export type CapturePhase = "idle" | "permission" | "recording";
 export type CaptureLimit = "size" | "duration" | null;
+export type CaptureError = "unsupported" | "denied" | "formatError" | "size";
 type Events = {
   phase: (value: CapturePhase) => void;
   tick: (seconds: number) => void;
   complete: (audio: Blob, seconds: number, limit: CaptureLimit) => void;
-  error: (kind: "unsupported" | "denied" | "formatError") => void;
+  error: (kind: CaptureError) => void;
 };
 
 function mimeType(): string {
@@ -80,7 +81,7 @@ export class AudioCapture {
         this.release(recorder);
         this.setPhase("idle");
         if (audio.size) this.events.complete(audio, seconds, this.limit);
-        else this.events.error("formatError");
+        else this.events.error(this.limit === "size" ? "size" : "formatError");
       });
       recorder.start(100);
       this.setPhase("recording");
@@ -91,7 +92,8 @@ export class AudioCapture {
       stream?.getTracks().forEach((track) => track.stop());
       if (generation !== this.generation) return;
       this.release(this.recorder);
-      this.setPhase("idle"); this.events.error("denied");
+      this.setPhase("idle");
+      this.events.error(stream ? "formatError" : "denied");
     }
   }
 

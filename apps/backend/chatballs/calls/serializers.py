@@ -1,6 +1,6 @@
 from django.conf import settings
 
-from chatballs.calls.models import CallSession
+from chatballs.calls.models import CallSession, ParticipantSide
 from chatballs.calls.turn import turn_credentials
 from chatballs.identity.instance_settings import default_stun_urls, turn_config
 
@@ -34,7 +34,9 @@ def call_payload(call: CallSession) -> dict:
         "conversationId": call.conversation_id,
         "status": call.status,
         "kind": call.kind,
-        "initiatedByUserId": call.initiated_by_id,
+        "initiatedByUserId": call.initiated_by_id if call.initiator_side == ParticipantSide.STAFF else None,
+        "receivingUserId": call.initiated_by_id if call.initiator_side == ParticipantSide.CUSTOMER else None,
+        **_customer_direction(call),
         "deliveryConnectionId": call.delivery_connection_id,
         "requestedAt": _iso(call.requested_at),
         "acceptedAt": _iso(call.accepted_at),
@@ -54,6 +56,7 @@ def public_invite_payload(call: CallSession, expires_at) -> dict:
         "status": call.status,
         "kind": call.kind,
         "expiresAt": expires_at.isoformat(),
+        **_customer_direction(call),
         "staffName": _staff_label(call),
     }
 
@@ -90,6 +93,11 @@ def public_call_state_payload(call: CallSession) -> dict:
         "status": call.status,
         "kind": call.kind,
         "staffName": _staff_label(call),
+        **_customer_direction(call),
         "endedBy": call.ended_by or None,
         "durationSeconds": call.duration_seconds,
     }
+
+
+def _customer_direction(call: CallSession) -> dict:
+    return {"initiatorSide": call.initiator_side} if call.initiator_side == ParticipantSide.CUSTOMER else {}

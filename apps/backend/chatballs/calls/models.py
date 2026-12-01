@@ -21,9 +21,12 @@ class CallStatus(models.TextChoices):
     EXPIRED = "EXPIRED", "Истёк"
 
 
-UNFINISHED_CALL_STATUSES = (
+PENDING_CALL_STATUSES = (
     CallStatus.REQUESTED,
     CallStatus.RINGING,
+)
+UNFINISHED_CALL_STATUSES = (
+    *PENDING_CALL_STATUSES,
     CallStatus.ACCEPTED,
     CallStatus.CONNECTING,
     CallStatus.ACTIVE,
@@ -80,10 +83,14 @@ class CallSession(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization = models.ForeignKey("identity.Organization", on_delete=models.PROTECT, related_name="call_sessions")
     conversation = models.ForeignKey("conversations.Conversation", on_delete=models.PROTECT, related_name="call_sessions")
-    initiated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="initiated_calls")
+    initiated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="initiated_calls", null=True)
+    # For customer-initiated calls, initiated_by reserves the receiving staff slot.
+    initiator_side = models.CharField(max_length=16, choices=ParticipantSide.choices, default=ParticipantSide.STAFF)
     status = models.CharField(max_length=16, choices=CallStatus.choices, default=CallStatus.REQUESTED, db_index=True)
     kind = models.CharField(max_length=8, choices=CallKind.choices, default=CallKind.AUDIO, db_index=True)
     requested_at = models.DateTimeField(auto_now_add=True)
+    queue_deadline = models.DateTimeField(null=True, blank=True)
+    offer_expires_at = models.DateTimeField(null=True, blank=True)
     accepted_at = models.DateTimeField(null=True, blank=True)
     connected_at = models.DateTimeField(null=True, blank=True)
     ended_at = models.DateTimeField(null=True, blank=True)
@@ -112,7 +119,11 @@ class CallSession(models.Model):
                 name="uniq_unfinished_call_initiator",
             ),
         ]
-        indexes = [models.Index(fields=["organization", "status"])]
+        indexes = [
+            models.Index(fields=["organization", "status"]),
+            models.Index(fields=["organization", "status", "requested_at"], name="call_queue_waiting_idx",
+                         condition=models.Q(queue_deadline__isnull=False)),
+        ]
 
     def __str__(self) -> str:
         return f"call:{self.id}/{self.status}"
@@ -122,6 +133,19 @@ class CallSession(models.Model):
         if self.connected_at is None or self.ended_at is None:
             return None
         return max(0, int((self.ended_at - self.connected_at).total_seconds()))
+
+
+class CallOffer(TenantRelationModel):
+    tenant_relation_fields = ("call_session",)
+    call_session = models.ForeignKey(CallSession, on_delete=models.CASCADE, related_name="offers")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    offered_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["call_session", "user"], name="uniq_call_offer_user"),
+        ]
+        indexes = [models.Index(fields=["organization", "user", "-offered_at"], name="call_offer_last_by_user_idx")]
 
 
 class CallInvite(TenantRelationModel):

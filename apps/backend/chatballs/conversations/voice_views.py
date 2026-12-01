@@ -124,4 +124,5 @@ class ConversationVoiceView(ConversationViewBase):
         return reply_response(send_voice_reply(context=request.tenant_context,
             conversation_id=conversation_id, upload=request.FILES.get("audio"),
             duration=request.data.get("duration", 0),
+            reply_to=request.data.get("replyTo"),
             operation_id=request.headers.get("Idempotency-Key"), request=request))

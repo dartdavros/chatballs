@@ -13,10 +13,12 @@ type Props = {
   call: ApiCall | null;
   requestedKind: ApiCall["kind"] | null;
   access: CallAccess | null;
+  resume?: boolean;
   errorText: string;
   onCallChange: (call: ApiCall) => void;
   onCancel: () => void;
   onRetry: () => void;
+  onAnswer?: () => Promise<boolean>;
   onClose: () => void;
 };
 

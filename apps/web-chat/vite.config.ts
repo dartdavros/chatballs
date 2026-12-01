@@ -27,6 +27,7 @@ export default defineConfig(({ mode }) => {
       watch: env.VITE_DEV_POLL ? { usePolling: true, interval: 1000 } : undefined,
       proxy: devApiTarget ? {
         "/api": { target: devApiTarget, changeOrigin: false },
+        "/ws/calls/": { target: devApiTarget, changeOrigin: false, ws: true },
         "/chat-widget.js": { target: devApiTarget, changeOrigin: false },
       } : undefined,
       host: true,

@@ -17,9 +17,10 @@ from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
 from chatballs.calls import signaling
 from chatballs.calls.errors import CallTokenError
-from chatballs.calls.models import TERMINAL_CALL_STATUSES, ParticipantSide
+from chatballs.calls.models import PENDING_CALL_STATUSES, TERMINAL_CALL_STATUSES, ParticipantSide
 from chatballs.calls.permissions import staff_call_access_valid
 from chatballs.calls.services import authorize_call_access_context
+from chatballs.i18n import t
 from chatballs.tenancy.database import run_tenant_operation
 
 logger = logging.getLogger(__name__)
@@ -123,6 +124,8 @@ class CallSignalingConsumer(AsyncJsonWebsocketConsumer):
             claims, call, context = await database_sync_to_async(
                 lambda: authorize_call_access_context(token=token)
             )()
+            if call.queue_deadline and call.status in PENDING_CALL_STATUSES:
+                raise CallTokenError(t("calls.invite_cannot_accept"))
         except CallTokenError:
             self._cancel_auth_deadline()
             await self.send_json({"type": "error", "code": "AUTH_FAILED"})

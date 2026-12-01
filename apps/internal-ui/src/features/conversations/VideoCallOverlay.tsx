@@ -27,10 +27,12 @@ type Props = {
   call: ApiCall | null;
   requestedKind?: ApiCall["kind"] | null;
   access: CallAccess | null;
+  resume?: boolean;
   errorText: string;
   onCallChange: (call: ApiCall) => void;
   onCancel: () => void;
   onRetry: () => void;
+  onAnswer?: () => Promise<boolean>;
   onClose: () => void;
 };
 
@@ -38,7 +40,7 @@ export function VideoCallOverlay(props: Props) {
   const call = props.call;
   const rtc = useCallRtcSession({
     resetKey: call?.id ?? "",
-    previewEnabled: props.open && call?.status === "ACCEPTED",
+    previewEnabled: props.open && (call?.status === "ACCEPTED" || (call?.status === "RINGING" && call.initiatorSide === "CUSTOMER")),
     accessToken: props.access?.accessToken ?? "",
     side: "STAFF",
     iceServers: props.access?.iceServers ?? [],
@@ -56,11 +58,20 @@ export function VideoCallOverlay(props: Props) {
   useEffect(() => {
     if (!props.open || isTerminalCallStatus(call?.status)) rtc.stop();
   }, [props.open, call?.status, rtc.stop]);
-  useLoopingAudio("/audio/ringtone.mp3", props.open && mode === "ringing", 0.5);
+  const incoming = call?.initiatorSide === "CUSTOMER" && call.status === "RINGING";
+  useEffect(() => {
+    if (props.resume && props.open && props.access && rtc.connectionPhase === "idle" && call
+      && !TERMINAL[call.status]) void rtc.start();
+  }, [props.resume, props.open, props.access, call?.status, rtc.connectionPhase, rtc.start]);
+  useLoopingAudio("/audio/ringtone.mp3", props.open && (mode === "ringing" || incoming), 0.5);
+  async function join() {
+    if (incoming && (!(await rtc.prepare()) || !(await props.onAnswer?.()))) return;
+    await rtc.start();
+  }
   // Без useMemo: `props` — новый объект на каждом рендере, поэтому обёртка всё
   // равно пересчитывалась каждый раз, а идентичность результата никому не нужна
   // (CallView не мемоизирован). Как в AudioCallOverlay — считаем на месте.
-  const status = buildStatus(props, rtc.connectionPhase, rtc.mediaIssue, rtc.restart, rtc.prepare, rtc.start);
+  const status = buildStatus(props, rtc.connectionPhase, rtc.mediaIssue, rtc.restart, rtc.prepare, join);
 
   if (!props.dialog) return null;
   const channel = providerMeta[props.dialog.channel];
@@ -78,7 +89,7 @@ export function VideoCallOverlay(props: Props) {
     }
     const token = props.access?.accessToken;
     try {
-      if (token) props.onCallChange(await endCallByAccess(token));
+      if (token) props.onCallChange({ ...call, ...await endCallByAccess(token) });
       else props.onCancel();
     } catch {
       props.onCancel();
@@ -112,8 +123,8 @@ export function VideoCallOverlay(props: Props) {
         joining={rtc.preparing || rtc.connectionPhase === "connecting"}
         onToggleMic={rtc.toggleMic}
         onToggleCam={rtc.toggleCam}
-        onJoin={() => void rtc.start()}
-        onCancel={mode === "ringing" ? props.onCancel : () => void endAndClose()}
+        onJoin={() => void join()}
+        onCancel={mode === "ringing" || incoming ? props.onCancel : () => void endAndClose()}
         onEnd={() => void finish()}
         onClose={() => void endAndClose()}
       />
@@ -123,7 +134,7 @@ export function VideoCallOverlay(props: Props) {
 
 function resolveMode(call: ApiCall | null, errorText: string, connection: string, mediaIssue: string): CallViewMode {
   if (errorText || !call || TERMINAL[call.status] || connection === "failed" || mediaIssue === "devices" || mediaIssue === "unsupported") return "status";
-  if (call.status === "REQUESTED" || call.status === "RINGING") return "ringing";
+  if (call.status === "REQUESTED" || call.status === "RINGING") return call.initiatorSide === "CUSTOMER" ? "precall" : "ringing";
   if (call.status === "ACCEPTED" && connection === "idle") return "precall";
   if (connection === "reconnecting") return "reconnecting";
   if (call.status === "ACTIVE" || connection === "connected") return "active";
@@ -131,7 +142,11 @@ function resolveMode(call: ApiCall | null, errorText: string, connection: string
 }
 
 function buildStatus(props: Props, connection: string, mediaIssue: string, onReconnect: () => void, onPrepare: () => void, onJoin: () => void): CallViewStatus | undefined {
-  if (props.errorText) return { icon: "alert", tone: "error", title: t("conversations.could_not_request_call"), caption: props.errorText };
+  if (props.errorText) return {
+    icon: "alert", tone: "error", title: t("conversations.could_not_request_call"), caption: props.errorText,
+    actions: props.call?.initiatorSide === "CUSTOMER" && props.call.status === "RINGING"
+      ? [{ label: t("common.try_again"), kind: "primary", onClick: onJoin }] : undefined,
+  };
   if (mediaIssue === "unsupported") return { icon: "unsupported", tone: "error", title: t("conversations.video_calls_not_supported"), caption: t("conversations.update_browser_or_open_link") };
   if (mediaIssue === "devices") return {
     icon: "alert",

@@ -1,0 +1,21 @@
+.call-queue-settings .call-queue-group {
+  justify-content: space-between;
+}
+
+.call-queue-settings .call-queue-group > .queue-policy-actions {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .call-queue-settings .call-queue-select-row,
+  .call-queue-settings .call-queue-group {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .call-queue-settings .call-queue-select-row > div,
+  .call-queue-settings .call-queue-group > .queue-policy-actions {
+    flex-basis: 100%;
+  }
+}

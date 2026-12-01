@@ -1,0 +1,32 @@
+/* Same geometry as the original preview's inline composer wrappers. */
+.cb-composer-action-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.cb-composer-action-row[data-voice-active="true"] {
+  align-items: center;
+}
+
+.cb-composer-input-area {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+
+.cb-composer-input-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.cb-composer-action-row[data-voice-active="true"] .cb-composer-input-content {
+  visibility: hidden;
+}
+
+/* Retain the baseline pulse: opacity changes only, never vertical position. */
+@keyframes cbVoiceRecordingPulse {
+  0%, 80%, 100% { opacity: 0.25; }
+  40% { opacity: 1; }
+}

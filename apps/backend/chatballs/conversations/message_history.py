@@ -14,7 +14,9 @@ MESSAGE_WINDOW_SIZE = 50
 
 def message_history(conversation, params):
     limit = window_size(params, default=MESSAGE_WINDOW_SIZE)
-    messages = conversation_messages(conversation).select_related("externalagentdeliveryitem__delivery__request")
+    messages = conversation_messages(conversation).select_related(
+        "externalagentdeliveryitem__delivery__request", "reply_to__author_user",
+    )
     after = cursor_id(params, "after")
     if after is not None:
         payload = window_payload(

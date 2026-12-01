@@ -59,6 +59,8 @@ def domain_operation(action, *, capability="conversations.operate", guard=None):
                         )
                         if "text" in kwargs and message.text != kwargs["text"]:
                             raise ValidationError(t("transfers.operation_invalid"))
+                        if "reply_to_id" in kwargs and message.reply_to_id != kwargs["reply_to_id"]:
+                            raise ValidationError(t("transfers.operation_invalid"))
                         return message
                     if action == "ASSIGNED" and prior.responsible_id != (
                         kwargs["assignee"].pk if kwargs["assignee"] else None

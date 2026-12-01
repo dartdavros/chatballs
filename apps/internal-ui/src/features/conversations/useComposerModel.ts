@@ -13,6 +13,7 @@ import { useComposerTemplates } from "./useComposerTemplates";
 import { useReplyAssistance } from "./useReplyAssistance";
 import { useEmailComposerDraft } from "./useEmailComposerDraft";
 import { useVoiceRecorder } from "./useVoiceRecorder";
+import { useConversationReply } from "./ConversationReplyContext";
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
@@ -38,11 +39,17 @@ export function useComposerModel({ conversationId, onSent, onCommentSaved, comme
   // Ключи, которые сервер назвал незаполненными при отправке.
   const [serverUnfilled, setServerUnfilled] = useState<string[]>([]);
   const editorRef = useRef<TokenEditorHandle>(null);
+  const reply = useConversationReply();
   const fieldRef = useRef<HTMLDivElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
   const comment = useCommentSubmit(conversationId, onCommentSaved);
   const isComment = audience === "comment";
   useEffect(() => { if (commentOnly) setAudience("comment"); }, [commentOnly, conversationId]);
+  useEffect(() => {
+    if (!reply.selected || commentOnly) return;
+    setAudience("reply");
+    editorRef.current?.focus();
+  }, [reply.selected, commentOnly]);
   const busy = sending || comment.sending || Boolean(isEmail && email.mail?.busy);
   const assist = useReplyAssistance(conversationId, setSendError);
   const { linked, unlink } = assist;
@@ -64,7 +71,9 @@ export function useComposerModel({ conversationId, onSent, onCommentSaved, comme
   const recorder = useVoiceRecorder({
     onSend: async (audio, duration) => {
       if (conversationId == null) return;
-      await sendVoiceMessage(conversationId, audio, duration);
+      const target = reply.selected;
+      await sendVoiceMessage(conversationId, audio, duration, target?.id);
+      if (target) reply.clear(target);
       onSent();
     },
   });
@@ -72,6 +81,7 @@ export function useComposerModel({ conversationId, onSent, onCommentSaved, comme
   function switchAudience(next: ComposerAudience) {
     if (commentOnly && next !== "comment") return;
     if (next === audience || busy) return;
+    if (next !== "reply") reply.clear();
     setAudience(next);
     setCarriedToReply(audience === "comment" && next === "reply" && text.trim() !== "");
     editorRef.current?.focus();
@@ -98,20 +108,23 @@ export function useComposerModel({ conversationId, onSent, onCommentSaved, comme
     if (!value && !attachment) return;
     setSending(true);
     setSendError("");
+    const target = reply.selected;
     try {
       if (isEmail) {
         if (await email.send()) onSent();
         return;
       }
       if (attachment) {
-        await sendFileMessage(conversationId, attachment, value);
+        await sendFileMessage(conversationId, attachment, value, target?.id);
         setAttachment(null);
       } else if (linked) {
-        await assist.send(value);
+        if (target) await assist.send(value, target.id);
+        else await assist.send(value);
       } else {
-        await sendOperatorMessage(conversationId, value);
+        await sendOperatorMessage(conversationId, value, target?.id);
       }
       setText("");
+      if (target) reply.clear(target);
       setCarriedToReply(false);
       onSent();
     } catch (error) {
@@ -148,6 +161,6 @@ export function useComposerModel({ conversationId, onSent, onCommentSaved, comme
     text, changeText, audience, switchAudience, carriedToReply, isComment, busy,
     sendError: sendError || email.mail?.error || "", email, isEmail, attachment, removeAttachment: () => setAttachment(null),
     editorRef, fieldRef, mirrorRef, comment, assist, mark, templates, unfilled, recorder,
-    insertEmoji, send, pickFile, insertDraft,
+    insertEmoji, send, pickFile, insertDraft, reply,
   };
 }

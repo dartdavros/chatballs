@@ -32,9 +32,12 @@ def call_allowed(integration: Integration | None, kind: str) -> bool:
     return integration.video_calls_enabled if kind == "VIDEO" else integration.audio_calls_enabled
 
 
-def features_payload(integration: Integration | None) -> dict[str, bool]:
+def call_features_payload(integration: Integration | None) -> dict[str, bool]:
     return {
-        "voiceMessages": voice_messages_allowed(integration),
         "audioCalls": call_allowed(integration, "AUDIO"),
         "videoCalls": call_allowed(integration, "VIDEO"),
     }
+
+
+def features_payload(integration: Integration | None) -> dict[str, bool]:
+    return {"voiceMessages": voice_messages_allowed(integration), **call_features_payload(integration)}

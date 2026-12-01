@@ -84,6 +84,7 @@ class PublicWebChatWidgetTests(TestCase):
         # Голосовое из виджета: multipart → VOICE-сообщение, диалог уходит
         # оператору; аудио отдаётся только владельцу токена сессии.
         from django.core.files.uploadedfile import SimpleUploadedFile
+        from uuid import uuid4
 
         from chatballs.conversations.models import (
             ControlMode,
@@ -96,16 +97,20 @@ class PublicWebChatWidgetTests(TestCase):
         self.client.post("/api/v1/webchat/consent/", {"consentVersion": "v1"}, format="json", headers={"Authorization": f"Bearer {token}"})
         from chatballs.speech.test_formats import encode
 
-        posted = self.client.post(
-            "/api/v1/webchat/messages/",
-            data={
-                "audio": SimpleUploadedFile("voice.webm", encode(4, "webm"), content_type="text/plain"),
-                "duration": "999",
-            },
-            format="multipart",
-            headers={"Authorization": f"Bearer {token}"},
-        )
-        self.assertEqual(posted.status_code, 201)
+        audio = encode(4, "webm")
+        operation_id = str(uuid4())
+        for _ in range(2):
+            posted = self.client.post(
+                "/api/v1/webchat/messages/",
+                data={
+                    "audio": SimpleUploadedFile("voice.webm", audio, content_type="text/plain"),
+                    "duration": "999",
+                    "operationId": operation_id,
+                },
+                format="multipart",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            self.assertEqual(posted.status_code, 201)
 
         conversation = Conversation.objects.get(channel=self.channel)
         message = conversation.messages.get(kind=MessageKind.VOICE)

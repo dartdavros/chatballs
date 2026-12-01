@@ -19,10 +19,10 @@ describe("participant messages in customer history", () => {
       ]}
     />);
     expect(html).toContain("Анна Ким");
-    expect(html).toContain("Мария</span>");
+    expect(html).toContain('data-message-name="true">Мария</div>');
     for (const id of [1, 3]) expect(html).toContain(`/messages/${id}/author-avatar/?token=session%2Btoken`);
     expect(html).not.toContain("/messages/4/author-avatar/");
-    expect(html).toContain("Игорь</span>");
+    expect(html).toContain('data-message-name="true">Игорь</div>');
     expect(html).toContain("К диалогу подключился специалист Мария.");
     expect(html).toContain("background:var(--cb-neutral-bg, #eceef2)");
     expect(html).not.toContain("specialist_joined");

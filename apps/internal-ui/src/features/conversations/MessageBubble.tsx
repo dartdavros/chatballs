@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 
 import { Icon } from "../../shared/icons";
+import "./message-reply.css";
 
 // Сообщения (решение 4a): у клиента аватара нет — он в шапке; исходящие справа
 // с аватаром AI/сотрудника, подписью и отметкой доставки. Внутренний
 // комментарий стоит там же, где реплики сотрудников, но клиенту не уходит:
 // замок в подписи вместо отметки доставки.
-export function MessageBubble({ side, internal = false, confirmed = true, actor, actorColor, authorInitials, authorAvatarUrl, time, children, formatted, footer, note }: { side: "ai" | "client" | "operator"; internal?: boolean; confirmed?: boolean; actor?: string; actorColor?: string; authorInitials?: string; authorAvatarUrl?: string | null; time: string; children: ReactNode; formatted?: boolean; footer?: ReactNode; note?: ReactNode }) {
+export function MessageBubble({ side, internal = false, confirmed = true, actor, actorColor, authorInitials, authorAvatarUrl, time, children, formatted, footer, note, quote, replyAction }: { side: "ai" | "client" | "operator"; internal?: boolean; confirmed?: boolean; actor?: string; actorColor?: string; authorInitials?: string; authorAvatarUrl?: string | null; time: string; children: ReactNode; formatted?: boolean; footer?: ReactNode; note?: ReactNode; quote?: ReactNode; replyAction?: ReactNode }) {
   return (
     <div className={`sales-message ${side}${internal ? " is-internal" : ""}`}>
       {side !== "client" && (
@@ -16,7 +17,7 @@ export function MessageBubble({ side, internal = false, confirmed = true, actor,
       )}
       <div className={`sales-message-content${formatted ? " has-snapshot" : ""}`}>
         {actor && <strong style={actorColor ? { color: actorColor } : undefined}>{internal && <Icon name="lock" size={11} strokeWidth={2.2} />}{actor}</strong>}
-        <div>{children}</div>
+        <div className={replyAction ? "has-message-reply" : undefined}>{quote}{children}{replyAction}</div>
         <small>{footer}{time}{side !== "client" && !internal && confirmed && <Icon name="check" size={13} />}</small>
         {note}
       </div>

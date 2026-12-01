@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { ChannelGlyph } from "../../shared/badges";
 import { SwitchButton } from "../../shared/form-controls";
+import { LoadingState } from "../../shared/ui";
 import { CallsRelayCard } from "./CallsRelayCard";
+import { CallQueueSettingsCard, type CallQueueEntry, type CallQueueGroup, type CallQueuePolicy } from "./CallQueueSettingsCard";
 import { t } from "../../i18n";
 
 // «Голосовые и звонки» (Настройки): матрица точек входа × функции. Что
@@ -12,9 +14,7 @@ import { t } from "../../i18n";
 // Ниже матрицы — relay TURN: включать звонки и чинить их прохождение через
 // строгий NAT это одна задача, поэтому настройка живёт здесь же.
 
-type EntryPoint = {
-  id: number;
-  name: string;
+type EntryPoint = CallQueueEntry & {
   provider: string;
   isActive: boolean;
   agentName: string;
@@ -25,6 +25,8 @@ type EntryPoint = {
 };
 
 type Flag = "voiceMessages" | "audioCalls" | "videoCalls";
+type Communication = { items: EntryPoint[]; groups: CallQueueGroup[] };
+type EntryPatch = { id: number; callQueue?: CallQueuePolicy } & Partial<Record<Flag, boolean>>;
 
 const BASE = "/api/v1/company/administration/communication/";
 const COLUMNS: Array<[Flag, string]> = [["voiceMessages", t("settings.voice_messages")], ["audioCalls", t("settings.audio_calls")], ["videoCalls", t("settings.video_calls")]];
@@ -32,27 +34,36 @@ const COLUMNS: Array<[Flag, string]> = [["voiceMessages", t("settings.voice_mess
 // Relay — настройка установки, а не организации: менять его может только
 // администратор установки, поэтому право приходит отдельным флагом.
 export function CommunicationSettingsCard({ canManage, canManageRelay }: { canManage: boolean; canManageRelay: boolean }) {
-  const [items, setItems] = useState<EntryPoint[] | null>(null);
+  const [data, setData] = useState<Communication | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [errorText, setErrorText] = useState("");
 
   useEffect(() => {
-    api<{ items: EntryPoint[] }>(BASE).then((payload) => setItems(payload.items)).catch(() => setErrorText(t("settings.could_not_load_entry_points")));
+    api<Communication>(BASE).then(setData).catch(() => setErrorText(t("settings.could_not_load_entry_points")));
   }, []);
 
-  if (!items) return null;
+  if (!data) return errorText
+    ? <div className="settings-section-error" role="alert">{errorText}</div>
+    : <LoadingState />;
+
+  const { items, groups } = data;
+
+  async function patch(entry: EntryPatch) {
+    setBusyId(entry.id);
+    try {
+      setData(await api<Communication>(BASE, { method: "PATCH", body: JSON.stringify({ items: [entry] }) }));
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function toggle(item: EntryPoint, flag: Flag) {
     if (!canManage || busyId != null) return;
-    setBusyId(item.id);
     setErrorText("");
     try {
-      const payload = await api<{ items: EntryPoint[] }>(BASE, { method: "PATCH", body: JSON.stringify({ items: [{ id: item.id, [flag]: !item[flag] }] }) });
-      setItems(payload.items);
+      await patch({ id: item.id, [flag]: !item[flag] });
     } catch (error) {
       setErrorText(error instanceof Error ? error.message : t("common.could_not_save"));
-    } finally {
-      setBusyId(null);
     }
   }
 
@@ -87,6 +98,8 @@ export function CommunicationSettingsCard({ canManage, canManageRelay }: { canMa
       {items.length > 0 && (
         <p className="settings-section-note">{t("settings.voice_messages_sent_by_customer")}</p>
       )}
+      <CallQueueSettingsCard entries={items} groups={groups} canManage={canManage} busy={busyId != null}
+        save={(id, callQueue) => patch({ id, callQueue })} />
       <CallsRelayCard canManage={canManageRelay} />
     </>
   );

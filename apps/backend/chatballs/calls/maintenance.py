@@ -9,16 +9,18 @@ from django.utils import timezone
 from chatballs.calls.errors import CallInvalidTransition
 from chatballs.calls.lifecycle import transition_call
 from chatballs.calls.models import CallEndedBy, CallSession, CallStatus
+from chatballs.calls.queue_routing import dispatch_waiting_calls
 
 
 def expire_stale_calls(context) -> int:
     now = timezone.now()
-    finished = 0
+    finished = dispatch_waiting_calls(context)
 
     # Приглашение истекло: доставленное — MISSED (клиент не ответил),
     # недоставленное — EXPIRED.
     pending = CallSession.objects.filter(
         organization=context.organization,
+        queue_deadline__isnull=True,
         status__in=[CallStatus.REQUESTED, CallStatus.RINGING],
         invite__expires_at__lte=now,
     ).values_list("id", "status")

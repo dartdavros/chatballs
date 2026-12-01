@@ -17,7 +17,7 @@
   }
 
   var open = false, frame = null, shell = null, unread = false, callActive = false, expanded = false;
-  var animating = false, pendingAppearance = null;
+  var animating = false, pendingAppearance = null, videoLayout = false;
   var api = window.ChatballsChat = window.ChatballsChat || {};
   window.ChatballsChat = api; // legacy alias для уже встроенных хостов
 
@@ -37,7 +37,7 @@
     shell.style.cssText = "position:fixed;width:" + PANEL_WIDTH.normal + ";height:" + panelHeight() + ";z-index:2147483001;display:none;transition:width .32s cubic-bezier(.4,0,.2,1),height .32s cubic-bezier(.4,0,.2,1);";
     frame = document.createElement("iframe");
     frame.src = panelUrl;
-    frame.allow = "microphone 'src'";
+    frame.allow = "camera 'src'; microphone 'src'; fullscreen 'src'";
     frame.title = "Чат";
     frame.style.cssText = "width:100%;height:100%;border:none;border-radius:24px;box-shadow:0 12px 40px rgba(0,0,0,0.18);background:transparent;display:block;transform-origin:0 0;";
     shell.appendChild(frame);
@@ -62,6 +62,10 @@
       if (d.type === "chatballs-visitor-ready") notifyVisitorState();
       if (d.type === "chatballs-chat-close") setOpen(false);
       if (d.type === "chatballs-chat-layout-request") notifyLayout();
+      if (d.type === "chatballs-video-layout") {
+        videoLayout = d.active === true;
+        layoutShell();
+      }
       if (d.type === "chatballs-chat-expand") setExpanded(Boolean(d.expanded));
       if (d.type === "chatballs-chat-unread") {
         unread = Boolean(d.unread);
@@ -88,12 +92,15 @@
   // На телефоне плавающее окно не помещается: панель занимает весь экран,
   // разворачивать её уже некуда, а закрывают её кнопкой в шапке.
   var mobile = window.matchMedia("(max-width: 480px)");
+  var landscape = window.matchMedia("(orientation: landscape)");
+  var rotatedPhone = window.matchMedia("(orientation: landscape) and (pointer: coarse) and (max-height: 540px)");
+  function fullPanel() { return mobile.matches || (videoLayout && rotatedPhone.matches); }
 
-  function panelRadius() { return mobile.matches ? 0 : 24; }
+  function panelRadius() { return fullPanel() ? 0 : 24; }
 
   function layoutShell() {
     if (!shell) return;
-    var full = mobile.matches;
+    var full = fullPanel();
     shell.style.top = full ? "0" : "";
     shell.style.left = full ? "0" : appearance.position === "left" ? "24px" : "";
     shell.style.right = full ? "0" : appearance.position === "right" ? "24px" : "";
@@ -109,12 +116,12 @@
   // Сама панель ширину экрана не видит: в iframe её вьюпорт — это окно
   // виджета. Поэтому про полноэкранный режим ей говорит лоадер.
   function notifyLayout() {
-    try { frame.contentWindow.postMessage({ type: "chatballs-chat-layout", fullscreen: mobile.matches }, origin); } catch (_) {}
+    try { frame.contentWindow.postMessage({ type: "chatballs-chat-layout", fullscreen: fullPanel(), landscape: landscape.matches }, origin); } catch (_) {}
   }
 
   // Пока панель на весь экран, кнопка висела бы поверх поля ввода.
   function showLauncher() {
-    var hidden = open && mobile.matches;
+    var hidden = open && fullPanel();
     if (hidden) btn.style.setProperty("opacity", "0", "important");
     else btn.style.removeProperty("opacity");
     btn.style.pointerEvents = hidden ? "none" : "";
@@ -122,6 +129,10 @@
 
   if (mobile.addEventListener) mobile.addEventListener("change", layoutShell);
   else if (mobile.addListener) mobile.addListener(layoutShell);
+  if (landscape.addEventListener) landscape.addEventListener("change", layoutShell);
+  else if (landscape.addListener) landscape.addListener(layoutShell);
+  if (rotatedPhone.addEventListener) rotatedPhone.addEventListener("change", layoutShell);
+  else if (rotatedPhone.addListener) rotatedPhone.addListener(layoutShell);
 
   function setExpanded(next) {
     expanded = next;

@@ -12,4 +12,5 @@ export { VOICE_WAVE_BARS, voiceWaveHeights } from "./voice/voiceWave";
 
 export { ClientFieldControl } from "./fields/ClientFieldControl";
 export { PreparedMessage, type PreparedContent } from "./messages/PreparedMessage";
+export { MessageReplyQuote, ReplyIcon, type MessageQuote } from "./messages/MessageReply";
 export { snapshotDocument, snapshotText } from "./messages/snapshot";

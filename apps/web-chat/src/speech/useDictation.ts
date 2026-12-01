@@ -54,7 +54,7 @@ export function useDictation({ token, hostOrigin, settings, onResult }: {
     maxBytes: settings?.maxRecordingBytes ?? 10 * 1024 * 1024,
     maxSeconds: settings?.maxDictationSeconds ?? 60,
     onComplete: (audio, _seconds, stoppedBy) => { void transcribe(audio, stoppedBy); },
-    onError: setNotice,
+    onError: (kind) => setNotice(kind === "size" ? "limitError" : kind),
   });
 
   useEffect(() => {

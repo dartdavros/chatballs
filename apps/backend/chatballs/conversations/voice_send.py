@@ -23,7 +23,7 @@ ALLOWED_AUDIO_TYPES = ("audio/ogg", "audio/webm", "audio/mpeg", "audio/mp4", "au
 
 
 @media_operation(MessageKind.VOICE)
-def send_voice_reply(*, context, conversation, upload, duration=0, operation_id=None, request=None):
+def send_voice_reply(*, context, conversation, upload, duration=0, operation_id=None, request=None, reply_to_id=None):
     if conversation.lifecycle != LifecycleState.OPEN:
         return problem("conversations.closed", 409)
     connection = conversation.connection
@@ -52,7 +52,7 @@ def send_voice_reply(*, context, conversation, upload, duration=0, operation_id=
         return problem("conversations.voice_send_failed", 502)
     message = Message.objects.create(conversation=conversation, author_type=MessageAuthor.OPERATOR,
         author_user=context.actor_user, kind=MessageKind.VOICE, audio_content_type=content_type,
-        duration_seconds=duration)
+        duration_seconds=duration, reply_to_id=reply_to_id)
     suffix = "ogg" if "ogg" in content_type else content_type.rsplit("/", 1)[-1]
     message.audio.save(f"voice.{suffix}", ContentFile(content), save=False)
     message.save(update_fields=["audio"])

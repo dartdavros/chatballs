@@ -14,6 +14,14 @@ def with_operator_authors(messages, session):
     )
 
 
+def with_reply_authors(messages, session):
+    return messages.select_related("reply_to__author_user").annotate(
+        reply_author_in_organization=Exists(OrganizationMembership.objects.filter(
+            organization_id=session.organization_id, user_id=OuterRef("reply_to__author_user_id"),
+        )),
+    )
+
+
 def operator_author(message):
     if message.author_type == MessageAuthor.OPERATOR and message.author_in_organization:
         return message.author_user

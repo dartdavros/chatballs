@@ -38,12 +38,18 @@ ONBOARDING = obj(operationMode=MODE,
         "employeeInvited", "platformConfigured", "firstConversation"))))
 ONBOARDING_INPUT = obj(action=replace(enum(("dismiss", "complete", "restart"), "native.settings.onboarding"), title_key="native.settings.action"))
 COMMUNICATION_FIELDS = {key: field(key, "boolean") for key in ("voiceMessages", "audioCalls", "videoCalls")}
+CALL_QUEUE = obj(
+    groupIds=TypeSpec("array", required=True, items=TypeSpec("integer")),
+    ringSeconds=TypeSpec("integer", required=True),
+    waitSeconds=TypeSpec("integer", required=True),
+)
 COMMUNICATION_INPUT = obj(items=TypeSpec("array", required=True, items=obj(
-    id=TypeSpec("integer", required=True), **COMMUNICATION_FIELDS)))
+    id=TypeSpec("integer", required=True), callQueue=CALL_QUEUE, **COMMUNICATION_FIELDS)))
 COMMUNICATION = obj(items=TypeSpec("array", items=obj(id=TypeSpec("integer"), name=field("connectionName"),
     provider=replace(enum(("MAX", "TELEGRAM", "VK", "WEB", "EMAIL"), "native.report_transport"), title_key="native.settings.provider"),
     isActive=field("isActive", "boolean"), agentName=field("agentName"), supportsCalls=field("supportsCalls", "boolean"),
-    **COMMUNICATION_FIELDS)))
+    callQueue=replace(CALL_QUEUE, nullable=True), **COMMUNICATION_FIELDS)),
+    groups=TypeSpec("array", items=obj(id=TypeSpec("integer"), name=field("name"))))
 FILTER = obj(value=field("value"), label=field("label"))
 AUDIT_ITEM = obj(id=TypeSpec("integer"), createdAt=field("createdAt", "datetime"),
     actorId=field("actorId", "integer", nullable=True), actor=field("actor"), actorEmail=field("actorEmail"),

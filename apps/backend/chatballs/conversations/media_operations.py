@@ -7,6 +7,7 @@ from rest_framework.exceptions import ValidationError
 
 from chatballs.conversations.domain_event_models import ConversationEvent
 from chatballs.conversations.domain_events import record_public_reply
+from chatballs.conversations.message_replies import reply_target_id
 from chatballs.conversations.models import Conversation, Message
 from chatballs.conversations.operator_reply import reply_conversation
 from chatballs.conversations.reply_access import lock_for_reply, require_human_reply
@@ -28,6 +29,7 @@ def media_operation(kind):
                 try:
                     reply_conversation(context, conversation_id)
                     conversation = lock_for_reply(context=context, conversation_id=conversation_id)
+                    target_id = reply_target_id(conversation, values.pop("reply_to", None), lock=True)
                     prior = ConversationEvent.objects.filter(organization_id=context.organization_id,
                         operation_id=operation_id).first()
                     if prior:
@@ -38,11 +40,11 @@ def media_operation(kind):
                             raise ValidationError(t("transfers.operation_invalid"))
                         message = Message.objects.get(conversation_id=conversation_id,
                             external_id=f"operation:{operation_id}")
-                        if message.kind != kind:
+                        if message.kind != kind or message.reply_to_id != target_id:
                             raise ValidationError(t("transfers.operation_invalid"))
                         return message
                     outcome = function(context=context, conversation=conversation,
-                        operation_id=operation_id, request=request, **values)
+                        operation_id=operation_id, request=request, reply_to_id=target_id, **values)
                     if isinstance(outcome, ReplyProblem):
                         # Source HTTP failures commit a preceding successful claim,
                         # just as the original Response-returning media operation.

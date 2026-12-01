@@ -59,7 +59,8 @@ export const fetchMessages = (conversationId: number, query: MessageWindowQuery 
 export const fetchConversation = (id: number) => api<{ conversation: ApiConversation }>(`/api/v1/conversations/${id}/`).then((r) => r.conversation);
 export const claimConversation = (id: number) => api<{ conversation: ApiConversation }>(`/api/v1/conversations/${id}/claim/`, { method: "POST" }).then((r) => r.conversation);
 export const releaseConversation = (id: number) => api<{ conversation: ApiConversation }>(`/api/v1/conversations/${id}/release/`, { method: "POST" }).then((r) => r.conversation);
-export const sendOperatorMessage = (id: number, text: string) => api(`/api/v1/conversations/${id}/messages/`, { method: "POST", body: JSON.stringify({ text }) });
+export const sendOperatorMessage = (id: number, text: string, replyTo?: number) =>
+  api(`/api/v1/conversations/${id}/messages/`, { method: "POST", body: JSON.stringify({ text, replyTo }) });
 export const returnToQueue = (id: number) => api<{ conversation: ApiConversation }>(`/api/v1/conversations/${id}/return-queue/`, { method: "POST" }).then((r) => r.conversation);
 // Запрос контакта: в TG/MAX клиент видит кнопку «Поделиться контактом», в веб-чате — форму телефона.
 export const requestContact = (id: number) => api(`/api/v1/conversations/${id}/request-contact/`, { method: "POST" });
@@ -142,19 +143,21 @@ export const deleteReplyTemplate = (id: number) =>
 export const transcribeMessage = (messageId: number) =>
   api<{ message: ApiMessage }>(`/api/v1/conversations/messages/${messageId}/transcribe/`, { method: "POST" }).then((r) => r.message);
 
-export const sendVoiceMessage = (conversationId: number, audio: Blob, durationSeconds: number) => {
+export const sendVoiceMessage = (conversationId: number, audio: Blob, durationSeconds: number, replyTo?: number) => {
   const form = new FormData();
   const extension = audio.type.includes("ogg") ? "ogg" : audio.type.includes("webm") ? "webm" : "bin";
   form.append("audio", audio, `voice.${extension}`);
   form.append("duration", String(Math.round(durationSeconds)));
+  if (replyTo !== undefined) form.append("replyTo", String(replyTo));
   return apiUpload<{ message: ApiMessage }>(`/api/v1/conversations/${conversationId}/voice/`, form).then((r) => r.message);
 };
 
 // Файл из композера («Прикрепить»): multipart file + подпись text.
-export const sendFileMessage = (conversationId: number, file: File, caption: string) => {
+export const sendFileMessage = (conversationId: number, file: File, caption: string, replyTo?: number) => {
   const form = new FormData();
   form.append("file", file, file.name);
   if (caption) form.append("text", caption);
+  if (replyTo !== undefined) form.append("replyTo", String(replyTo));
   return apiUpload<{ message: ApiMessage }>(`/api/v1/conversations/${conversationId}/attachments/`, form).then((r) => r.message);
 };
 
@@ -167,6 +170,8 @@ export type ApiCall = {
   conversationId: number;
   status: "REQUESTED" | "RINGING" | "ACCEPTED" | "CONNECTING" | "ACTIVE" | "DECLINED" | "CANCELLED" | "MISSED" | "ENDED" | "FAILED" | "EXPIRED";
   kind: CallKind;
+  initiatorSide?: "CUSTOMER" | "STAFF";
+  receivingUserId?: number | null;
   requestedAt: string;
   acceptedAt: string | null;
   connectedAt: string | null;
@@ -186,8 +191,17 @@ export const requestCall = (conversationId: number, kind: CallKind = "AUDIO") =>
 export const fetchActiveCall = (conversationId: number) =>
   api<{ call: ApiCall | null }>(`/api/v1/calls/conversations/${conversationId}/active/`).then((r) => r.call);
 export const fetchCall = (callId: string) => api<{ call: ApiCall }>(`/api/v1/calls/${callId}/`).then((r) => r.call);
+export const fetchIncomingCall = () =>
+  api<{ call: ApiCall | null }>("/api/v1/calls/incoming/").then((result) => result.call);
 export const cancelCall = (callId: string) => api<{ call: ApiCall }>(`/api/v1/calls/${callId}/cancel/`, { method: "POST" }).then((r) => r.call);
 export const fetchStaffCallAccess = (callId: string) =>
   api<{ accessToken: string; iceServers: RTCIceServer[] }>(`/api/v1/calls/${callId}/access-token/`, { method: "POST" });
 export const endCallByAccess = (accessToken: string) =>
   api<{ call: ApiCall }>("/api/v1/calls/access/end/", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` } }).then((r) => r.call);
+type PublicCallUpdate = Pick<ApiCall, "status" | "endedBy" | "durationSeconds">;
+export const acceptIncomingCall = (accessToken: string) =>
+  api<{ call: PublicCallUpdate }>("/api/v1/calls/access/accept/", {
+    method: "POST", headers: { Authorization: `Bearer ${accessToken}` },
+  }).then((result) => result.call);
+export const declineIncomingCall = (accessToken: string) =>
+  api("/api/v1/calls/access/decline/", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` } });

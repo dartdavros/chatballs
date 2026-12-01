@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { AudioCapture, type CaptureLimit, type CapturePhase } from "./capture";
+import { AudioCapture, type CaptureError, type CaptureLimit, type CapturePhase } from "./capture";
 
 export function useAudioCapture({ maxBytes, maxSeconds, onComplete, onError }: {
   maxBytes: number; maxSeconds?: number;
   onComplete: (audio: Blob, seconds: number, limit: CaptureLimit) => void;
-  onError: (kind: "unsupported" | "denied" | "formatError") => void;
+  onError: (kind: CaptureError) => void;
 }) {
   const [phase, setPhase] = useState<CapturePhase>("idle");
   const [seconds, setSeconds] = useState(0);

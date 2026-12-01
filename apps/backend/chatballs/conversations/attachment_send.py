@@ -25,7 +25,7 @@ from chatballs.conversations.transports.base import guess_content_type, safe_fil
 
 
 @media_operation(MessageKind.FILE)
-def send_attachment_reply(*, context, conversation, upload, text="", operation_id=None, request=None):
+def send_attachment_reply(*, context, conversation, upload, text="", operation_id=None, request=None, reply_to_id=None):
     if conversation.lifecycle != LifecycleState.OPEN:
         return problem("conversations.closed", 409)
     connection = conversation.connection
@@ -52,7 +52,7 @@ def send_attachment_reply(*, context, conversation, upload, text="", operation_i
             filename=name, content_type=content_type, caption=caption):
         return problem("conversations.file_send_failed", 502)
     message = Message.objects.create(conversation=conversation, author_type=MessageAuthor.OPERATOR,
-        author_user=context.actor_user, kind=MessageKind.FILE, text=caption,
+        author_user=context.actor_user, kind=MessageKind.FILE, text=caption, reply_to_id=reply_to_id,
         attachment_name=name, attachment_content_type=content_type, attachment_size=len(content))
     message.attachment.save(name, ContentFile(content), save=False)
     message.save(update_fields=["attachment"])

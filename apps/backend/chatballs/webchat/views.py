@@ -17,6 +17,7 @@ from chatballs.webchat.access import (
     _resolved_web_widget,
 )
 from chatballs.webchat.api_inputs import host_origin
+from chatballs.webchat.message_replies import widget_reply_target
 from chatballs.webchat.message_selectors import session_messages
 from chatballs.webchat.throttling import (
     WebchatSessionIssueThrottle,
@@ -79,6 +80,8 @@ class WebchatMessagesView(_PublicSession):
             if session is None:
                 return Response({"detail": t("webchat.session_not_found")}, status=401)
             attachment = request.FILES.get("file")
+            reply_to_id = widget_reply_target(session, request.data)
+            operation_id = services.message_operation(request.data)
             if attachment is not None:
                 problem = validate_upload(attachment)
                 if problem:
@@ -89,6 +92,8 @@ class WebchatMessagesView(_PublicSession):
                     filename=attachment.name or "file",
                     content_type=(attachment.content_type or "").split(";")[0],
                     caption=str(request.data.get("text", "")).strip()[:4000],
+                    reply_to_id=reply_to_id,
+                    operation_id=operation_id,
                 )
                 return Response({"ok": True}, status=201)
             text = str(request.data.get("text", "")).strip()
@@ -96,7 +101,7 @@ class WebchatMessagesView(_PublicSession):
                 return Response({"detail": t("ai.empty_message")}, status=400)
             if len(text) > 4000:
                 return Response({"detail": t("speech.text_too_long")}, status=400)
-            services.post_message(session, text)
+            services.post_message(session, text, reply_to_id=reply_to_id, operation_id=operation_id)
             return Response({"ok": True}, status=201)
 
     def get(self, request: Request) -> Response:

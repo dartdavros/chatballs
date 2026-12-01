@@ -9,6 +9,7 @@ import { WidgetStyles } from "./WidgetStyles";
 import { widgetClasses as classes } from "./widgetClasses";
 import { t } from "./i18n";
 import { PreChatForm } from "./PreChatForm";
+import { WidgetCall } from "./call/WidgetCall";
 
 function closePanel() {
   window.parent.postMessage({ type: "chatballs-chat-close" }, "*");
@@ -20,13 +21,21 @@ function requestExpanded(expanded: boolean) {
 }
 
 export function App() {
-  const { playback, config, greeting, state, accepted, siteValues, siteEvent, messages, ratingRequests, pending, awaiting, thinking, call, input, setInput, starting, recorder, dictation, bodyRef, token, lastContactRequestId, showPhoneForm, unavailable, accept, send, submitContact, acceptCallInvite, declineCallInvite, attachment, attachmentError, setAttachment, setAttachmentError } = useChatSession();
+  const {
+    playback, config, greeting, state, accepted, siteValues, siteEvent, messages, ratingRequests,
+    pending, awaiting, thinking, call, input, setInput, starting, recorder, dictation, bodyRef,
+    token, lastContactRequestId, showPhoneForm, unavailable, accept, send, submitContact,
+    showCall, declineCallInvite, attachment, attachmentError, setAttachment, setAttachmentError,
+    reply, callPanel, closeCall,
+  } = useChatSession();
   const [expanded, setExpanded] = useState(false);
   const fullscreen = usePanelFullscreen();
   const { accent, theme, headerIcon, customCss } = resolveWidgetAppearance(config);
   const title = config?.title || t("chat.chat");
 
   const showPreChat = Boolean(config?.available && config.preChat?.enabled && !accepted);
+  const inChat = Boolean(config?.available && accepted);
+  const invited = call && call.initiatorSide !== "CUSTOMER" && (call.status === "REQUESTED" || call.status === "RINGING");
 
   function toggleExpanded() {
     setExpanded((previous) => {
@@ -35,15 +44,54 @@ export function App() {
     });
   }
 
+  function pickAttachment(file: File | null) {
+    if (!file) return;
+    if (file.size > MAX_FILE_BYTES) {
+      setAttachmentError(t("chat.file_too_big"));
+      return;
+    }
+    setAttachmentError("");
+    setAttachment(file);
+  }
+
   return (
     <div className={classes.root} data-widget-theme={theme} style={{ "--cb-accent": accent } as React.CSSProperties}>
       <WidgetStyles customCss={customCss} />
-      <ChatHeader icon={headerIcon} accent={accent} title={title} expanded={expanded} canExpand={!fullscreen} onToggleExpand={toggleExpanded} onClose={closePanel} />
-      {showPreChat && config ? <PreChatForm config={config} accent={accent} title={title} siteValues={siteValues} starting={starting} onAccept={accept} /> : <ChatBody greeting={greeting} playback={playback} bodyRef={bodyRef} siteEvent={siteEvent} config={config} unavailable={unavailable} accepted={accepted} accent={accent} title={title} messages={messages} ratingRequests={ratingRequests} pending={pending} awaiting={thinking && state === "ai"} state={state} lastContactRequestId={lastContactRequestId} showPhoneForm={showPhoneForm} onSubmitContact={submitContact} authorAvatarUrlFor={token ? (id) => authorAvatarUrl(token, id) : undefined} audioUrlFor={token ? (id) => voiceAudioUrl(token, id) : undefined} attachmentUrlFor={token ? (id, inline) => attachmentUrl(token, id, inline) : undefined} />}
-      {config?.available && accepted && call && (call.status === "REQUESTED" || call.status === "RINGING") && <CallInviteBanner call={call} accent={accent} onAccept={() => void acceptCallInvite()} onDecline={() => void declineCallInvite()} />}
-      {config?.available && !accepted && !showPreChat && <StartChatFooter accent={accent} starting={starting} onAccept={() => void accept()} />}
-      {config?.available && accepted && <ChatComposer accent={accent} input={input} onInput={setInput} onSend={() => void send()} dictation={config.speech?.microphoneMode === "dictation" ? dictation : undefined} voice={config.features?.voiceMessages === false ? undefined : recorder} attachment={{ file: attachment, errorText: attachmentError, pick: (file) => { if (!file) return; if (file.size > MAX_FILE_BYTES) { setAttachmentError(t("chat.file_too_big")); return; } setAttachmentError(""); setAttachment(file); }, clear: () => setAttachment(null) }} />}
-      {config?.available && <BrandFooter accent={accent} />}
+      {callPanel ? <WidgetCall {...callPanel} onClose={closeCall} /> : <>
+        <ChatHeader
+          icon={headerIcon} accent={accent} title={title} expanded={expanded} canExpand={!fullscreen}
+          onToggleExpand={toggleExpanded} onClose={closePanel} onCall={(kind) => void showCall(kind)}
+          callDisabled={!inChat} callFeatures={config?.features}
+        />
+        {showPreChat && config ? (
+          <PreChatForm config={config} accent={accent} title={title} siteValues={siteValues} starting={starting} onAccept={accept} />
+        ) : (
+          <ChatBody
+            greeting={greeting} playback={playback} bodyRef={bodyRef} siteEvent={siteEvent} config={config}
+            unavailable={unavailable} accepted={accepted} accent={accent} title={title} messages={messages}
+            onReply={reply.select} ratingRequests={ratingRequests} pending={pending}
+            awaiting={thinking && state === "ai"} state={state} lastContactRequestId={lastContactRequestId}
+            showPhoneForm={showPhoneForm} onSubmitContact={submitContact}
+            authorAvatarUrlFor={token ? (id) => authorAvatarUrl(token, id) : undefined}
+            audioUrlFor={token ? (id) => voiceAudioUrl(token, id) : undefined}
+            attachmentUrlFor={token ? (id, inline) => attachmentUrl(token, id, inline) : undefined}
+          />
+        )}
+        {inChat && invited && (
+          <CallInviteBanner call={call} accent={accent} onAccept={() => void showCall(call.kind, true)} onDecline={() => void declineCallInvite()} />
+        )}
+        {config?.available && !accepted && !showPreChat && <StartChatFooter accent={accent} starting={starting} onAccept={() => void accept()} />}
+        {inChat && (
+          <ChatComposer
+            accent={accent} input={input} replyQuote={reply.quote} focusRequest={reply.target ? reply.focusRequest : undefined}
+            onCancelReply={reply.clear} sending={awaiting} onInput={setInput} onSend={() => void send()}
+            dictation={config?.speech?.microphoneMode === "dictation" ? dictation : undefined}
+            voice={config?.features?.voiceMessages === false ? undefined : recorder}
+            attachment={{ file: attachment, errorText: attachmentError, pick: pickAttachment, clear: () => setAttachment(null) }}
+          />
+        )}
+        {config?.available && <BrandFooter accent={accent} />}
+      </>}
     </div>
   );
 }

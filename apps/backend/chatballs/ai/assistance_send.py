@@ -17,7 +17,7 @@ from chatballs.i18n import t
 
 
 @transaction.atomic
-def send_suggestion(*, context, conversation_id, suggestion_id, key, text):
+def send_suggestion(*, context, conversation_id, suggestion_id, key, text, reply_to_id=None):
     key = operation_key(key)
     lock_operation(context, "send:" + key)
     member, conversation = reply_context(context, conversation_id)
@@ -32,7 +32,7 @@ def send_suggestion(*, context, conversation_id, suggestion_id, key, text):
     ).first()
     if existing:
         if (existing.suggestion_id != suggestion.pk or existing.sent_by_id != member.pk
-                or existing.message.text != text):
+                or existing.message.text != text or existing.message.reply_to_id != reply_to_id):
             raise ValidationError(t("ai.assistance.key_conflict"))
         return existing.message
     if (suggestion.status != ReplyAssistanceStatus.READY or suggestion.rejected_at
@@ -43,7 +43,7 @@ def send_suggestion(*, context, conversation_id, suggestion_id, key, text):
     ):
         conversation = claim_locked_conversation(context=context, conversation=conversation)
     message = post_operator_message(context=context, conversation=conversation, text=text,
-                                    defer_delivery=True)
+                                    defer_delivery=True, reply_to_id=reply_to_id)
     ReplySuggestionSend.objects.create(
         organization=context.organization, suggestion=suggestion, message=message,
         sent_by=member, operation_key=key,

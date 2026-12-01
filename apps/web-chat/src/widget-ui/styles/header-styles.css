@@ -1,0 +1,29 @@
+/* Average of the original rendered strokes, in screen pixels:
+   (1.9*16/24 + 1.9*16/24 + 2.1*16/24 + 2.2*17/24) / 4 = 1.3729. */
+.cb-header > .cb-header-button {
+  color: #fff;
+}
+.cb-header > .cb-header-button > svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  color: inherit;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.375px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.cb-header > .cb-header-button > svg :is(path, line, polyline, polygon, rect, circle, ellipse) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.375px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 1;
+}
+.cb-header > .cb-header-button:nth-of-type(3) {
+  margin-left: 8px;
+}

@@ -44,8 +44,8 @@ export const rejectReplySuggestion = (conversationId: number, suggestionId: stri
   api<{ suggestion: ReplySuggestion }>(`${conversationPath(conversationId)}/reply-suggestions/${suggestionId}/reject/`, { method: "POST" }).then((r) => r.suggestion);
 
 /** Ручная отправка: текст оператора уходит вместе со ссылкой на предложение. */
-export const sendSuggestedReply = (conversationId: number, text: string, suggestionId: string, key: string) =>
+export const sendSuggestedReply = (conversationId: number, text: string, suggestionId: string, key: string, replyTo?: number) =>
   api(`${conversationPath(conversationId)}/messages/`, {
     method: "POST",
-    body: JSON.stringify({ text, suggestionId, operationKey: key }),
+    body: JSON.stringify({ text, suggestionId, operationKey: key, replyTo }),
   });

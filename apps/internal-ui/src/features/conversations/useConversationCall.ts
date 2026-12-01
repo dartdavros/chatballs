@@ -57,8 +57,13 @@ export function useConversationCall({ conversationId, onConversationChanged }: O
     setRequestedKind(kind);
     setBusy(true);
     setErrorText("");
+    let showOutgoing = true;
     try {
       const active = await fetchActiveCall(conversationId);
+      if (active?.initiatorSide === "CUSTOMER") {
+        showOutgoing = false;
+        return;
+      }
       if (active) {
         if (active.kind !== kind) {
           const activeLabel = active.kind === "AUDIO" ? t("conversations.audio_call_2") : t("conversations.video_call");
@@ -78,7 +83,7 @@ export function useConversationCall({ conversationId, onConversationChanged }: O
       setErrorText(error instanceof Error ? error.message : t("conversations.could_not_request_call"));
     } finally {
       setBusy(false);
-      setOpen(true);
+      if (showOutgoing) setOpen(true);
     }
   }, [busy, conversationId, ensureAccess, onConversationChanged]);
 

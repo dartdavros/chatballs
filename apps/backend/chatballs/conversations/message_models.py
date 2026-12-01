@@ -56,7 +56,7 @@ class TranscriptStatus(models.TextChoices):
 
 
 class Message(TenantRelationModel):
-    tenant_relation_fields = ("conversation", "ai_reply_to")
+    tenant_relation_fields = ("conversation", "ai_reply_to", "reply_to")
     conversation = models.ForeignKey("conversations.Conversation", on_delete=models.CASCADE, related_name="messages")
     author_type = models.CharField(max_length=16, choices=MessageAuthor.choices)
     author_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
@@ -80,6 +80,7 @@ class Message(TenantRelationModel):
     ai_reply_to = models.OneToOneField(
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="ai_reply",
     )
+    reply_to = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     # Голосовое сообщение (kind=VOICE): аудиофайл, длительность и расшифровка.
     audio = models.FileField(upload_to=message_audio_upload_path, max_length=512, blank=True)
     audio_content_type = models.CharField(max_length=64, blank=True)
