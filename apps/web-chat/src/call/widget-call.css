@@ -11,41 +11,135 @@
   overflow: auto;
 }
 
+.cb-widget-call .public-call-page:not(.is-audio) {
+  align-items: stretch;
+  overflow: hidden;
+}
+
 .cb-widget-call .hub-call-view {
+  --text-heading: #fff;
+  --text-secondary: rgba(255, 255, 255, .82);
+  --widget-call-glass: rgba(255, 255, 255, .16);
+  --widget-call-stroke: rgba(255, 255, 255, .28);
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  max-height: 100%;
+  max-width: none;
   min-height: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: white;
+  background: linear-gradient(150deg, #174c9c, #49236d 52%, #75194f);
 }
 
 .cb-widget-call .hub-call-media {
-  min-height: 0;
   flex: 1 1 auto;
+  min-height: 0;
+  aspect-ratio: auto;
+  background: transparent;
 }
 
-.cb-widget-call .hub-call-head,
-.cb-widget-call .hub-call-active-bar,
-.cb-widget-call .hub-call-ringing-bar,
-.cb-widget-call .hub-call-precall-bar {
-  flex: none;
-}
+.cb-widget-call .hub-call-status { background: transparent; }
 
 .cb-widget-call .hub-call-remote-video,
 .cb-widget-call .hub-call-preview-video {
   object-fit: contain;
+  object-position: center;
 }
 
-@media (orientation: portrait) and (max-width: 480px) {
-  .cb-widget-call[data-landscape="false"] .hub-call-pip { aspect-ratio: 3 / 4; height: auto; }
+.cb-widget-call .hub-call-media:has(.hub-call-avatar-stage) .hub-call-remote-video {
+  visibility: hidden;
 }
 
-.cb-widget-call[data-landscape="true"] .hub-call-view:not(:fullscreen) { max-width: 428px; height: auto; }
-.cb-widget-call[data-landscape="true"] .hub-call-media { aspect-ratio: 16 / 9; flex: 0 1 auto; }
-.cb-widget-call[data-landscape="true"] .hub-call-pip { aspect-ratio: 16 / 9; height: auto; }
+.cb-widget-call .hub-call-head { border: 0; }
 
-@media (max-height: 540px) and (orientation: landscape) {
-  .cb-widget-call[data-landscape="true"] .hub-call-view:not(:fullscreen) { max-width: none; height: 100%; }
-  .cb-widget-call[data-landscape="true"] .hub-call-media { aspect-ratio: auto; flex: 1 1 auto; }
+.cb-widget-call :is(.hub-call-close, .hub-call-device, .hub-call-round) {
+  border: 1px solid var(--widget-call-stroke);
+  background: var(--widget-call-glass);
+  color: white;
+  backdrop-filter: blur(8px);
 }
 
-.cb-widget-call .hub-call-view:fullscreen .hub-call-media { aspect-ratio: auto; flex: 1 1 auto; }
+.cb-widget-call .hub-call-device.off {
+  color: #141414;
+  background: white;
+}
+
+.cb-widget-call [data-live="true"] .hub-call-media {
+  position: absolute;
+  inset: 0;
+}
+
+.cb-widget-call [data-live="true"] .hub-call-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, #09091a9c, transparent 19%, transparent 76%, #0b0b1899);
+  pointer-events: none;
+}
+
+.cb-widget-call [data-live="true"] .hub-call-head {
+  position: absolute;
+  inset: 18px 18px auto auto;
+  z-index: 5;
+  padding: 0;
+}
+
+.cb-widget-call [data-live="true"] .hub-call-head > :not(.hub-call-timer),
+.cb-widget-call .hub-call-timer i,
+.cb-widget-call .hub-call-pip b {
+  display: none;
+}
+
+.cb-widget-call .hub-call-timer,
+.cb-widget-call .hub-call-name-label {
+  padding: 0;
+  background: transparent;
+  color: white;
+  text-shadow: 0 1px 5px #0008;
+}
+
+.cb-widget-call .hub-call-name-label {
+  inset: 18px 88px auto 18px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cb-widget-call .hub-call-name-label span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cb-widget-call .hub-call-reconnect { top: 48px; }
+
+.cb-widget-call .hub-call-pip {
+  right: 14px;
+  bottom: 82px;
+  width: min(19%, 105px, 16dvh);
+  height: auto;
+  aspect-ratio: 3 / 4;
+  border: 1px solid #ffffff66;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px #0004;
+}
+
+.cb-widget-call .hub-call-active-bar {
+  position: absolute;
+  inset: auto 0 18px;
+  z-index: 6;
+  gap: 12px;
+  padding: 0;
+}
+
+.cb-widget-call .hub-call-active-bar button {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+
+.cb-widget-call .hub-call-active-bar svg { width: 20px; height: 20px; }
+.cb-widget-call .hub-call-active-bar .hub-call-end { background: #e7464b; box-shadow: none; }

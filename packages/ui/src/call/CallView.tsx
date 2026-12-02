@@ -76,7 +76,7 @@ export function CallView(props: Props) {
   };
 
   return (
-    <div className="hub-call-view" ref={rootRef}>
+    <div className="hub-call-view" data-live={isLive} ref={rootRef}>
       <header className="hub-call-head">
         <span className="hub-call-avatar small" style={{ background: props.peerAvatarColor ?? "#1677ff" }}>{props.peerInitials}</span>
         <div className="hub-call-head-info">
