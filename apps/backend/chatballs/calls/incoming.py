@@ -31,4 +31,7 @@ class IncomingCallView(APIView):
                     ensure_call_access(user=context.membership, call_session=call)
                 except CallAccessDenied:
                     call = None
-        return Response({"call": call_payload(call) if call else None}, headers={"Cache-Control": "no-store"})
+        payload = call_payload(call) if call else None
+        if call and call.queue_deadline:
+            payload["queued"] = True
+        return Response({"call": payload}, headers={"Cache-Control": "no-store"})

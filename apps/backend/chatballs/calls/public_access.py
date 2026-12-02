@@ -169,7 +169,7 @@ def accept_call_by_access_token(*, token: str) -> CallSession:
     if claims.side == call.initiator_side:
         raise CallTokenError(t("calls.token_invalid"))
     if claims.side == ParticipantSide.STAFF:
-        return _answer_customer_call(call=call, context=context, accept=True)
+        return answer_customer_call(call=call, context=context, accept=True)
     with tenant_atomic(context):
         try:
             if call.status == CallStatus.REQUESTED:
@@ -188,7 +188,7 @@ def decline_call_by_access_token(*, token: str) -> CallSession:
     if claims.side == call.initiator_side:
         raise CallTokenError(t("calls.token_invalid"))
     if claims.side == ParticipantSide.STAFF:
-        return _answer_customer_call(call=call, context=context, accept=False)
+        return answer_customer_call(call=call, context=context, accept=False)
     with tenant_atomic(context):
         if call.status == CallStatus.DECLINED:
             return call
@@ -206,7 +206,7 @@ def decline_call_by_access_token(*, token: str) -> CallSession:
             raise CallConflict(t("calls.invite_cannot_decline")) from error
 
 
-def _answer_customer_call(*, call, context, accept):
+def answer_customer_call(*, call, context, accept):
     from chatballs.calls.queue_routing import decline_current_offer
     from chatballs.conversations.models import Conversation, LifecycleState
     from chatballs.conversations.services import ClaimError, claim_locked_conversation

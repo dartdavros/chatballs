@@ -13,6 +13,7 @@ from chatballs.calls.models import (
     InviteDeliveryStatus,
     ParticipantSide,
 )
+from chatballs.calls.queue_events import queue_changed_on_commit
 from chatballs.calls.queue_policy import call_queue_policy
 from chatballs.calls.queue_routing import dispatch_waiting_calls
 from chatballs.calls.tokens import issue_invite_token
@@ -86,4 +87,5 @@ def request_customer_call(*, context, session, kind):
         connection_identity=session.identity,
     )
     dispatch_waiting_calls(context)
+    queue_changed_on_commit(context.organization_id)
     return open_call_for_identity(identity=session.identity)

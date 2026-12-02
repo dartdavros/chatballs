@@ -65,10 +65,10 @@ export function VideoCallStage({ call, accessToken, iceServers, loading, invalid
     if (isTerminalCall(call?.status)) rtc.stop();
   }, [call?.status, rtc.stop]);
   useEffect(() => {
-    if (!resume || !accessToken || started || !["ACCEPTED", "CONNECTING", "ACTIVE"].includes(call?.status ?? "")) return;
+    if ((!outgoing && !resume) || !accessToken || started || !["ACCEPTED", "CONNECTING", "ACTIVE"].includes(call?.status ?? "")) return;
     setStarted(true);
     void rtc.start();
-  }, [resume, accessToken, started, call?.status, rtc.start]);
+  }, [outgoing, resume, accessToken, started, call?.status, rtc.start]);
 
   async function join() {
     if (!accessToken || joining) return;

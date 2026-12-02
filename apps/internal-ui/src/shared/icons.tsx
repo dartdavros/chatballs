@@ -1,5 +1,5 @@
 import { createElement, type ReactNode } from "react";
-import { MessageCircle, MessagesSquare, ServerCog, UserRoundPen, Workflow, X, type IconNode } from "lucide";
+import { ChevronsRight, MessageCircle, MessagesSquare, Minus, ServerCog, UserRoundPen, Workflow, X, type IconNode } from "lucide";
 
 import { AgentIcon, Loader } from "@chatballs/ui";
 
@@ -35,12 +35,14 @@ function lucidePaths(nodes: IconNode): ReactNode {
   return nodes.map(([tag, attributes], index) => createElement(tag, { ...attributes, key: index }));
 }
 
-export function Icon({ name, size = 17, strokeWidth = 1.8 }: { name: "layout" | "grid" | "building" | "team" | "box" | "robot" | "plug" | "settings" | "bell" | "bellOff" | "chevron" | "chevronLeft" | "chevronRight" | "plus" | "arrow" | "paperclip" | "send" | "phone" | "video" | "lock" | "mail" | "eye" | "eyeOff" | "logout" | "user" | "refresh" | "transfer" | "warning" | "alert" | "bolt" | "shop" | "search" | "more" | "external" | "key" | "pause" | "play" | "percent" | "save" | "check" | "copy" | "clock" | "message" | "inbox" | "cart" | "columns" | "download" | "list" | "split" | "gitBranch" | "route" | "expand" | "edit" | "trash" | "wrench" | "xCircle" | "close" | "folder" | "grip" | "reply" | "sort" | "collapseLeft" | "mic" | "text" | "pin" | "smile" | "globe" | "doc" | "form" | "sparkles" | "database" | "sun" | "sunny" | "moon" | "monitor" | "laptop" | "smartphone" | "arrowDown" | "link" | "paint" | "widget" | "danger" | "image" | "file" | "bold" | "italic" | "code" | "numlist" | "quote" | "table" | "attach" | "undo" | "upload" | "import" | "thumbUp" | "thumbDown" | "book" | "move" | "mask" | "info" | "server" | "swap" | "shield" | "errorCircle" | "workflow" | "messageCircle" | "messagesSquare" | "serverCog" | "userRoundPen"; size?: number; strokeWidth?: number }) {
+export function Icon({ name, size = 17, strokeWidth = 1.8 }: { name: "layout" | "grid" | "building" | "team" | "box" | "robot" | "plug" | "settings" | "bell" | "bellOff" | "chevron" | "chevronLeft" | "chevronRight" | "plus" | "arrow" | "paperclip" | "send" | "phone" | "video" | "lock" | "mail" | "eye" | "eyeOff" | "logout" | "user" | "refresh" | "transfer" | "warning" | "alert" | "bolt" | "shop" | "search" | "more" | "external" | "key" | "pause" | "play" | "percent" | "save" | "check" | "copy" | "clock" | "message" | "inbox" | "cart" | "columns" | "download" | "list" | "split" | "gitBranch" | "route" | "expand" | "edit" | "trash" | "wrench" | "xCircle" | "close" | "folder" | "grip" | "reply" | "sort" | "collapseLeft" | "chevronsRight" | "minus" | "mic" | "text" | "pin" | "smile" | "globe" | "doc" | "form" | "sparkles" | "database" | "sun" | "sunny" | "moon" | "monitor" | "laptop" | "smartphone" | "arrowDown" | "link" | "paint" | "widget" | "danger" | "image" | "file" | "bold" | "italic" | "code" | "numlist" | "quote" | "table" | "attach" | "undo" | "upload" | "import" | "thumbUp" | "thumbDown" | "book" | "move" | "mask" | "info" | "server" | "swap" | "shield" | "errorCircle" | "workflow" | "messageCircle" | "messagesSquare" | "serverCog" | "userRoundPen"; size?: number; strokeWidth?: number }) {
   const common = { width: size, height: size, fill: "none", stroke: "currentColor", strokeWidth, strokeLinecap: "round", strokeLinejoin: "round" } as const;
   if (name === "userRoundPen") return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}>{lucidePaths(UserRoundPen)}</svg>;
   if (name === "robot") return <AgentIcon size={size} strokeWidth={strokeWidth} />;
   const paths: Record<typeof name, ReactNode> = {
     workflow: lucidePaths(Workflow),
+    chevronsRight: lucidePaths(ChevronsRight),
+    minus: lucidePaths(Minus),
     messageCircle: lucidePaths(MessageCircle),
     messagesSquare: lucidePaths(MessagesSquare),
     serverCog: lucidePaths(ServerCog),

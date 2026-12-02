@@ -104,7 +104,7 @@ def _make_offer(context, call, member, expires_at, now):
     return True
 
 
-def _release_offer(call):
+def release_locked_offer(call):
     previous = call.initiated_by_id
     call.participants.filter(side=ParticipantSide.STAFF).delete()
     call.initiated_by_id = None
@@ -129,7 +129,7 @@ def _dispatch_locked(context, changed):
         elif call.status == CallStatus.REQUESTED:
             waiting.append(call)
         elif call.offer_expires_at is None or call.offer_expires_at <= now:
-            changed.add(_release_offer(call))
+            changed.add(release_locked_offer(call))
             waiting.append(call)
 
     available = _available_staff(context.organization_id) if waiting else []
@@ -137,8 +137,7 @@ def _dispatch_locked(context, changed):
         if not available:
             break
         policy = call_queue_policy(call.delivery_connection)
-        channel_group = call.delivery_connection.channel.group_id
-        group_ids = policy.group_ids or ((channel_group,) if channel_group else ())
+        group_ids = policy.routing_groups(call.delivery_connection.channel.group_id)
         for member in _candidates(call, available, group_ids):
             try:
                 ensure_conversation_call_access(user=member, conversation=call.conversation)
@@ -164,7 +163,7 @@ def dispatch_waiting_calls(context):
 
 
 def decline_current_offer(context, call):
-    previous = _release_offer(call)
+    previous = release_locked_offer(call)
     _dispatch_locked(context, {previous})
     call.refresh_from_db()
     return call

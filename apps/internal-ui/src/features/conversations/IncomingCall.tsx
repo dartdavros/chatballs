@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
+import { QueueWidget } from "../call-queue/QueueWidget";
+import { takeCall, type WaitingCall } from "../call-queue/api";
 import { isTerminalCallStatus, useCallTab } from "@chatballs/ui";
 import { t } from "../../i18n";
 import { useRealtimeEvent } from "../realtime/RealtimeProvider";
@@ -20,6 +22,7 @@ export function IncomingCall({ viewerId }: { viewerId: number }) {
   const current = useRef(active);
   const checking = useRef(false);
   const acting = useRef(false);
+  const generation = useRef(0);
   const mounted = useRef(true);
   current.current = active;
 
@@ -29,7 +32,8 @@ export function IncomingCall({ viewerId }: { viewerId: number }) {
   }
 
   const check = useCallback(async () => {
-    if (checking.current) return;
+    if (checking.current || acting.current) return;
+    const version = generation.current;
     checking.current = true;
     try {
       const visible = current.current;
@@ -43,17 +47,17 @@ export function IncomingCall({ viewerId }: { viewerId: number }) {
         return;
       }
       const call = await fetchIncomingCall();
-      if (!call || (call.status !== "RINGING" && !owns(call.id))) return;
+      if (!call || (call.queued && call.status === "RINGING") || (call.status !== "RINGING" && !owns(call.id))) return;
       const [access, detail] = await Promise.all([
         fetchStaffCallAccess(call.id), fetchConversation(call.conversationId),
       ]);
-      if (mounted.current && await acquire(call.id, call.status !== "RINGING")) {
+      if (mounted.current && version === generation.current && await acquire(call.id, call.status !== "RINGING")) {
         if (!mounted.current) { forget(); return; }
         setErrorText("");
         setActive({ call, access, dialog: toConversationListItem(detail, { viewerId }), resume: call.status !== "RINGING" });
       }
     } catch (error) {
-      if (error instanceof ApiError && [403, 404].includes(error.status) && mounted.current) {
+      if (version === generation.current && error instanceof ApiError && [403, 404].includes(error.status) && mounted.current) {
         forget();
         setActive(null);
       }
@@ -71,7 +75,28 @@ export function IncomingCall({ viewerId }: { viewerId: number }) {
     return () => { mounted.current = false; clearInterval(timer); };
   }, [check]);
 
-  if (!active) return null;
+  async function take(entry: WaitingCall) {
+    if (acting.current || (current.current && !isTerminalCallStatus(current.current.call.status))) return;
+    acting.current = true;
+    generation.current++;
+    try {
+      const detail = await fetchConversation(entry.conversationId);
+      if (!mounted.current) return;
+      if (!await acquire(entry.id)) throw new Error(t("conversations.could_not_request_call"));
+      const { call, ...access } = await takeCall(entry.id);
+      if (mounted.current) {
+        setErrorText("");
+        setActive({ call, access, dialog: toConversationListItem(detail, { viewerId }), resume: true });
+      }
+    } catch (error) {
+      // A lost response can follow a committed claim. Keep the tab marker so polling can resume it.
+      if (error instanceof ApiError && error.status < 500 && owns(entry.id)) forget();
+      throw error;
+    } finally { acting.current = false; }
+  }
+
+  const queue = <QueueWidget key={viewerId} viewerId={viewerId} onTake={take} />;
+  if (!active) return queue;
   const { call, access, dialog, resume } = active;
 
   async function answer() {
@@ -119,7 +144,7 @@ export function IncomingCall({ viewerId }: { viewerId: number }) {
     }
   }
 
-  return <CallOverlay open dialog={dialog} call={call} requestedKind={call.kind} access={access}
+  return <>{queue}<CallOverlay open dialog={dialog} call={call} requestedKind={call.kind} access={access}
     errorText={errorText} resume={resume} onCallChange={update} onAnswer={answer}
-    onRetry={() => void retry()} onClose={() => void close()} onCancel={() => void close()} />;
+    onRetry={() => void retry()} onClose={() => void close()} onCancel={() => void close()} /></>;
 }

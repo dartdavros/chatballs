@@ -20,6 +20,9 @@ class CallQueuePolicy:
     ring_seconds: int
     wait_seconds: int
 
+    def routing_groups(self, channel_group):
+        return self.group_ids or ((channel_group,) if channel_group else ())
+
     def payload(self):
         return {"groupIds": list(self.group_ids), "ringSeconds": self.ring_seconds, "waitSeconds": self.wait_seconds}
 

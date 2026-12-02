@@ -2,8 +2,11 @@ from django.urls import path
 
 from chatballs.calls import views
 from chatballs.calls.incoming import IncomingCallView
+from chatballs.calls.queue_views import OperatorQueueView, TakeQueuedCallView
 
 urlpatterns = [
+    path("queue/", OperatorQueueView.as_view(), name="call-queue"),
+    path("queue/<uuid:call_session_id>/take/", TakeQueuedCallView.as_view(), name="call-queue-take"),
     path("incoming/", IncomingCallView.as_view(), name="call-incoming"),
     path(
         "conversations/<int:conversation_id>/",

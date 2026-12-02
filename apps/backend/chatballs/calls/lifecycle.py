@@ -5,12 +5,14 @@ from django.utils import timezone
 
 from chatballs.calls.errors import CallInvalidTransition
 from chatballs.calls.models import (
+    PENDING_CALL_STATUSES,
     TERMINAL_CALL_STATUSES,
     CallEndedBy,
     CallSession,
     CallStatus,
     ParticipantSide,
 )
+from chatballs.calls.queue_events import queue_changed_on_commit
 from chatballs.conversations.models import Message, MessageAuthor, SystemEvent
 from chatballs.i18n import t
 
@@ -124,6 +126,7 @@ def transition_call(
         raise CallInvalidTransition(t("calls.failure_code_required"))
 
     now = timezone.now()
+    left_queue = call.queue_deadline and call.status in PENDING_CALL_STATUSES and target_status not in PENDING_CALL_STATUSES
     update_fields = ["status", "updated_at"]
     call.status = target_status
     if target_status == CallStatus.ACCEPTED:
@@ -146,6 +149,8 @@ def transition_call(
         call.failure_code = normalized_failure_code
         update_fields.append("failure_code")
     call.save(update_fields=update_fields)
+    if left_queue or target_status in TERMINAL_CALL_STATUSES:
+        queue_changed_on_commit(call.organization_id)
     timeline_text = _timeline_text(call, target_status)
     if timeline_text is not None:
         event, params = _timeline_event(call, target_status)

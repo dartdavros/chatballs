@@ -192,7 +192,7 @@ export const fetchActiveCall = (conversationId: number) =>
   api<{ call: ApiCall | null }>(`/api/v1/calls/conversations/${conversationId}/active/`).then((r) => r.call);
 export const fetchCall = (callId: string) => api<{ call: ApiCall }>(`/api/v1/calls/${callId}/`).then((r) => r.call);
 export const fetchIncomingCall = () =>
-  api<{ call: ApiCall | null }>("/api/v1/calls/incoming/").then((result) => result.call);
+  api<{ call: (ApiCall & { queued?: boolean }) | null }>("/api/v1/calls/incoming/").then((result) => result.call);
 export const cancelCall = (callId: string) => api<{ call: ApiCall }>(`/api/v1/calls/${callId}/cancel/`, { method: "POST" }).then((r) => r.call);
 export const fetchStaffCallAccess = (callId: string) =>
   api<{ accessToken: string; iceServers: RTCIceServer[] }>(`/api/v1/calls/${callId}/access-token/`, { method: "POST" });

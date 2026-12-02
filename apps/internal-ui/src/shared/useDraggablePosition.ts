@@ -40,6 +40,8 @@ export function useDraggablePosition<T extends HTMLElement>(key: string, fallbac
   // Клик по элементу приходит и после перетаскивания: без этой отметки
   // отпущенная кнопка тут же срабатывала бы как нажатая.
   const moved = useRef(false);
+  const stopDrag = useRef<() => void>(() => {});
+  useEffect(() => () => stopDrag.current(), []);
 
   useEffect(() => {
     try {
@@ -62,13 +64,22 @@ export function useDraggablePosition<T extends HTMLElement>(key: string, fallbac
   // Окно уменьшили — элемент возвращается в видимую область, иначе он остался
   // бы за краем и человек больше не смог бы до него дотянуться.
   useEffect(() => {
-    const onResize = () => setOffset((current) => fit(current));
+    const onResize = () => setOffset((current) => {
+      const next = fit(current);
+      return next.right === current.right && next.bottom === current.bottom ? current : next;
+    });
+    const observer = new ResizeObserver(onResize);
+    if (ref.current) observer.observe(ref.current);
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
   }, [fit]);
 
   const onPointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
+    stopDrag.current();
     const start = { x: event.clientX, y: event.clientY, ...offset };
     moved.current = false;
     setDragging(true);
@@ -78,15 +89,20 @@ export function useDraggablePosition<T extends HTMLElement>(key: string, fallbac
       if (Math.abs(shiftX) > DRAG_THRESHOLD || Math.abs(shiftY) > DRAG_THRESHOLD) moved.current = true;
       setOffset(fit({ right: start.right + shiftX, bottom: start.bottom + shiftY }));
     };
+    const selection = document.body.style.userSelect;
     const up = () => {
       setDragging(false);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
-      document.body.style.userSelect = "";
+      window.removeEventListener("pointercancel", up);
+      document.body.style.userSelect = selection;
+      stopDrag.current = () => {};
     };
     document.body.style.userSelect = "none";
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    stopDrag.current = up;
   }, [fit, offset]);
 
   const style: CSSProperties = { right: offset.right, bottom: offset.bottom };

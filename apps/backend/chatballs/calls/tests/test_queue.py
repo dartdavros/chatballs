@@ -1,11 +1,15 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from threading import Barrier
 from uuid import uuid4
 
+from django.db import connections
+from django.test import TransactionTestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
 from chatballs.calls.models import CallEndedBy, CallOffer, CallSession, CallStatus
-from chatballs.calls.tests.helpers import CallTestCase, expire_stale_calls
+from chatballs.calls.tests.helpers import CallDomainMixin, CallTestCase, expire_stale_calls
 from chatballs.channels.models import Channel
 from chatballs.identity.group_models import EmployeeGroupMember
 from chatballs.identity.models import EmployeeRole, OrganizationMembership
@@ -18,7 +22,7 @@ from chatballs.webchat.consent import current_version
 from chatballs.webchat.testing import create_web_widget
 
 
-class IncomingCallQueueTests(CallTestCase):
+class QueueSetupMixin:
     settings_url = "/api/v1/company/administration/communication/"
     incoming_url = "/api/v1/calls/incoming/"
     request_url = "/api/v1/webchat/call/request/"
@@ -79,6 +83,43 @@ class IncomingCallQueueTests(CallTestCase):
 
     def act(self, action, token):
         return self.visitor.post(f"/api/v1/calls/access/{action}/", HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    def take(self, user, call):
+        return self.staff_client(user).post(f"/api/v1/calls/queue/{call.pk}/take/", {}, format="json")
+
+
+class IncomingCallQueueTests(QueueSetupMixin, CallTestCase):
+    def test_shared_fifo_take_releases_other_offer_and_invalidates_old_token(self):
+        self.ready(self.owner)
+        self.ready(self.other_operator)
+        first, _ = self.start(self.visitor_token())
+        second, _ = self.start(self.visitor_token())
+        old = self.access(first.initiated_by, first)
+        operator = second.initiated_by
+        client = self.staff_client(operator)
+        items = client.get("/api/v1/calls/queue/").data["items"]
+        self.assertEqual([row["id"] for row in items], [str(first.pk), str(second.pk)])
+        self.assertEqual(items[0]["requestedAt"], first.requested_at.isoformat())
+        taken = self.take(operator, first)
+        self.assertEqual(taken.status_code, 200, taken.data)
+        self.assertEqual(self.take(operator, first).status_code, 200)
+        self.assertEqual(self.act("end", old).status_code, 404)
+        self.assertEqual(client.get("/api/v1/calls/queue/").data["items"], [])
+        self.assertEqual(self.take(operator, second).status_code, 409)
+        second.refresh_from_db()
+        self.assertIsNone(second.initiated_by_id)
+        self.assertEqual(second.status, CallStatus.REQUESTED)
+
+    def test_work_status_group_and_deadline_apply_to_list_and_claim(self):
+        self.settings_patch(callQueue={"groupIds": [self.support_group.pk], "ringSeconds": 20, "waitSeconds": 90})
+        call, _ = self.start(self.visitor_token())
+        self.assertEqual(self.take(self.other_operator, call).status_code, 409)
+        self.ready(self.owner)
+        self.assertEqual(self.manager.get("/api/v1/calls/queue/").data["items"], [])
+        self.assertEqual(self.take(self.owner, call).status_code, 403)
+        self.ready(self.other_operator)
+        CallSession.objects.filter(pk=call.pk).update(queue_deadline=timezone.now() - timedelta(seconds=1))
+        self.assertEqual(self.take(self.other_operator, call).status_code, 409)
 
     def test_queue_policy_is_per_entry_point_and_validates_order_and_time(self):
         other_channel = Channel.objects.create(
@@ -180,3 +221,25 @@ class IncomingCallQueueTests(CallTestCase):
         second, _ = self.start(self.visitor_token())
         self.assertEqual(second.initiated_by_id, self.owner.pk)
         self.assertEqual(CallOffer.objects.filter(organization=self.organization).count(), 4)
+
+
+class ConcurrentQueueTakeTests(QueueSetupMixin, CallDomainMixin, TransactionTestCase):
+    def test_two_operators_take_one_waiting_call(self):
+        call, _ = self.start(self.visitor_token())
+        self.ready(self.owner)
+        self.ready(self.other_operator)
+        gate = Barrier(2)
+
+        def take(user):
+            try:
+                gate.wait(timeout=10)
+                return self.take(user, call).status_code, user.pk
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            result = dict(pool.map(take, (self.owner, self.other_operator)))
+        self.assertEqual(set(result), {200, 409})
+        call.refresh_from_db()
+        self.assertEqual((call.status, call.initiated_by_id), (CallStatus.ACCEPTED, result[200]))
+        self.assertEqual(list(call.participants.filter(side="STAFF").values_list("user_id", flat=True)), [result[200]])
