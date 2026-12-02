@@ -1,4 +1,4 @@
-"""Employee creation and membership invitation shared with native actions."""
+"""Manual employee creation and membership invitations."""
 
 from django.db import transaction
 

@@ -115,6 +115,15 @@ class ExchangeRuntimeTests(CompositionCase):
         self.assertEqual(adapter.RECORDS["person-1"]["displayName"], "Newer")
         self.assertEqual(adapter.WRITES, [])
 
+    def test_saved_propagation_refuses_to_remove_a_local_record(self):
+        adapter.RECORDS["person-1"].update(deleted=True, version="2")
+        run = self.drive(self.start_exchange(deletion="propagate"))
+        with tenant_atomic(self.tenant):
+            self.assertEqual(run.state, "failed")
+            self.assertEqual(run.steps.get(path="steps/plan").error_code, "permission")
+            self.assertTrue(Contact.objects.filter(pk=self.contact.pk).exists())
+        self.assertEqual(adapter.WRITES, [])
+
     def test_remote_deletion_unlinks_without_deleting_native_contact(self):
         adapter.RECORDS["person-1"].update(deleted=True, version="2")
         run = self.drive(self.start_exchange())

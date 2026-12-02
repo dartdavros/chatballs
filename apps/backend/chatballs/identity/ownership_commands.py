@@ -1,4 +1,4 @@
-"""Owner-only ownership transfer, shared by HTTP and automation."""
+"""Manual ownership transfer by the current owner."""
 
 from django.db import transaction
 

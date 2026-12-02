@@ -11,7 +11,7 @@ from chatballs.integrations.action_catalog.protocol_coverage import mounted_prot
 from chatballs.integrations.action_catalog.registry import native_actions
 
 STAFF = "api/v1/organizations/<uuid:organization_public_id>/"
-CLASSIFICATIONS = frozenset({"product", "credential_protocol", "transport", "health", "protocol"})
+CLASSIFICATIONS = frozenset({"product", "manual_only", "credential_protocol", "transport", "health", "protocol"})
 
 
 def entry_key(row):

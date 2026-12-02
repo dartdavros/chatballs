@@ -10,25 +10,14 @@ confirmations and results use the same forms as
 
 ## Employees and availability
 
-Actions cover employee lists, details and photos, creation, profile, role and
-group updates, blocking and unblocking, session revocation, access recovery by
-email, ownership transfer, and invitation resend and revocation. Adding an
-existing global account sends an invitation; membership starts after the person
-accepts it.
+Scenarios and AI agents can read the employee directory, profiles and photos.
+Ownership transfer, hiring and dismissal, profile and role changes, group
+assignments, access management and invitations require manual staff action.
+Permanent conversation deletion also requires manual action. The server checks
+availability when a saved scenario starts and before a queued step executes.
 
-Automation preserves ordinary employee governance. The owner cannot be blocked;
-only the owner can transfer ownership. An organization cannot reset the password
-of an employee who also belongs to another organization. A privileged-action
-refusal remains in the audit log and fails the step.
-
-Creation and access recovery use the existing email workflow. Passwords never
-become step results, downstream bindings, journal fields or stored receipt data.
-One-time password display remains in the ordinary access-management form.
-A completed step confirms that email was queued, not delivered to the recipient.
-
-Groups can be listed, created, updated and deleted. Members must belong to the
-current organization. Deleting a group removes its supervision assignments
-without changing the supervisor's system role.
+Automation can create empty groups and change group names and colors.
+Only groups without members or assigned supervisors can be deleted by automation.
 
 Employees can change only their own work status. Changes require the status,
 expected version and operation identifier. Reading another employee's status or
@@ -57,10 +46,8 @@ read, upload and delete its logo; read the audit log; and configure voice messag
 and calls. Mode changes use the ordinary conversation queue transitions.
 Personal onboarding can be read, completed, dismissed or restarted.
 
-Demo dataset actions return state and account metadata without passwords.
-Installation and removal enqueue the existing worker job. A completed step means
-the job was accepted; read the state separately to check its eventual outcome.
-These operations require the same organization permissions as the ordinary form.
+Automation can read demo dataset status and account metadata without passwords.
+Demo dataset installation and removal require manual action.
 
 Secret fields and known connection credentials are redacted before audit results
 are persisted. The common editor and journal expose the remaining data with
@@ -103,11 +90,6 @@ or executing agent actions. When assigning a skill, pass its current revision;
 use the returned revision for subsequent changes because assignment increments it.
 
 ## Examples
-
-**Invite into a group.** Create a group and pass its identifier into the employee
-creation step's group list. Supply email, full name, position and role. If the
-account already exists outside this organization, the result reports an
-invitation; there is no new member card yet.
 
 **Import knowledge.** Pass documents with a title, content and category path to
 the import action. The result distinguishes created, updated, unchanged and

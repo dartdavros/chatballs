@@ -66,9 +66,7 @@ def logo(context, values, *, operation):
     return OperationResult(ResultState.COMPLETED, result)
 
 
-def demo(context, values, *, command=None):
-    if command:
-        command(context=context.tenant, actor=context.tenant.actor_user)
+def demo(context, values):
     status = demo_service.demo_status(context.tenant.organization)
     result = {name: status[name] for name, _ in DEMO.properties}
     # The ordinary demo login form keeps its public demonstration credential.
@@ -94,8 +92,6 @@ for key, inputs, outputs, handler, method, route, module, view, capability, effe
     ("settings.communication.get", obj(), COMMUNICATION, partial(query, service=read_communication), "GET", "administration/communication/", "integrations.feature_views", "CommunicationSettingsView", "settings.view", Effect.READ, "local"),
     ("settings.communication.patch", COMMUNICATION_INPUT, COMMUNICATION, partial(query, service=update_communication, body=True), "PATCH", "administration/communication/", "integrations.feature_views", "CommunicationSettingsView", "company.manage", Effect.UPDATE, "local"),
     ("settings.demo.get", obj(), DEMO, demo, "GET", "demo/", "identity.demo_views", "DemoDataView", "settings.view", Effect.READ, "local"),
-    ("settings.demo.post", obj(), DEMO, partial(demo, command=demo_service.request_install), "POST", "demo/", "identity.demo_views", "DemoDataView", "company.manage", Effect.CREATE, "local"),
-    ("settings.demo.delete", obj(), DEMO, partial(demo, command=demo_service.request_remove), "DELETE", "demo/", "identity.demo_views", "DemoDataView", "company.manage", Effect.DELETE, "local"),
 ):
     action(key=key, title=f"native.{key}", input=inputs, output=outputs, handler=handler,
         capability=capability, scope="organization", route=f"company/{route}",

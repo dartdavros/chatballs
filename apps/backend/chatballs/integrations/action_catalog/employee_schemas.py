@@ -14,14 +14,13 @@ def field(name, kind="string", **kwargs):
 
 
 ROLE = enum(("OWNER", "ADMIN", "SUPERVISOR", "EMPLOYEE"), "native.employee_role")
-ASSIGNABLE = replace(ROLE, options=ROLE.options[1:])
 ID = field("employee", "integer", required=True)
 GROUP = obj(id=TypeSpec("integer"), name=TypeSpec("string"))
 GROUPS = TypeSpec("array", items=GROUP)
 DATES = {name: field(name, "datetime", nullable=True) for name in (
-    "lastLogin", "passwordChangedAt", "lastSeenAt")}
+    "lastLogin", "passwordChangedAt", "lastSeenAt", "dismissedAt")}
 FLAGS = {name: field(name, "boolean") for name in (
-    "canView", "canUpdateProfile", "canChangeRole", "canChangeGroups", "canChangeSupervisedGroups",
+    "canView", "canDismiss", "canUpdateProfile", "canChangeRole", "canChangeGroups", "canChangeSupervisedGroups",
     "canBlock", "canUnblock", "canResetPassword", "canTerminateSessions", "canTransferOwnership")}
 AUDIT = obj(action=field("action", options=tuple(EnumOption(code, key) for code, key in AUDIT_ACTION_LABELS.items()),
         placeholder_key="native.employee.unknown_action"),
@@ -49,6 +48,3 @@ PAGE = replace(page_of(EMPLOYEE), properties=page_of(EMPLOYEE).properties + (
     ("invitations", field("invitations", "array", items=INVITATION)),))
 FILTERS = obj(**PAGE_INPUTS, q=field("search"), role=ROLE, group=field("group", "integer"),
     workStatus=replace(STATUS, title_key="native.employee.workStatus"))
-EDIT = dict(email=field("email", required=True), fullName=field("fullName", required=True),
-    phone=field("phone"), positionTitle=field("positionTitle"), role=ASSIGNABLE,
-    groupIds=field("groups", "array", items=TypeSpec("integer")))

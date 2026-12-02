@@ -1,92 +1,66 @@
-"""Native employee effects retain governance, tenant checks, audit and credential delivery."""
+"""Manual staff operations cannot run through saved automation contracts."""
+
+from dataclasses import replace
+from unittest.mock import patch
 
 from chatballs.conversations.comment_test_base import CommentTransactionTestBase
-from chatballs.events.models import OutboxEvent
-from chatballs.identity.event_handlers import INITIAL_ACCESS_REQUESTED
-from chatballs.identity.invitation_models import OrganizationInvitation
-from chatballs.identity.invitation_service import MEMBERSHIP_INVITATION_REQUESTED
-from chatballs.identity.models import AuditEvent, HumanUser, OrganizationMembership
+from chatballs.conversations.models import Conversation
+from chatballs.integrations.action_catalog.registry import action_schemas, native_action
 from chatballs.integrations.action_catalog.testing import execute_action
-from chatballs.integrations.execution.native_results import restored
+from chatballs.integrations.adapters.contracts import Effect
+from chatballs.integrations.execution.launch import launch
+from chatballs.integrations.execution.permissions import ExecutionDenied
 from chatballs.integrations.execution.runner import run_one
+from chatballs.integrations.scenario_state.definitions import ScenarioDefinition
 from chatballs.integrations.scenario_state.native_receipts import NativeEffectReceipt
-from chatballs.tenancy.context import TenantContext
+from chatballs.integrations.scenarios.definition import empty_definition
+from chatballs.integrations.scenarios.synchronization_native import apply, record
 from chatballs.tenancy.database import tenant_atomic
 
 
-class NativeEmployeeTests(CommentTransactionTestBase):
-    def test_create_update_and_reset_use_mail_without_password_output_or_replay(self):
-        run, output = execute_action(self.context, "employees.post", {
-            "email": "new@employee.test", "fullName": "New employee", "positionTitle": "Support"})
+class ManualOnlyTests(CommentTransactionTestBase):
+    def test_employee_directory_is_read_only(self):
+        keys = {action.key for action in action_schemas()}
+        self.assertEqual({key for key in keys if key.startswith("employees.")},
+            {"employees.get", "employees.detail.get", "employees.avatar.get"})
+        self.assertTrue(keys.isdisjoint({"conversations.detail.delete", "settings.demo.post", "settings.demo.delete"}))
+        run, output = execute_action(self.context, "employees.detail.get", {"user_id": self.author.pk})
         self.assertEqual(run.state, "completed")
-        self.assertNotIn("password", output)
-        user_id = output["employee"]["id"]
-        run_one(self.context, run.public_id)
-        with tenant_atomic(self.context):
-            self.assertEqual(OutboxEvent.objects.filter(event_type=INITIAL_ACCESS_REQUESTED).count(), 1)
-            self.assertEqual(HumanUser.objects.filter(email="new@employee.test").count(), 1)
-            self.assertFalse(HumanUser.objects.get(pk=user_id).has_usable_password())
-            self.assertNotIn("password", NativeEffectReceipt.objects.get(step__run=run).definition["result"])
-        run, output = execute_action(self.context, "employees.update", {
-            "user_id": user_id, "email": "new@employee.test", "fullName": "Updated", "role": "SUPERVISOR"})
-        self.assertEqual(run.state, "completed")
-        self.assertEqual(output["employee"]["role"], "SUPERVISOR")
-        run, output = execute_action(self.context, "employees.reset_password", {"user_id": user_id})
-        self.assertEqual(run.state, "completed")
-        self.assertNotIn("password", output)
-        run, output = execute_action(self.context, "employees.get", {"q": "Updated"})
-        self.assertEqual(run.state, "completed")
-        self.assertEqual([row["id"] for row in output["items"]], [user_id])
-        run, output = execute_action(self.context, "employees.detail.get", {"user_id": user_id})
-        self.assertEqual(run.state, "completed")
-        self.assertTrue(output["employee"]["auditEvents"])
+        self.assertEqual(output["employee"]["id"], self.author.pk)
 
-    def test_owner_block_denial_is_durable_and_foreign_employee_is_unreachable(self):
-        run, output = execute_action(self.context, "employees.block", {"user_id": self.author.pk})
-        self.assertEqual(run.state, "failed")
-        self.assertFalse(output)
+    def test_saved_scenario_and_previously_confirmed_step_cannot_delete_dialog(self):
+        key = "conversations.detail.delete"
+        document = empty_definition()
+        document["steps"] = [{"id": "remove", "kind": "action", "connection": "chatballs",
+            "target": f"chatballs:{key}", "inputs": {
+                "conversation_id": {"source": "constant", "value": str(self.conversation.pk)}}}]
         with tenant_atomic(self.context):
-            receipt = NativeEffectReceipt.objects.get(step__run=run)
-            self.assertEqual(restored(receipt).state, "failed")
-            self.assertEqual(restored(receipt).error_code, "permission")
-            self.assertEqual(AuditEvent.objects.filter(action="identity.employee_privileged_action_denied").count(), 1)
-            self.membership.refresh_from_db()
-            self.assertFalse(self.membership.is_blocked)
-        run_one(self.context, run.public_id)
+            scenario = ScenarioDefinition(organization=self.organization, name="Historical", enabled=True)
+            scenario.definition = document
+            scenario.save()
+        args = dict(tenant=self.context, scenario_id=scenario.public_id, parameters={},
+            conversation_id=self.conversation.pk, trigger_key="original")
+        # Recreate the launch-time metadata only. The worker uses the live registry.
+        read = native_action("conversations.detail.get")
+        old = replace(read.operation, key=key, effect=Effect.DELETE)
+        with patch("chatballs.integrations.execution.actions.native_operation",
+                   return_value=(old, read.contract_version)):
+            preview, _ = launch(**args, preview=True)
+            queued, _ = launch(**args, confirmation=preview["confirmation"])
+        with self.assertRaisesMessage(ExecutionDenied, "operation_unavailable"):
+            launch(**{**args, "trigger_key": "new"})
+        run_one(self.context, queued.public_id)
         with tenant_atomic(self.context):
-            self.assertEqual(AuditEvent.objects.filter(action="identity.employee_privileged_action_denied").count(), 1)
-        run, _ = execute_action(self.context, "employees.block", {"user_id": self.foreign_author.pk})
-        self.assertEqual(run.state, "failed")
+            queued.refresh_from_db()
+            self.assertEqual(queued.state, "failed")
+            self.assertEqual(queued.steps.get().error_code, "operation_unavailable")
+            self.assertFalse(NativeEffectReceipt.objects.filter(step__run=queued).exists())
+            self.assertTrue(Conversation.objects.filter(pk=self.conversation.pk).exists())
 
-    def test_invitation_lifecycle_uses_existing_user_and_single_outbox_per_run(self):
-        run, output = execute_action(self.context, "employees.post", {
-            "email": self.foreign_author.email, "fullName": "Existing", "positionTitle": "Support"})
-        self.assertEqual(run.state, "completed")
-        self.assertTrue(output["invited"])
-        self.assertIsNone(output["employee"])
+    def test_saved_synchronization_cannot_apply_remote_deletion(self):
+        link = {"internal_kind": "conversation", "internal_id": self.conversation.pk}
         with tenant_atomic(self.context):
-            invitation = OrganizationInvitation.objects.get(organization=self.organization)
-            self.assertFalse(OrganizationMembership.objects.filter(organization=self.organization, user=self.foreign_author).exists())
-        run, output = execute_action(self.context, "employees.invitation.resend", {"invitation_id": invitation.pk})
-        self.assertEqual(run.state, "completed")
-        run_one(self.context, run.public_id)
-        with tenant_atomic(self.context):
-            self.assertEqual(OutboxEvent.objects.filter(event_type=MEMBERSHIP_INVITATION_REQUESTED).count(), 2)
-        run, _ = execute_action(self.context, "employees.invitation.revoke", {"invitation_id": invitation.pk})
-        self.assertEqual(run.state, "completed")
-        with tenant_atomic(self.context):
-            invitation.refresh_from_db()
-            self.assertIsNotNone(invitation.revoked_at)
-
-    def test_multi_org_password_and_admin_ownership_transfer_remain_forbidden(self):
-        with tenant_atomic(self.context):
-            member = OrganizationMembership.objects.create(
-                organization=self.organization, user=self.foreign_author, role="ADMIN", position_title="Admin")
-        run, _ = execute_action(self.context, "employees.reset_password", {"user_id": self.foreign_author.pk})
-        self.assertEqual(run.state, "failed")
-        run, _ = execute_action(TenantContext.for_membership(member), "employees.transfer_ownership", {"user_id": self.author.pk})
-        self.assertEqual(run.state, "failed")
-        run, output = execute_action(self.context, "employees.transfer_ownership", {"user_id": self.foreign_author.pk})
-        self.assertEqual(run.state, "completed")
-        self.assertEqual(output["employee"]["role"], "OWNER")
-        self.assertEqual(output["previousOwner"]["role"], "ADMIN")
+            snapshot = record(self.context, link)
+            with self.assertRaisesMessage(ExecutionDenied, "permission"):
+                apply(self.context, link, snapshot["version"], {}, delete=True)
+            self.assertTrue(Conversation.objects.filter(pk=self.conversation.pk).exists())

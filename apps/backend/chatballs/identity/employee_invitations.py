@@ -1,4 +1,4 @@
-"""HTTP invitation commands share the application services with automation."""
+"""Staff HTTP endpoints for managing employee invitations."""
 
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView

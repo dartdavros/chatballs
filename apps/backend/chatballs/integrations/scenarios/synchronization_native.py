@@ -27,13 +27,12 @@ def record(tenant, link, *, lock=False):
 
 
 def apply(tenant, link, expected, patch, *, delete=False):
+    if delete:
+        raise ExecutionDenied("permission")
     current = record(tenant, link, lock=True)
     if current["version"] != expected:
         raise ExecutionDenied("state_changed")
     if link["internal_kind"] == "contact":
-        if delete:
-            # Contact deletion is not a public product operation. Never invent it.
-            raise ExecutionDenied("operation_unavailable")
         contact = Contact.objects.get(pk=link["internal_id"], organization_id=tenant.organization_id)
         if not require_capability(tenant.membership, "customers.manage", contact):
             raise ExecutionDenied("permission")
@@ -46,13 +45,10 @@ def apply(tenant, link, expected, patch, *, delete=False):
     else:
         from chatballs.conversations.lifecycle_services import (
             close_conversation,
-            delete_conversation,
             mark_conversation_as_spam,
         )
         conversation = Conversation.objects.get(pk=link["internal_id"], organization_id=tenant.organization_id)
-        if delete:
-            delete_conversation(context=tenant, conversation=conversation)
-        elif set(patch) == {"status"}:
+        if set(patch) == {"status"}:
             if patch["status"] == "closed":
                 close_conversation(context=tenant, conversation_id=conversation.pk)
             elif patch["status"] == "spam":

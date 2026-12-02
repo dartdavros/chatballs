@@ -29,15 +29,15 @@ def update(context, values):
 
 def delete(context, values):
     return OperationResult(ResultState.COMPLETED,
-        service.delete_group(context.tenant, values["group_id"]))
+        service.delete_group(context.tenant, values["group_id"], only_empty=True))
 
 
 for key, inputs, outputs, handler, method, capability, suffix, view, effect in (
     ("groups.get", obj(), obj(items=TypeSpec("array", items=GROUP)), listing, "GET",
         "employees.view", "", "GroupListView", Effect.READ),
-    ("groups.post", obj(name=required(NAME), color=COLOR, memberIds=MEMBERS), OUTPUT, create, "POST",
+    ("groups.post", obj(name=required(NAME), color=COLOR), OUTPUT, create, "POST",
         "groups.manage", "", "GroupListView", Effect.CREATE),
-    ("groups.group.patch", obj(group_id=IDENTIFIER, name=NAME, color=COLOR, memberIds=MEMBERS),
+    ("groups.group.patch", obj(group_id=IDENTIFIER, name=NAME, color=COLOR),
         OUTPUT, update, "PATCH", "groups.manage", "<int:group_id>/", "GroupDetailView", Effect.UPDATE),
     ("groups.group.delete", obj(group_id=IDENTIFIER), obj(deleted=TypeSpec("boolean", title_key="native.groups.deleted")),
         delete, "DELETE", "groups.manage", "<int:group_id>/", "GroupDetailView", Effect.DELETE),

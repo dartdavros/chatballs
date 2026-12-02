@@ -63,6 +63,8 @@ MESSAGES = {
     "native.employee.revoked": "Завершено сессий",
     "native.employee.previousOwnerRole": "Новая роль прежнего владельца",
     "native.employee.previousOwner": "Прежний владелец",
+    "native.employee.dismissedAt": "Дата увольнения",
+    "native.employee.canDismiss": "Разрешено увольнение вручную",
     "native.employee.canView": "Просмотр сотрудника разрешён",
     "native.employee.canUpdateProfile": "Изменение профиля разрешено",
     "native.employee.canChangeRole": "Изменение роли разрешено",

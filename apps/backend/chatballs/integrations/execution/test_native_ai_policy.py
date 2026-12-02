@@ -41,6 +41,13 @@ class NativeAIPolicyTests(NativeAICase):
             self.grant.refresh_from_db()
             self.assertEqual(self.grant.delegate_id, self.member.pk)
 
+    def test_retired_employee_grant_cannot_expose_a_tool_or_authorize_a_call(self):
+        with tenant_atomic(self.context):
+            AgentActionGrant.objects.filter(pk=self.grant.pk).update(native_key="employees.transfer_ownership")
+        self.assertEqual(self.tools(), [])
+        with self.assertRaisesMessage(ExecutionDenied, "operation_unavailable"):
+            self.start(arguments={"user_id": self.user.pk})
+
     def test_blocked_delegate_denies_effect_status_and_final_reply(self):
         _, status = self.tools()
         run = self.start()

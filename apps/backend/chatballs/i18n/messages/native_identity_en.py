@@ -63,6 +63,8 @@ MESSAGES = {
     "native.employee.revoked": "Sessions revoked",
     "native.employee.previousOwnerRole": "Previous owner?s new role",
     "native.employee.previousOwner": "Previous owner",
+    "native.employee.dismissedAt": "Dismissal date",
+    "native.employee.canDismiss": "Manual dismissal allowed",
     "native.employee.canView": "Employee viewing allowed",
     "native.employee.canUpdateProfile": "Profile editing allowed",
     "native.employee.canChangeRole": "Role change allowed",

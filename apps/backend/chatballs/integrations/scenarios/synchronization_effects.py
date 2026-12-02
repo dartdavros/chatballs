@@ -31,12 +31,14 @@ def prepare(tenant, run, row, binding):
         row.definition, row.state = data, "decision"
         row.save()
         return OperationResult(ResultState.DECISION)
+    if result["delete"] == native_side:
+        raise ExecutionDenied("permission")
     remote, identifier = observed[remote_side], command["link"]["external_id"]
     causal = f"exchange:{row.pk}:{row.generation}"
     output = {"update": bool(result[remote_side]), "delete": result["delete"] == remote_side,
-        "local": bool(result[native_side]) or result["delete"] == native_side,
+        "local": bool(result[native_side]),
         "updateArguments": {}, "deleteArguments": {}, "localArguments": {
-            "expected": observed[native_side]["version"], "changes": result[native_side], "delete": result["delete"] == native_side}}
+            "expected": observed[native_side]["version"], "changes": result[native_side], "delete": False}}
     if output["update"]:
         if not binding.update_operation or not binding.update_arguments:
             raise ExecutionDenied("operation_unavailable")

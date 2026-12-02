@@ -1,8 +1,8 @@
-"""Visible inbox and conversation opening/deletion call the product services."""
+"""Visible inbox and conversation opening call the product services."""
 
 from chatballs.conversations.list_queries import conversation_list
 from chatballs.conversations.message_history import message_history
-from chatballs.conversations.read_services import open_conversation, remove_conversation
+from chatballs.conversations.read_services import open_conversation
 from chatballs.integrations.action_catalog.message_schemas import MESSAGE, WINDOW_INPUTS, window_of
 from chatballs.integrations.action_catalog.resources import (
     CONVERSATION,
@@ -33,11 +33,6 @@ def get(context, values):
     return OperationResult(ResultState.COMPLETED, conversation_result(context.tenant, row))
 
 
-def delete(context, values):
-    remove_conversation(context.tenant, values["conversation_id"])
-    return OperationResult(ResultState.COMPLETED, {})
-
-
 def messages(context, values):
     row = conversation(context.tenant, values["conversation_id"])
     return OperationResult(ResultState.COMPLETED, message_history(row, values))
@@ -52,13 +47,9 @@ action(key="conversations.get", title="native.conversations_list", input=obj(arc
     capability="conversations.view", scope="organization", route="conversations/",
     view="chatballs.conversations.read_views.ConversationListView", method="GET")
 
-for key, title, handler, output, method in (
-    ("conversations.detail.get", "native.conversation_read", get, CONVERSATION_RESULT, "GET"),
-    ("conversations.detail.delete", "native.conversation_delete", delete, obj(), "DELETE"),
-):
-    action(key=key, title=title, input=obj(conversation_id=CONVERSATION_ID), output=output, handler=handler,
-        capability="conversations.view" if method == "GET" else "conversations.operate", scope="conversation",
-        route="conversations/<int:conversation_id>/", view="chatballs.conversations.read_views.ConversationDetailView", method=method)
+action(key="conversations.detail.get", title="native.conversation_read", input=obj(conversation_id=CONVERSATION_ID),
+    output=CONVERSATION_RESULT, handler=get, capability="conversations.view", scope="conversation",
+    route="conversations/<int:conversation_id>/", view="chatballs.conversations.read_views.ConversationDetailView", method="GET")
 
 action(key="messages.get", title="native.messages_history", input=obj(conversation_id=CONVERSATION_ID, **WINDOW_INPUTS),
     output=window_of(MESSAGE), handler=messages, capability="conversations.view", scope="conversation",

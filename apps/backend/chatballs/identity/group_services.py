@@ -129,8 +129,10 @@ def update_group(context, group_id, data, *, request=None):
 
 
 @transaction.atomic
-def delete_group(context, group_id, *, request=None):
+def delete_group(context, group_id, *, request=None, only_empty=False):
     group = _group(context, group_id)
+    if only_empty and (group.member_links.exists() or group.supervision_links.exists()):
+        raise PermissionDenied()
     _require_member_changes(context, group, [])
     name = group.name
     supervisors = OrganizationMembership.objects.filter(
