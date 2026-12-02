@@ -67,7 +67,10 @@ def can_manage_employee(
     """Может ли actor выполнить action над target (SPEC-CHATBALLS-0031 §3)."""
     if not _is_active_manager(actor):
         return False
+    return _manager_can_act(actor, target, action)
 
+
+def _manager_can_act(actor, target, action):
     if action == EmployeeAction.TRANSFER_OWNERSHIP:
         # Передаёт владение только действующий OWNER; target — не владелец.
         return (
@@ -91,24 +94,30 @@ def can_manage_employee(
 def employee_management_flags(
     actor: OrganizationMembership | None,
     target: OrganizationMembership,
+    *,
+    active_manager: bool | None = None,
 ) -> dict[str, bool]:
     """Флаги доступных действий над target — backend как источник истины
     для скрытия недоступных действий во фронтенде."""
+    if active_manager is None:
+        active_manager = _is_active_manager(actor)
+
+    def allowed(action):
+        return active_manager and _manager_can_act(actor, target, action)
+
     return {
-        "canView": can_manage_employee(actor, target, EmployeeAction.VIEW),
-        "canDismiss": target.dismissed_at is None and can_manage_employee(actor, target, EmployeeAction.DISMISS),
-        "canUpdateProfile": can_manage_employee(actor, target, EmployeeAction.UPDATE_PROFILE),
-        "canChangeRole": can_manage_employee(actor, target, EmployeeAction.CHANGE_ROLE),
-        "canChangeGroups": can_manage_employee(actor, target, EmployeeAction.CHANGE_GROUPS),
-        "canChangeSupervisedGroups": can_manage_employee(
-            actor, target, EmployeeAction.CHANGE_SUPERVISED_GROUPS
-        ),
-        "canBlock": can_manage_employee(actor, target, EmployeeAction.BLOCK),
-        "canUnblock": can_manage_employee(actor, target, EmployeeAction.UNBLOCK),
-        "canResetPassword": can_manage_employee(actor, target, EmployeeAction.RESET_PASSWORD),
-        "canTerminateSessions": can_manage_employee(actor, target, EmployeeAction.TERMINATE_SESSIONS),
+        "canView": allowed(EmployeeAction.VIEW),
+        "canDismiss": target.dismissed_at is None and allowed(EmployeeAction.DISMISS),
+        "canUpdateProfile": allowed(EmployeeAction.UPDATE_PROFILE),
+        "canChangeRole": allowed(EmployeeAction.CHANGE_ROLE),
+        "canChangeGroups": allowed(EmployeeAction.CHANGE_GROUPS),
+        "canChangeSupervisedGroups": allowed(EmployeeAction.CHANGE_SUPERVISED_GROUPS),
+        "canBlock": allowed(EmployeeAction.BLOCK),
+        "canUnblock": allowed(EmployeeAction.UNBLOCK),
+        "canResetPassword": allowed(EmployeeAction.RESET_PASSWORD),
+        "canTerminateSessions": allowed(EmployeeAction.TERMINATE_SESSIONS),
         "canTransferOwnership": (
-            _is_active_manager(actor) and actor.role == EmployeeRole.OWNER
+            active_manager and actor.role == EmployeeRole.OWNER
             and actor.pk == target.pk and target.role == EmployeeRole.OWNER
         ),
     }

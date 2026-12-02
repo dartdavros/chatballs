@@ -9,7 +9,7 @@ from chatballs.identity.employee_invitation_queries import pending_invitations_p
 from chatballs.identity.employee_selectors import employees_for
 from chatballs.identity.employee_support import employee_payload, profile_for
 from chatballs.identity.models import OrganizationMembership
-from chatballs.identity.policy import has_capability_any_scope
+from chatballs.identity.policy import can_administer_access, has_capability_any_scope
 
 
 def list_employees(context, params):
@@ -18,7 +18,8 @@ def list_employees(context, params):
         raise PermissionDenied(t("admin.not_allowed"))
     page = paginate(employees_for(context.organization_id, params), params)
     availability = employee_availability(context.organization_id, page.items)
-    payload = page_payload(page, lambda employee: employee_payload(employee, actor,
+    active_manager = can_administer_access(actor)
+    payload = page_payload(page, lambda employee: employee_payload(employee, actor, active_manager=active_manager,
         availability=availability[employee.user_id]))
     payload["invitations"] = pending_invitations_payload(context.organization, params)
     return payload

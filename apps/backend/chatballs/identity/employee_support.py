@@ -11,6 +11,7 @@ def employee_payload(
     *,
     include_detail: bool = False,
     availability: dict | None = None,
+    active_manager: bool | None = None,
 ) -> dict[str, object]:
     # Порядок групп задаёт выборка (employees_for): своя сортировка здесь
     # отменяла бы prefetch и давала запрос на каждого сотрудника в списке.
@@ -54,7 +55,7 @@ def employee_payload(
     # Backend — источник истины для того, какие действия над сотрудником доступны
     # запрашивающему (SPEC-CHATBALLS-0031 §3): фронтенд скрывает недоступное.
     if actor is not None:
-        payload["permissions"] = employee_management_flags(actor, profile)
+        payload["permissions"] = employee_management_flags(actor, profile, active_manager=active_manager)
     if include_detail:
         from chatballs.identity.sessions import count_user_sessions
 
