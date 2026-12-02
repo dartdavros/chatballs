@@ -4,6 +4,7 @@ import hashlib
 import json
 
 from chatballs.conversations.history_selectors import customer_visible_messages
+from chatballs.conversations.message_replies import quoted_content
 from chatballs.conversations.models import MessageAuthor
 from chatballs.conversations.selectors import conversation_messages
 
@@ -21,7 +22,7 @@ def history_snapshot(conversation, limit):
     ], ensure_ascii=False).encode()).hexdigest()
     roles = {MessageAuthor.CONTACT: "user", MessageAuthor.SYSTEM: "system"}
     history = [{"role": roles.get(m.author_type, "assistant"),
-                "content": m.text or m.transcript} for m in records if m.text or m.transcript]
-    query = next((m.text or m.transcript for m in reversed(records)
+                "content": quoted_content(m, m.text or m.transcript)} for m in records if m.text or m.transcript]
+    query = next((quoted_content(m, m.text or m.transcript) for m in reversed(records)
                   if m.author_type == MessageAuthor.CONTACT), "")
     return history, query, version

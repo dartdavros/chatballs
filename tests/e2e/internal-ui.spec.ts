@@ -8,10 +8,11 @@ test.beforeEach(({}, testInfo) => {
   test.skip(testInfo.project.name !== "internal-ui", "internal-ui only");
 });
 
-// Навигация владельца и администратора — ровно эти семь пунктов
-// (SPEC-CHATBALLS-0031 §4). У сотрудника навигации нет вовсе: его единственный
-// экран — чат.
-const MANAGER_NAV = ["Чат", "Контакты", "Агенты", "Сотрудники", "Порталы", "База знаний", "Настройки"];
+// Утверждённый порядок из design/baseline/sidebar-navigation/sidebar-navigation.dc.html.
+const MANAGER_NAV = [
+  "Чат", "Контакты", "Статистика", "Агенты", "Навыки", "Сценарии", "AI-провайдеры", "MCP и HTTP",
+  "База знаний", "Порталы", "Виджеты", "Мессенджеры", "Почта", "Интеграции", "Сотрудники", "Настройки",
+];
 
 // Понятия, снесённые пивотом в контакт-центр (ADR-CHATBALLS-0041) и удалением
 // сущности Product (ADR-CHATBALLS-0045). Проверяем, что они не вернулись в
@@ -281,7 +282,7 @@ async function login(page: Page, user: object, onboarding: OnboardingMock = ONBO
 
 const managerNav = (page: Page) => page.locator("nav.hub-nav button.hub-nav-item");
 
-test("владелец после входа попадает в чат и видит семь пунктов навигации", async ({ page }) => {
+test("владелец после входа попадает в чат и видит навигацию из макета", async ({ page }) => {
   await login(page, OWNER_IDENTITY);
 
   await expect(page).toHaveURL(new RegExp(`/organizations/${ORGANIZATION_PUBLIC_ID}/chat`));
@@ -443,7 +444,7 @@ test("ход установки показывается по шагам и пе
     json: { update: {
       currentVersion: "1.4.0", latestVersion: "1.5.0", latestName: "v1.5.0", latestNotes: "", latestPublishedAt: null,
       latestPageUrl: "", available: true, checkedAt: null, checkError: "", updaterOnline: true,
-      install: { version: "1.5.0", status: "RUNNING", message: "pulling", requestedAt: "2026-09-14T09:00:00Z", updatedAt: null },
+      install: { version: "1.5.0", status: "RUNNING", message: "pulling", requestedAt: new Date().toISOString(), updatedAt: null },
     } },
   }));
 
@@ -615,7 +616,7 @@ test("экран сотрудников: список, создание, кар�
   // Состав колонок текущего списка. Прежняя редакция теста искала колонку
   // «ДОСТУП» ролью columnheader — список не является семантической таблицей.
   const head = page.locator(".employees-thead");
-  for (const column of ["Сотрудник", "Роль", "Должность", "Группы", "Доступ", "Статус", "Последний вход"]) {
+  for (const column of ["Сотрудник", "Роль", "Должность", "Группы", "Рабочий статус", "Доступ", "Вход"]) {
     await expect(head.getByText(column, { exact: true })).toBeVisible();
   }
   await page.screenshot({ path: "test-results/employees-list.png", fullPage: true });
@@ -698,11 +699,8 @@ test("онбординг открывается владельцу, которы
   await expect(wizard).toHaveCount(0);
   await expect.poll(() => actions).toEqual(["dismiss"]);
 
-  // Закрытый визард оставляет пилюлю возврата: настроено ещё не всё.
-  const launcher = page.locator(".ob-launcher");
-  await expect(launcher).toBeVisible();
-  await expect(launcher).toContainText("5/8");
-  await page.screenshot({ path: "test-results/onboarding-launcher.png" });
+  // После явного закрытия мастер доступен из настроек.
+  await expect(page.locator(".ob-launcher")).toHaveCount(0);
 });
 
 test("администратору организации шаг про домен и почту не показывают", async ({ page }) => {
@@ -802,13 +800,11 @@ test("подсветка тура встаёт ровно по элементу 
 
   const wizard = page.locator(".ob-steps");
   await page.locator(".ob-welcome").getByRole("button", { name: "Начать настройку" }).click();
-  // Первый шаг ведёт в «Настройки → AI-провайдер». Новый маршрут въезжает
-  // анимацией `surface-enter` (translateY 6px): замер на первом кадре поставил
-  // бы рамку на 6px мимо строки, поэтому тур доводит его до остановки.
+  // Первый шаг указывает на отдельный пункт «AI-провайдеры» в меню.
   await wizard.getByRole("button", { name: "Показать где" }).click();
 
   const callout = page.locator(".ob-tour-callout");
-  await expect(callout).toContainText("Настройки → AI-провайдер");
+  await expect(callout).toContainText("Раздел «AI-провайдеры»");
   await settled(callout);
 
   const geometry = await page.evaluate(() => {
@@ -817,7 +813,7 @@ test("подсветка тура встаёт ровно по элементу 
       return [Math.round(rect.x), Math.round(rect.y), Math.round(rect.width), Math.round(rect.height)];
     };
     const root = box(".hub-shell");
-    const target = box('[data-onboarding-target="settings-ai"]');
+    const target = box('[data-onboarding-target="nav-ai-providers"]');
     const dim = [...document.querySelectorAll(".ob-tour-dim")].map((el) => {
       const rect = el.getBoundingClientRect();
       return [Math.round(rect.x), Math.round(rect.y), Math.round(rect.width), Math.round(rect.height)];

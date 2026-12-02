@@ -17,7 +17,12 @@ from chatballs.calls.queue_policy import call_queue_policy
 from chatballs.calls.queue_routing import dispatch_waiting_calls
 from chatballs.calls.tokens import issue_invite_token
 from chatballs.calls.widget_services import open_call_for_identity
-from chatballs.conversations.models import ControlMode, Conversation, ExpectedResponder, LifecycleState
+from chatballs.conversations.models import (
+    ControlMode,
+    Conversation,
+    ExpectedResponder,
+    LifecycleState,
+)
 from chatballs.i18n import t
 from chatballs.identity.operation_modes import lock_organization
 from chatballs.integrations.features import call_allowed

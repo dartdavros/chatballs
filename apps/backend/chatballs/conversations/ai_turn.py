@@ -51,6 +51,7 @@ from chatballs.conversations.ai_turn_state import (
 from chatballs.conversations.ai_turn_state import (
     request_ai_turn as request_ai_turn,
 )
+from chatballs.conversations.message_replies import quoted_content
 from chatballs.conversations.models import (
     AiTurnState,
     Conversation,
@@ -141,7 +142,7 @@ def _begin(*, message_id: int, user_id: str, is_new: bool, context: TenantContex
         conversation=conversation,
         agent=agent,
         user_id=user_id,
-        query=message.text or message.transcript,
+        query=quoted_content(message, message.text or message.transcript),
         history=_history(conversation, agent.history_limit or HISTORY_LIMIT_DEFAULT),
         pseudonymizer=turn_pseudonymizer(conversation),
         is_new_conversation=is_new,

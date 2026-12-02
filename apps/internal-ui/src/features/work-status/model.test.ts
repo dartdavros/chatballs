@@ -1,12 +1,18 @@
 import { setCurrentLanguage } from "@chatballs/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { latestStatus, presenceNote, statusChangedNote, statusLabel, statusSince, type WorkStatus } from "./model";
+import { latestStatus, presenceNote, readWorkStatus, statusChangedNote, statusLabel, statusSince, type WorkStatus } from "./model";
 
 beforeEach(() => { setCurrentLanguage("ru"); });
 
 describe("сохранённый статус", () => {
   const saved: WorkStatus = { status: "BREAK", version: 4, changedAt: "2026-10-10T13:30:00Z" };
+
+  it("принимает сохранённый статус и отклоняет неполный или неизвестный до отрисовки меню", () => {
+    expect(readWorkStatus(saved)).toEqual(saved);
+    expect(() => readWorkStatus({})).toThrow(TypeError);
+    expect(() => readWorkStatus({ ...saved, status: "UNKNOWN" })).toThrow(TypeError);
+  });
 
   it("запоздавший ответ и повтор операции не затирают более свежий снимок", () => {
     const replay: WorkStatus = { status: "READY", version: 3, changedAt: "2026-10-10T09:12:00Z" };

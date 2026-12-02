@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RecognitionError } from "./api";
 import { appendDictation, DraftAttempt } from "./draft";
 
 describe("dictation draft", () => {
@@ -17,6 +18,15 @@ describe("dictation draft", () => {
     expect(attempt.accept(stale, "stale", append)).toBe(false);
     expect(attempt.accept(current, "new", append)).toBe(true);
     expect(draft).toBe("Initial with edits recognized new");
+  });
+
+  it("requests another recording only when retrying the same audio cannot help", () => {
+    for (const code of ["empty", "format_unsupported", "too_large", "too_long"]) {
+      expect(new RecognitionError(code).needsNewRecording).toBe(true);
+    }
+    for (const code of ["busy", "timeout", "provider_error"]) {
+      expect(new RecognitionError(code).needsNewRecording).toBe(false);
+    }
   });
 
   it("retains all text above the ordinary send limit", () => {

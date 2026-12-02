@@ -25,7 +25,8 @@ from chatballs.conversations.domain_events import (
     record_public_reply,
     record_queue_entry,
 )
-from chatballs.conversations.inbound_dedup import _already_processed
+from chatballs.conversations.inbound_dedup import _already_processed as _already_processed
+from chatballs.conversations.inbound_dedup import already_processed_inbound
 from chatballs.conversations.inbound_greeting import queue_inbound_greeting
 from chatballs.conversations.inbound_media import _store_attachment, _store_voice
 from chatballs.conversations.inbound_notifications import notify_inbound
@@ -82,7 +83,7 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
             getattr(agent, "status", None),
         )
     source = f"{integration.provider.lower()}:{integration.id}"
-    if _already_processed(context, source, inbound.external_id, inbound.text):
+    if already_processed_inbound(context, source, inbound):
         return
 
     # Явный шаринг контакта: сообщение без текста, но с телефоном.

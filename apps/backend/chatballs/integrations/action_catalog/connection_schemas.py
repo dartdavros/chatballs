@@ -53,6 +53,7 @@ CONNECTION = obj(id=field("integration", "integer"), name=field("name"), provide
     kind=named("kind", enum(("LLM_PROVIDER", "MESSENGER", "EXTERNAL_SERVER", "SERVICE", "SPEECH_PROVIDER"), "native.connection_kind")),
     hasSecret=field("hasSecret", "boolean"), secretMasked=field("secretMasked"),
     isActive=field("isActive", "boolean"), config=named("config", CONFIG),
+    balance=replace(named("balance", obj(amount=field("amount"), currency=field("currency"))), nullable=True),
     channel=replace(named("channel", CHANNEL), nullable=True), status=STATUS,
     lastCheckedAt=field("lastCheckedAt", "datetime", nullable=True), lastError=field("lastError"),
     createdAt=field("createdAt", "datetime"), updatedAt=field("updatedAt", "datetime"),

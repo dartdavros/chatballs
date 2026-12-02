@@ -4,6 +4,7 @@ from chatballs.ai.external_agents.delivery_models import ExternalAgentDeliveryIt
 from chatballs.ai.external_agents.file_access import grant_message
 from chatballs.ai.external_agents.payloads import utc
 from chatballs.conversations.audience_managers import without_suppressed
+from chatballs.conversations.message_replies import quoted_content
 from chatballs.conversations.models import (
     Message,
     MessageAuthor,
@@ -42,6 +43,9 @@ def public_message(message, row=None):
         if not message.text:
             raise ValueError("history_content_unavailable")
         item["content"] = {"type": "text", "text": message.text}
+    field = "caption" if item["content"]["type"] in ("file", "image") else "text"
+    if message.reply_to_id:
+        item["content"][field] = quoted_content(message, item["content"].get(field, ""))
     return item
 
 

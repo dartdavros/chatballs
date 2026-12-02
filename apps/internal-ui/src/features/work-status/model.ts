@@ -13,11 +13,25 @@ export type WorkStatusTransition = { status: WorkStatusCode; expectedVersion: nu
 
 export const WORK_STATUS_EVENT = "work_status.changed";
 
-export const fetchOwnWorkStatus = () => api<WorkStatus>("/api/v1/employees/me/work-status/");
-export const saveWorkStatus = (transition: WorkStatusTransition) => api<WorkStatus>(
+export function readWorkStatus(value: unknown): WorkStatus {
+  if (!isWorkStatus(value)) {
+    throw new TypeError("Invalid work status response");
+  }
+  return value;
+}
+
+function isWorkStatus(value: unknown): value is WorkStatus {
+  if (typeof value !== "object" || value === null) return false;
+  return "status" in value && workStatusCodes.some(code => code === value.status)
+    && "version" in value && typeof value.version === "number" && Number.isSafeInteger(value.version) && value.version >= 0
+    && "changedAt" in value && (value.changedAt === null || typeof value.changedAt === "string");
+}
+
+export const fetchOwnWorkStatus = () => api<unknown>("/api/v1/employees/me/work-status/").then(readWorkStatus);
+export const saveWorkStatus = (transition: WorkStatusTransition) => api<unknown>(
   "/api/v1/employees/me/work-status/",
   { method: "POST", body: JSON.stringify(transition) },
-);
+).then(readWorkStatus);
 
 // Иконки lucide и цвета — из макета: circle-check, circle-minus, coffee, moon.
 const presentation = {

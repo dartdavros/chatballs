@@ -18,34 +18,38 @@ type Props = {
   invalid: boolean;
   onCall: (call: CallInfo) => void;
   onClose?: () => void;
+  finish?: typeof endCall;
   bootstrapError?: string;
   resume?: boolean;
 };
 
-export function VideoCallStage({ call, accessToken, iceServers, loading, invalid, onCall, onClose, bootstrapError, resume }: Props) {
+export function VideoCallStage({ call, accessToken, iceServers, loading, invalid, onCall, onClose, bootstrapError, resume, finish = endCall }: Props) {
   const [started, setStarted] = useState(false);
   const [joining, setJoining] = useState(false);
   const [errorText, setErrorText] = useState("");
   const outgoing = call?.initiatorSide === "CUSTOMER";
-  const waiting = outgoing && (call.status === "REQUESTED" || call.status === "RINGING");
 
   const rtc = useCallRtcSession({
     resetKey: call?.callId ?? "",
-    previewEnabled: Boolean(call && accessToken && !waiting && !isTerminalCall(call.status) && !started),
+    previewEnabled: Boolean(call && accessToken && !["REQUESTED", "RINGING"].includes(call.status) && !isTerminalCall(call.status) && !started),
     accessToken,
     side: "CUSTOMER",
     iceServers,
     onCallState: (state) => { if (call) onCall({ ...call, ...state }); },
   });
   const close = useCallback(async () => {
-    if (accessToken && call && !isTerminalCall(call.status) && (onClose || (call.status !== "REQUESTED" && call.status !== "RINGING"))) {
-      try { onCall(await endCall(accessToken)); }
-      catch { if (onClose) { setErrorText(t("call.could_not_end")); return; } }
-    }
     rtc.stop();
-    if (onClose) onClose();
-    else if (history.length > 1) history.back(); else window.close();
-  }, [accessToken, call, onCall, onClose, rtc.stop]);
+    if (onClose) {
+      if (accessToken && call && !isTerminalCall(call.status)) void finish(accessToken).catch(() => undefined);
+      onClose();
+      return;
+    }
+    if (accessToken && call && !isTerminalCall(call.status) && call.status !== "REQUESTED" && call.status !== "RINGING") {
+      try { onCall(await finish(accessToken)); }
+      catch { /* Local media is already stopped. */ }
+    }
+    if (history.length > 1) history.back(); else window.close();
+  }, [accessToken, call, onCall, onClose, rtc.stop, finish]);
 
   // Поллинг состояния до терминала.
   useEffect(() => {
@@ -91,7 +95,7 @@ export function VideoCallStage({ call, accessToken, iceServers, loading, invalid
     try {
       const ended = !outgoing && (call?.status === "REQUESTED" || call?.status === "RINGING")
         ? await declineCall(accessToken)
-        : await endCall(accessToken);
+        : await finish(accessToken);
       onCall(ended);
       rtc.stop();
     } catch (error) {
@@ -101,7 +105,8 @@ export function VideoCallStage({ call, accessToken, iceServers, loading, invalid
 
   async function end() {
     if (!accessToken) return;
-    try { onCall(await endCall(accessToken)); }
+    rtc.stop();
+    try { onCall(await finish(accessToken)); }
     catch (error) { setErrorText(error instanceof Error ? error.message : t("call.could_not_end")); }
     finally { rtc.stop(); }
   }

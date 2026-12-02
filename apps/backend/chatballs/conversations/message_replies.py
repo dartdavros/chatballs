@@ -3,7 +3,6 @@ from rest_framework.exceptions import ValidationError
 from chatballs.conversations.models import Message, MessageAuthor
 from chatballs.i18n import t
 
-
 REPLY_AUTHORS = (MessageAuthor.CONTACT, MessageAuthor.OPERATOR, MessageAuthor.AI)
 
 
@@ -12,6 +11,8 @@ def reply_target_id(conversation, value, *, lock=False):
         return None
     if isinstance(value, str) and value.isascii() and value.isdecimal() and len(value) <= 19:
         value = int(value)
+    if not conversation.connection_id or conversation.connection.provider != "WEB":
+        raise ValidationError({"detail": t("conversations.message_not_found")})
     targets = Message.objects.filter(conversation=conversation, author_type__in=REPLY_AUTHORS)
     if lock:
         targets = targets.select_for_update()
@@ -38,3 +39,15 @@ def reply_payload(message, *, public=False):
             "kind": target.kind, "attachmentName": target.attachment_name,
         },
     }
+
+
+def quoted_content(message, content):
+    """Include only customer-visible context in a model's message."""
+    if not message.reply_to_id:
+        return content
+    target = Message.objects.filter(pk=message.reply_to_id, conversation_id=message.conversation_id,
+                                    author_type__in=REPLY_AUTHORS).first()
+    if not target or (target.ai_reply_to_id and not target.ai_delivery.get("sent")):
+        return content
+    excerpt = " ".join((target.text or target.attachment_name or target.kind).split())[:240]
+    return f"> {excerpt}\n\n{content}" if excerpt else content

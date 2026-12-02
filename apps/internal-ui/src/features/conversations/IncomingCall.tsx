@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isTerminalCallStatus } from "@chatballs/ui";
+import { ApiError } from "../../api/client";
+import { isTerminalCallStatus, useCallTab } from "@chatballs/ui";
 import { t } from "../../i18n";
 import { useRealtimeEvent } from "../realtime/RealtimeProvider";
 import { CallOverlay } from "./CallOverlay";
@@ -15,6 +16,7 @@ type ActiveCall = { call: ApiCall; dialog: ConversationListItem; access: CallAcc
 export function IncomingCall({ viewerId }: { viewerId: number }) {
   const [active, setActive] = useState<ActiveCall | null>(null);
   const [errorText, setErrorText] = useState("");
+  const { acquire, owns, forget } = useCallTab("STAFF");
   const current = useRef(active);
   const checking = useRef(false);
   const acting = useRef(false);
@@ -31,31 +33,35 @@ export function IncomingCall({ viewerId }: { viewerId: number }) {
     checking.current = true;
     try {
       const visible = current.current;
-      if (visible) {
-        if (!isTerminalCallStatus(visible.call.status)) {
-          const refreshed = await fetchCall(visible.call.id);
-          const moved = refreshed.initiatorSide === "CUSTOMER" && "receivingUserId" in refreshed
-            && refreshed.receivingUserId !== viewerId && !isTerminalCallStatus(refreshed.status);
-          if (mounted.current) setActive((previous) => previous?.call === visible.call
-            ? moved ? null : { ...previous, call: refreshed } : previous);
-        }
+      if (visible && !isTerminalCallStatus(visible.call.status)) {
+        const refreshed = await fetchCall(visible.call.id);
+        const moved = refreshed.initiatorSide === "CUSTOMER" && "receivingUserId" in refreshed
+          && refreshed.receivingUserId !== viewerId && !isTerminalCallStatus(refreshed.status);
+        if (mounted.current) setActive((previous) => previous?.call === visible.call
+          ? moved ? null : { ...previous, call: refreshed } : previous);
+        if (moved) forget();
         return;
       }
       const call = await fetchIncomingCall();
-      if (!call) return;
+      if (!call || (call.status !== "RINGING" && !owns(call.id))) return;
       const [access, detail] = await Promise.all([
         fetchStaffCallAccess(call.id), fetchConversation(call.conversationId),
       ]);
-      if (mounted.current) {
+      if (mounted.current && await acquire(call.id, call.status !== "RINGING")) {
+        if (!mounted.current) { forget(); return; }
         setErrorText("");
         setActive({ call, access, dialog: toConversationListItem(detail, { viewerId }), resume: call.status !== "RINGING" });
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof ApiError && [403, 404].includes(error.status) && mounted.current) {
+        forget();
+        setActive(null);
+      }
       // A transient failure leaves the invitation eligible for the next poll.
     } finally {
       checking.current = false;
     }
-  }, [viewerId]);
+  }, [viewerId, acquire, owns, forget]);
 
   useRealtimeEvent("notifications.changed", () => void check());
   useEffect(() => {
@@ -69,6 +75,8 @@ export function IncomingCall({ viewerId }: { viewerId: number }) {
   const { call, access, dialog, resume } = active;
 
   async function answer() {
+    if (acting.current) return false;
+    acting.current = true;
     setErrorText("");
     try {
       const answered = await acceptIncomingCall(access.accessToken);
@@ -78,7 +86,7 @@ export function IncomingCall({ viewerId }: { viewerId: number }) {
     } catch (error) {
       setErrorText(error instanceof Error ? error.message : t("conversations.could_not_request_call"));
       return false;
-    }
+    } finally { acting.current = false; }
   }
 
   async function close() {
@@ -88,7 +96,8 @@ export function IncomingCall({ viewerId }: { viewerId: number }) {
       } else if (!isTerminalCallStatus(call.status)) {
         await cancelCall(call.id);
       }
-      setActive(null);
+      forget();
+      setActive(previous => previous?.call.id === call.id ? null : previous);
     } catch (error) {
       setErrorText(error instanceof Error ? error.message : t("conversations.could_not_cancel_call"));
     }

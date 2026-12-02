@@ -1,3 +1,4 @@
+import { reportCallMetrics } from "./callMetrics";
 /**
  * Клиент P2P-звонка: собственный WebSocket signaling + RTCPeerConnection
  * (SPEC-CHATBALLS-0013 §9–10). Общий для internal-ui (оператор) и web-chat (клиент).
@@ -50,6 +51,7 @@ export class CallRtcClient {
       side: CallSide;
       iceServers: RTCIceServer[];
       localStream: MediaStream | null;
+      videoEnabled?: boolean;
       handlers: CallRtcHandlers;
     },
   ) {}
@@ -71,6 +73,14 @@ export class CallRtcClient {
     this.pc = null;
     this.ws?.close();
     this.ws = null;
+  }
+
+  async attachTrack(track: MediaStreamTrack): Promise<void> {
+    const stream = this.options.localStream;
+    if (!stream || this.disposed) throw new Error("Call ended");
+    const sender = this.pc?.getTransceivers().find(item => item.receiver.track.kind === track.kind)?.sender;
+    if (sender) await sender.replaceTrack(track);
+    stream.addTrack(track);
   }
 
   /** Состояние устройств: track.enabled + уведомление собеседника. */
@@ -181,9 +191,14 @@ export class CallRtcClient {
     if (this.pc) return this.pc;
     const pc = new RTCPeerConnection({ iceServers: this.options.iceServers });
     this.pc = pc;
-    this.options.localStream?.getTracks().forEach((track) => {
-      pc.addTrack(track, this.options.localStream as MediaStream);
-    });
+    const local = this.options.localStream;
+    if (local) {
+      for (const kind of this.options.videoEnabled === false ? ["audio"] : ["audio", "video"]) {
+        const track = local.getTracks().find(item => item.kind === kind);
+        if (track) pc.addTrack(track, local);
+        else pc.addTransceiver(kind, { direction: "sendrecv", streams: [local] });
+      }
+    }
     pc.ontrack = (event) => {
       const stream = event.streams[0] ?? new MediaStream([event.track]);
       this.options.handlers.onRemoteStream?.(stream);
@@ -196,7 +211,7 @@ export class CallRtcClient {
         case "connected":
           this.sendCommand({ type: "participant.connection_state", state: "CONNECTED" });
           this.options.handlers.onConnection?.("connected");
-          void this.reportMetrics();
+          void reportCallMetrics(pc, metrics => this.sendCommand(metrics));
           break;
         case "disconnected":
           this.sendCommand({ type: "participant.connection_state", state: "RECONNECTING" });
@@ -214,51 +229,6 @@ export class CallRtcClient {
       }
     };
     return pc;
-  }
-
-  /**
-   * Технические метрики соединения (SPEC §13): только КАТЕГОРИЯ выбранного
-   * ICE-кандидата (host/srflx/relay) и RTT — чтобы отличить direct от TURN relay.
-   * Ни SDP, ни адреса кандидатов, ни медиаданные не отправляются.
-   */
-  private async reportMetrics(): Promise<void> {
-    const pc = this.pc;
-    if (!pc) return;
-    try {
-      const stats = await pc.getStats();
-      const get = (id: unknown): Record<string, unknown> | undefined =>
-        typeof id === "string" ? (stats.get(id) as Record<string, unknown> | undefined) : undefined;
-      let selectedId = "";
-      let pair: Record<string, unknown> | null = null;
-      stats.forEach((report) => {
-        const entry = report as Record<string, unknown>;
-        if (entry.type === "transport" && typeof entry.selectedCandidatePairId === "string") {
-          selectedId = entry.selectedCandidatePairId;
-        }
-      });
-      stats.forEach((report) => {
-        const entry = report as Record<string, unknown>;
-        if (entry.type !== "candidate-pair") return;
-        if (entry.id === selectedId || (!pair && entry.nominated === true && entry.state === "succeeded")) {
-          pair = entry;
-        }
-      });
-      const selected = pair as Record<string, unknown> | null;
-      if (!selected) return;
-      const candidateType = (id: unknown): string => {
-        const type = get(id)?.candidateType;
-        return typeof type === "string" ? type : "";
-      };
-      const rtt = selected.currentRoundTripTime;
-      this.sendCommand({
-        type: "participant.metrics",
-        localCandidateType: candidateType(selected.localCandidateId),
-        remoteCandidateType: candidateType(selected.remoteCandidateId),
-        roundTripMs: typeof rtt === "number" ? Math.round(rtt * 1000) : null,
-      });
-    } catch {
-      /* getStats недоступен/прерван — метрики необязательны */
-    }
   }
 
   private publishMediaState(): void {

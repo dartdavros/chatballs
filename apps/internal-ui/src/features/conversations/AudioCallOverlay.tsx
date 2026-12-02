@@ -6,6 +6,7 @@ import { AudioCallView, type AudioCallMode, buildAudioStatus, isTerminalCallStat
 import { Modal } from "antd";
 import { useEffect, useState } from "react";
 
+import { useCallElapsed } from "./useCallElapsed";
 import { providerMeta } from "../../shared/providers";
 import { endCallByAccess, type ApiCall, type CallAccess } from "./model";
 import type { ConversationListItem } from "./types";
@@ -41,7 +42,7 @@ export function AudioCallOverlay(props: Props) {
       if (call) props.onCallChange({ ...call, status: state.status as ApiCall["status"], endedBy: state.endedBy ?? null, durationSeconds: state.durationSeconds ?? null });
     },
   });
-  const elapsed = useElapsed(call?.connectedAt ?? null, call?.status === "ACTIVE");
+  const elapsed = useCallElapsed(call?.connectedAt ?? null, call?.status === "ACTIVE");
   const mode = resolveAudioMode(call, props.errorText, rtc.connectionPhase, rtc.mediaIssue);
   useLoopingAudio("/audio/ringtone.mp3", props.open && (mode === "incoming" || mode === "ringing"), 0.5);
 
@@ -66,7 +67,7 @@ export function AudioCallOverlay(props: Props) {
 
   async function onAccept() {
     if (call?.initiatorSide === "CUSTOMER") {
-      if (!(await rtc.prepare()) || !(await props.onAnswer?.())) return;
+      if (!(await props.onAnswer?.())) return;
     }
     await rtc.start();
   }
@@ -175,16 +176,4 @@ function statusLabel(mode: AudioCallMode): string {
   if (mode === "connecting") return t("conversations.connecting");
   if (mode === "reconnecting") return t("conversations.reconnecting");
   return "";
-}
-
-function useElapsed(connectedAt: string | null, active: boolean) {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    if (!connectedAt || !active) return;
-    const update = () => setSeconds(Math.max(0, Math.floor((Date.now() - new Date(connectedAt).getTime()) / 1000)));
-    update();
-    const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
-  }, [active, connectedAt]);
-  return seconds;
 }

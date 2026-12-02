@@ -37,7 +37,7 @@ export type WebConfig = {
 // kind: "" — текст, "contact_request" — виджет рисует форму телефона,
 // "contact" — клиент поделился номером, "VOICE" — голосовое (см. hasAudio).
 export type WebAttachment = { name: string; contentType: string; size: number; available: boolean };
-export type WebMessage = MessagePresentation & { id: number; replyTo?: number; replyQuote?: MessageQuote; author: "client" | "ai" | "operator" | "system"; authorName?: string; hasAuthorAvatar?: boolean; systemEvent?: "specialist_joined" | ""; kind?: string; text: string; createdAt: string; durationSeconds?: number; hasAudio?: boolean; attachment?: WebAttachment; northWindRecommendations?: import("./north-wind/PickupRecommendations").PickupRecommendationSet; northWindDocument?: import("./north-wind/ChatProposalDocument").ChatProposal };
+export type WebMessage = MessagePresentation & { conversationId?: number | null; id: number; replyTo?: number; replyQuote?: MessageQuote; author: "client" | "ai" | "operator" | "system"; authorName?: string; hasAuthorAvatar?: boolean; systemEvent?: "specialist_joined" | ""; kind?: string; text: string; createdAt: string; durationSeconds?: number; hasAudio?: boolean; attachment?: WebAttachment; northWindRecommendations?: import("./north-wind/PickupRecommendations").PickupRecommendationSet; northWindDocument?: import("./north-wind/ChatProposalDocument").ChatProposal };
 
 // Приглашение/состояние онлайн-звонка (SPEC-CHATBALLS-0013).
 export type CallKind = "AUDIO" | "VIDEO";
@@ -65,7 +65,7 @@ export type CallStateEnvelope = { call: CallInfo; iceServers: RTCIceServer[] };
 // надо начать с чистого листа, иначе клиент видит переписку, которой нет.
 // thinking — агент уже считает ответ: он приходит не в том же запросе, что
 // вопрос, и без этого признака клиент не понимал бы, ждать ему или нет.
-export type Poll = { greeting?: string; playback?: { playbackAvailable: boolean; ttsRevision: string; consentCurrent?: boolean }; autonomous?: boolean; state: "ai" | "operator" | "waiting"; lifecycle: string; messages: WebMessage[]; ratingRequests?: import("./ratings/api").RatingRequest[]; call?: CallInfo | null; callFeatures?: WidgetCallFeatures; reset?: boolean; thinking?: boolean; siteEvent?: import("@chatballs/contracts").SiteEventState | null };
+export type Poll = { conversationId?: number | null; greeting?: string; playback?: { playbackAvailable: boolean; ttsRevision: string; consentCurrent?: boolean }; autonomous?: boolean; state: "ai" | "operator" | "waiting"; lifecycle: string; messages: WebMessage[]; ratingRequests?: import("./ratings/api").RatingRequest[]; call?: CallInfo | null; callFeatures?: WidgetCallFeatures; reset?: boolean; thinking?: boolean; siteEvent?: import("@chatballs/contracts").SiteEventState | null };
 
 export type WidgetEntry = { widgetKey?: string; channel?: string; demoEntry?: string };
 
@@ -100,13 +100,25 @@ export async function sendSiteFields(token: string, fields: SiteFields): Promise
   return r.ok;
 }
 
+export class WidgetSendError extends Error {
+  constructor(message: string, readonly invalidReply: boolean) { super(message); }
+}
+
+async function sent(response: Response): Promise<boolean> {
+  if (response.ok) return true;
+  const fields = await response.json().catch(() => ({}));
+  const reason = fields?.replyTo ?? fields?.detail;
+  const message = Array.isArray(reason) ? reason[0] : reason;
+  throw new WidgetSendError(typeof message === "string" ? message : "", Boolean(fields?.replyTo));
+}
+
 export async function sendMessage(token: string, text: string, replyTo?: number, operationId?: string): Promise<boolean> {
   const r = await fetch(`${API}/messages/`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ text, replyTo, operationId }),
   });
-  return r.ok;
+  return sent(r);
 }
 
 export async function sendVoice(token: string, audio: Blob, durationSeconds: number, hostOrigin = "", replyTo?: number, operationId?: string): Promise<boolean> {
@@ -118,7 +130,7 @@ export async function sendVoice(token: string, audio: Blob, durationSeconds: num
   if (replyTo !== undefined) body.append("replyTo", String(replyTo));
   if (operationId) body.append("operationId", operationId);
   const r = await fetch(`${API}/messages/`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body });
-  return r.ok;
+  return sent(r);
 }
 
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -131,7 +143,7 @@ export async function sendFile(token: string, file: File, caption: string, reply
   if (replyTo !== undefined) body.append("replyTo", String(replyTo));
   if (operationId) body.append("operationId", operationId);
   const r = await fetch(`${API}/messages/`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body });
-  return r.ok;
+  return sent(r);
 }
 
 // URL вложения: <img src>/<a href> не умеют заголовки — токен идёт параметром.
@@ -220,6 +232,7 @@ export async function resolveCallInvite(inviteToken: string): Promise<CallBootst
 
 async function callAccessAction(action: "accept" | "decline" | "end", accessToken: string): Promise<CallInfo> {
   const r = await fetch(`${CALLS_API}/access/${action}/`, {
+    signal: AbortSignal.timeout(10000),
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
   });

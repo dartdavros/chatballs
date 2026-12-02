@@ -43,7 +43,9 @@ export function useDictation({ token, hostOrigin, settings, onResult }: {
       if (!attempt.current.current(id)) return;
       setNotice(pending.signal.reason === "timeout" ? "timeoutError"
         : error instanceof RecognitionError ? errorNotices[error.code] || "providerError" : "networkError");
-      setRetryable(true);
+      const newRecordingRequired = error instanceof RecognitionError && error.needsNewRecording;
+      if (newRecordingRequired) recording.current = null;
+      setRetryable(!newRecordingRequired);
     } finally {
       clearTimeout(timeout);
       if (attempt.current.current(id)) { setRecognizing(false); controller.current = null; }

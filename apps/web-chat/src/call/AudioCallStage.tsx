@@ -18,11 +18,12 @@ type Props = {
   invalid: boolean;
   onCall: (call: CallInfo) => void;
   onClose?: () => void;
+  finish?: typeof endCall;
   bootstrapError?: string;
   resume?: boolean;
 };
 
-export function AudioCallStage({ call, accessToken, iceServers, loading, invalid, onCall, onClose, bootstrapError, resume }: Props) {
+export function AudioCallStage({ call, accessToken, iceServers, loading, invalid, onCall, onClose, bootstrapError, resume, finish = endCall }: Props) {
   const [started, setStarted] = useState(false);
   const [joining, setJoining] = useState(false);
   const [speakerOn, setSpeakerOn] = useState(true);
@@ -54,14 +55,18 @@ export function AudioCallStage({ call, accessToken, iceServers, loading, invalid
   }, [call?.status, rtc.stop]);
 
   const close = useCallback(async () => {
-    if (accessToken && call && !isTerminalCall(call.status) && (onClose || (call.status !== "REQUESTED" && call.status !== "RINGING"))) {
-      try { onCall(await endCall(accessToken)); }
-      catch { if (onClose) { setErrorText(t("call.could_not_end")); return; } }
-    }
     rtc.stop();
-    if (onClose) onClose();
-    else if (history.length > 1) history.back(); else window.close();
-  }, [accessToken, call, onCall, onClose, rtc.stop]);
+    if (onClose) {
+      if (accessToken && call && !isTerminalCall(call.status)) void finish(accessToken).catch(() => undefined);
+      onClose();
+      return;
+    }
+    if (accessToken && call && !isTerminalCall(call.status) && call.status !== "REQUESTED" && call.status !== "RINGING") {
+      try { onCall(await finish(accessToken)); }
+      catch { /* Local media is already stopped. */ }
+    }
+    if (history.length > 1) history.back(); else window.close();
+  }, [accessToken, call, onCall, onClose, rtc.stop, finish]);
 
   async function join() {
     if (!accessToken || joining) return;
@@ -88,24 +93,25 @@ export function AudioCallStage({ call, accessToken, iceServers, loading, invalid
     try {
       const ended = !outgoing && (call?.status === "REQUESTED" || call?.status === "RINGING")
         ? await declineCall(accessToken)
-        : await endCall(accessToken);
+        : await finish(accessToken);
       onCall(ended);
       rtc.stop();
     } catch (error) {
       setErrorText(error instanceof Error ? error.message : t("call.could_not_end"));
     }
-  }, [accessToken, call?.status, onCall, outgoing, rtc.stop]);
+  }, [accessToken, call?.status, onCall, outgoing, rtc.stop, finish]);
 
   const onEnd = useCallback(async () => {
     if (!accessToken) return;
+    rtc.stop();
     try {
-      onCall(await endCall(accessToken));
+      onCall(await finish(accessToken));
     } catch (error) {
       setErrorText(error instanceof Error ? error.message : t("call.could_not_end"));
     } finally {
       rtc.stop();
     }
-  }, [accessToken, onCall, rtc.stop]);
+  }, [accessToken, onCall, rtc.stop, finish]);
 
   useEffect(() => {
     if ((!outgoing && !resume) || started || !["ACCEPTED", "CONNECTING", "ACTIVE"].includes(call?.status ?? "")) return;

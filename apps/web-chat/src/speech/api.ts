@@ -1,5 +1,9 @@
 export class RecognitionError extends Error {
   constructor(readonly code: string) { super(code); }
+
+  get needsNewRecording() {
+    return ["empty", "format_unsupported", "too_large", "too_long"].includes(this.code);
+  }
 }
 
 export async function recognize(token: string, audio: Blob, hostOrigin: string, signal: AbortSignal): Promise<string> {

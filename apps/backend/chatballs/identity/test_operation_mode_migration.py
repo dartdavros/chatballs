@@ -26,14 +26,15 @@ class OperationModeMigrationTests(TransactionTestCase):
         message = Message.objects.create(conversation=conversation, author_type="CONTACT", text="History")
         snapshot = (agent.pk, other.pk, widget.integration_id, widget.public_key, channel.pk, group.pk, conversation.pk, message.pk)
         executor = MigrationExecutor(connection)
-        executor.migrate([("identity", "0047_merge_rule_actions_main")])
+        latest = executor.loader.graph.leaf_nodes()
         try:
+            executor.migrate([("identity", "0047_merge_rule_actions_main")])
             executor = MigrationExecutor(connection)
             historical = executor.loader.project_state([("identity", "0047_merge_rule_actions_main")]).apps
             old_organization = historical.get_model("identity", "Organization").objects.get(pk=organization.pk)
             self.assertFalse(hasattr(old_organization, "operation_mode"))
         finally:
-            MigrationExecutor(connection).migrate([("identity", "0048_organization_operation_mode")])
+            MigrationExecutor(connection).migrate(latest)
         organization.refresh_from_db()
         agent.refresh_from_db()
         widget.refresh_from_db()

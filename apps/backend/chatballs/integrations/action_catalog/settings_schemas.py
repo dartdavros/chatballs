@@ -48,6 +48,7 @@ COMMUNICATION_INPUT = obj(items=TypeSpec("array", required=True, items=obj(
 COMMUNICATION = obj(items=TypeSpec("array", items=obj(id=TypeSpec("integer"), name=field("connectionName"),
     provider=replace(enum(("MAX", "TELEGRAM", "VK", "WEB", "EMAIL"), "native.report_transport"), title_key="native.settings.provider"),
     isActive=field("isActive", "boolean"), agentName=field("agentName"), supportsCalls=field("supportsCalls", "boolean"),
+    queueGroupIds=TypeSpec("array", title_key="native.fields.groupIds", items=TypeSpec("integer")),
     callQueue=replace(CALL_QUEUE, nullable=True), **COMMUNICATION_FIELDS)),
     groups=TypeSpec("array", items=obj(id=TypeSpec("integer"), name=field("name"))))
 FILTER = obj(value=field("value"), label=field("label"))

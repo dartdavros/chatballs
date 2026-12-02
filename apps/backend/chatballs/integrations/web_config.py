@@ -32,6 +32,7 @@ def normalized_web_config(config: dict, previous: dict | None = None) -> dict:
         "appearance": appearance,
         "greeting": str(config.get("greeting", "")).strip(),
         "quick_replies": quick_replies,
+        **({"callQueue": previous["callQueue"]} if "callQueue" in previous else {}),
         **consent,
         **normalize_recording(config, previous),
         "fields": fields,

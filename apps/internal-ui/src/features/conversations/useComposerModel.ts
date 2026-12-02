@@ -25,6 +25,7 @@ export function useComposerModel({ conversationId, onSent, onCommentSaved, comme
   commentOnly?: boolean;
 }) {
   const [replyText, setReplyText] = useState("");
+  const [commentText, setCommentText] = useState("");
   const [audience, setAudience] = useState<ComposerAudience>(commentOnly ? "comment" : "reply");
   const [carriedToReply, setCarriedToReply] = useState(false);
   const [sending, setSending] = useState(false);
@@ -32,8 +33,8 @@ export function useComposerModel({ conversationId, onSent, onCommentSaved, comme
   const [replyAttachment, setReplyAttachment] = useState<File | null>(null);
   const email = useEmailComposerDraft(conversationId);
   const isEmail = audience === "email";
-  const text = isEmail ? email.text : replyText;
-  const setText = isEmail ? email.setText : setReplyText;
+  const text = isEmail ? email.text : audience === "comment" ? commentText : replyText;
+  const setText = isEmail ? email.setText : audience === "comment" ? setCommentText : setReplyText;
   const attachment = isEmail ? email.attachment : replyAttachment;
   const setAttachment = isEmail ? email.setAttachment : setReplyAttachment;
   // Ключи, которые сервер назвал незаполненными при отправке.
@@ -59,7 +60,7 @@ export function useComposerModel({ conversationId, onSent, onCommentSaved, comme
   useEffect(() => { if (!replyText) unlink(); }, [replyText, unlink]);
   // Текст с подставленными значениями относится к своему диалогу: в другой
   // диалог он не переносится.
-  useEffect(() => { setReplyAttachment(null); setReplyText(""); setSendError(""); setServerUnfilled([]); }, [conversationId]);
+  useEffect(() => { setReplyAttachment(null); setCommentText(""); setReplyText(""); setSendError(""); setServerUnfilled([]); }, [conversationId]);
 
   const templates = useComposerTemplates({
     text, conversationId, editorRef,
@@ -82,6 +83,8 @@ export function useComposerModel({ conversationId, onSent, onCommentSaved, comme
     if (commentOnly && next !== "comment") return;
     if (next === audience || busy) return;
     if (next !== "reply") reply.clear();
+    if (audience === "comment" && next === "reply" && text.trim()) setReplyText(text);
+    if (audience === "reply" && next === "comment" && text.trim()) setCommentText(text);
     setAudience(next);
     setCarriedToReply(audience === "comment" && next === "reply" && text.trim() !== "");
     editorRef.current?.focus();

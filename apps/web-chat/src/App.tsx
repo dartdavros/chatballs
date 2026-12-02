@@ -23,7 +23,7 @@ function requestExpanded(expanded: boolean) {
 export function App() {
   const {
     playback, config, greeting, state, accepted, siteValues, siteEvent, messages, ratingRequests,
-    pending, awaiting, thinking, call, input, setInput, starting, recorder, dictation, bodyRef,
+    conversationId, sending, thinking, call, input, setInput, starting, recorder, dictation, bodyRef,
     token, lastContactRequestId, showPhoneForm, unavailable, accept, send, submitContact,
     showCall, declineCallInvite, attachment, attachmentError, setAttachment, setAttachmentError,
     reply, callPanel, closeCall,
@@ -57,11 +57,11 @@ export function App() {
   return (
     <div className={classes.root} data-widget-theme={theme} style={{ "--cb-accent": accent } as React.CSSProperties}>
       <WidgetStyles customCss={customCss} />
-      {callPanel ? <WidgetCall {...callPanel} onClose={closeCall} /> : <>
+      {callPanel ? <WidgetCall sessionToken={token} {...callPanel} onClose={closeCall} /> : <>
         <ChatHeader
           icon={headerIcon} accent={accent} title={title} expanded={expanded} canExpand={!fullscreen}
           onToggleExpand={toggleExpanded} onClose={closePanel} onCall={(kind) => void showCall(kind)}
-          callDisabled={!inChat} callFeatures={config?.features}
+          callDisabled={!inChat || Boolean(call)} callFeatures={config?.features}
         />
         {showPreChat && config ? (
           <PreChatForm config={config} accent={accent} title={title} siteValues={siteValues} starting={starting} onAccept={accept} />
@@ -69,7 +69,7 @@ export function App() {
           <ChatBody
             greeting={greeting} playback={playback} bodyRef={bodyRef} siteEvent={siteEvent} config={config}
             unavailable={unavailable} accepted={accepted} accent={accent} title={title} messages={messages}
-            onReply={reply.select} ratingRequests={ratingRequests} pending={pending}
+            conversationId={conversationId} onReply={reply.select} ratingRequests={ratingRequests} pending={[]}
             awaiting={thinking && state === "ai"} state={state} lastContactRequestId={lastContactRequestId}
             showPhoneForm={showPhoneForm} onSubmitContact={submitContact}
             authorAvatarUrlFor={token ? (id) => authorAvatarUrl(token, id) : undefined}
@@ -84,7 +84,7 @@ export function App() {
         {inChat && (
           <ChatComposer
             accent={accent} input={input} replyQuote={reply.quote} focusRequest={reply.target ? reply.focusRequest : undefined}
-            onCancelReply={reply.clear} sending={awaiting} onInput={setInput} onSend={() => void send()}
+            onCancelReply={reply.clear} sending={sending} onInput={setInput} onSend={() => void send()}
             dictation={config?.speech?.microphoneMode === "dictation" ? dictation : undefined}
             voice={config?.features?.voiceMessages === false ? undefined : recorder}
             attachment={{ file: attachment, errorText: attachmentError, pick: pickAttachment, clear: () => setAttachment(null) }}

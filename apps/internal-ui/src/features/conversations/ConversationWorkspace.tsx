@@ -112,7 +112,7 @@ export function ConversationWorkspace({ isOwner = false, canDelete = false, reta
       )}
       {selectedDialog && (
       <EmailContinuationProvider key={selectedDialog.id} id={selectedDialog.id} enabled={selectedDialog.channel === "WEB"} messageIds={feed.rows.flatMap((row) => row.kind === "message" ? [row.message.id] : [])}>
-      <ConversationReplyProvider enabled={detailLoaded && !revocation && controlMode !== "closed" && controlMode !== "assigned"
+      <ConversationReplyProvider enabled={selectedDialog.channel === "WEB" && detailLoaded && !revocation && controlMode !== "closed" && controlMode !== "assigned"
         && !(detail?.access?.supervised && !detail.access.canControl && controlMode !== "human")}>
       <section className="sales-conversation enter-surface" key={selectedDialog.id}>
         <button className="ctx-backdrop" type="button" aria-label={t("admin.close_panel")} inert={!narrowContext || !contextOpen} onClick={() => setContextOpen(false)} />

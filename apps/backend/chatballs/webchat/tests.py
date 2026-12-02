@@ -83,8 +83,9 @@ class PublicWebChatWidgetTests(TestCase):
     def test_voice_message_round_trip(self) -> None:
         # Голосовое из виджета: multipart → VOICE-сообщение, диалог уходит
         # оператору; аудио отдаётся только владельцу токена сессии.
-        from django.core.files.uploadedfile import SimpleUploadedFile
         from uuid import uuid4
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
 
         from chatballs.conversations.models import (
             ControlMode,

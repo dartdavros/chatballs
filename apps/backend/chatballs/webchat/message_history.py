@@ -13,7 +13,11 @@ from chatballs.conversations.models import (
 from chatballs.conversations.participant_notifications import customer_message_text
 from chatballs.integrations.features import call_features_payload
 from chatballs.ratings.web_delivery import session_requests
-from chatballs.webchat.author_avatars import author_payload, with_operator_authors, with_reply_authors
+from chatballs.webchat.author_avatars import (
+    author_payload,
+    with_operator_authors,
+    with_reply_authors,
+)
 from chatballs.webchat.message_selectors import session_messages
 from chatballs.webchat.models import WebSession
 
@@ -79,6 +83,7 @@ def messages_payload(session: WebSession, since: int) -> dict:
             "state": "ai" if _autonomous_session(session) else "waiting",
             "autonomous": _autonomous_session(session),
             "lifecycle": LifecycleState.OPEN,
+            "conversationId": None,
             "messages": [],
             "greeting": greeting,
             "call": None,
@@ -97,6 +102,7 @@ def messages_payload(session: WebSession, since: int) -> dict:
         "playback": playback,
         "reset": reset,
         "autonomous": _autonomous_session(session),
+        "conversationId": conversation.pk,
         "state": _STATE.get(conversation.control_mode, "ai"),
         "lifecycle": conversation.lifecycle,
         "callFeatures": call_features,

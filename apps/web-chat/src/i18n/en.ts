@@ -120,6 +120,7 @@ export const en: Record<ChatMessageKey, Message> = {
   "call.declined": "Call declined",
 
   "chat.could_not_send_voice": "Could not send the voice message",
+  "chat.could_not_send_message": "Could not send the message",
   "chat.could_not_send_file": "Could not send the file",
   "chat.no_mic_access": "No access to the microphone",
 

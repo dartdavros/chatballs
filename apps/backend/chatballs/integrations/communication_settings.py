@@ -3,7 +3,7 @@
 from django.db import transaction
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
-from chatballs.calls.queue_policy import call_queue_policy, validated_call_queue
+from chatballs.calls.queue_policy import call_queue_policy, routable_groups, validated_call_queue
 from chatballs.i18n import t
 from chatballs.identity.audit import record_audit_event
 from chatballs.identity.group_models import EmployeeGroup
@@ -21,7 +21,8 @@ def _item(integration: Integration) -> dict[str, object]:
         "isActive": integration.is_active,
         "agentName": integration.channel.name if integration.channel_id else "",
         "supportsCalls": supports_calls(integration),
-        "callQueue": call_queue_policy(integration).payload() if supports_calls(integration) else None,
+        "callQueue": call_queue_policy(integration).payload() if integration.provider == "WEB" else None,
+        "queueGroupIds": list(routable_groups(integration).values_list("id", flat=True)) if integration.provider == "WEB" else [],
         **features_payload(integration),
     }
 
@@ -79,9 +80,12 @@ def update_communication(context, body, *, request=None):
                 if key in ("audioCalls", "videoCalls"):
                     calls_changed.add(integration.id)
         if "callQueue" in raw:
-            if not supports_calls(integration):
+            if integration.provider != "WEB":
                 raise ValidationError({"detail": t("calls.queue_unsupported")})
             queue = validated_call_queue(raw["callQueue"], organization.pk)
+            allowed = set(routable_groups(integration).values_list("id", flat=True))
+            if set(queue["groupIds"]) - allowed:
+                raise ValidationError({"detail": t("calls.queue_invalid_groups")})
             integration.config = {**integration.config, "callQueue": queue}
             fields.append("config")
             audit_changes["callQueue"] = queue

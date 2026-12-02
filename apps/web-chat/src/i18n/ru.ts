@@ -121,6 +121,7 @@ export const ru = {
   "call.declined": "Звонок отклонён",
 
   "chat.could_not_send_voice": "Не удалось отправить голосовое",
+  "chat.could_not_send_message": "Не удалось отправить сообщение",
   "chat.could_not_send_file": "Не удалось отправить файл",
   "chat.no_mic_access": "Нет доступа к микрофону",
 

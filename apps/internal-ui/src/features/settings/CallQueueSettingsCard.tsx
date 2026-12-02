@@ -6,7 +6,7 @@ import { Button } from "../../shared/ui-controls";
 import "./call-queue-settings.css";
 
 export type CallQueuePolicy = { groupIds: number[]; ringSeconds: number; waitSeconds: number };
-export type CallQueueEntry = { id: number; name: string; callQueue: CallQueuePolicy | null };
+export type CallQueueEntry = { id: number; name: string; queueGroupIds: number[]; callQueue: CallQueuePolicy | null };
 export type CallQueueGroup = { id: number; name: string };
 
 type Props = {
@@ -33,15 +33,16 @@ export function CallQueueSettingsCard({ entries, groups, canManage, busy, save }
         options={eligible.map((entry) => [String(entry.id), entry.name])}
         onChange={(value) => setSelectedId(Number(value))} />
     </div>
-    <QueueEditor key={selected.id} policy={selected.callQueue} groups={groups}
+    <QueueEditor key={selected.id} policy={selected.callQueue} groups={groups} eligibleGroupIds={selected.queueGroupIds}
       disabled={!canManage || busy} canManage={canManage} save={(queue) => save(selected.id, queue)} />
   </section>;
 }
 
 type Draft = { groupIds: number[]; ringSeconds: string; waitSeconds: string };
 
-function QueueEditor({ policy, groups, disabled, canManage, save }: {
+function QueueEditor({ policy, groups, eligibleGroupIds, disabled, canManage, save }: {
   policy: CallQueuePolicy;
+  eligibleGroupIds: number[];
   groups: CallQueueGroup[];
   disabled: boolean;
   canManage: boolean;
@@ -56,7 +57,7 @@ function QueueEditor({ policy, groups, disabled, canManage, save }: {
   };
   const draft = edited ?? saved;
   const groupIds = draft.groupIds.filter((id) => groups.some((group) => group.id === id));
-  const remaining = groups.filter((group) => !groupIds.includes(group.id));
+  const remaining = groups.filter((group) => eligibleGroupIds.includes(group.id) && !groupIds.includes(group.id));
   const changed = groupIds.join(",") !== saved.groupIds.join(",")
     || draft.ringSeconds !== saved.ringSeconds || draft.waitSeconds !== saved.waitSeconds;
   const ring = Number(draft.ringSeconds);

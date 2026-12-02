@@ -7,6 +7,7 @@ import { LoadingState } from "../../shared/ui";
 import { CallsRelayCard } from "./CallsRelayCard";
 import { CallQueueSettingsCard, type CallQueueEntry, type CallQueueGroup, type CallQueuePolicy } from "./CallQueueSettingsCard";
 import { t } from "../../i18n";
+import "./communication-matrix.css";
 
 // «Голосовые и звонки» (Настройки): матрица точек входа × функции. Что
 // разрешено клиенту и сотруднику в диалогах через каждую интеграцию —

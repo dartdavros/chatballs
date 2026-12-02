@@ -48,7 +48,6 @@ from chatballs.calls.widget_services import (
 from chatballs.calls.widget_services import (
     webchat_active_call as webchat_active_call,
 )
-from chatballs.identity.operation_modes import lock_organization
 from chatballs.conversations.models import (
     ConnectionIdentity,
     ControlMode,
@@ -61,6 +60,7 @@ from chatballs.conversations.models import (
 from chatballs.conversations.services import ClaimError, claim_locked_conversation
 from chatballs.events.services import DomainEvent, enqueue_event
 from chatballs.i18n import t
+from chatballs.identity.operation_modes import lock_organization
 from chatballs.integrations.features import call_allowed
 from chatballs.integrations.models import IntegrationProvider
 from chatballs.tenancy.context import TenantContext

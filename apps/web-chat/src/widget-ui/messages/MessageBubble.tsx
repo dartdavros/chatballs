@@ -47,6 +47,12 @@ export function MessageBubble({
   return (
     <div
       className={`cb-message cb-message-v2${client ? " cb-message--client" : ""}`}
+      tabIndex={onReply && id !== null ? -1 : undefined}
+      onPointerUp={onReply && id !== null ? event => {
+        if (event.pointerType === "touch" && !(event.target as Element).closest("button,a,input,audio,video")) {
+          event.currentTarget.focus({ preventScroll: true });
+        }
+      } : undefined}
       data-message-author={author}
     >
       <div className="cb-message-content cb-message-stack">

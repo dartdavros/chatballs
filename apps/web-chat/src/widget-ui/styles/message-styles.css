@@ -120,13 +120,6 @@
     transition: none;
   }
 }
-@media (hover: none) {
-  .cb-message-v2 .cb-message-reply {
-    opacity: 1;
-    pointer-events: auto;
-    transform: translate(0, -50%) scale(1);
-  }
-}
 .cb-message-v2 .cb-message-bubble-anchor:has(.prepared-message) {
   width: 340px;
 }

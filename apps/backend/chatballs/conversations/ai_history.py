@@ -1,6 +1,7 @@
 """Ограниченная история диалога для хода AI."""
 
 from chatballs.conversations.history_selectors import customer_visible_messages
+from chatballs.conversations.message_replies import quoted_content
 from chatballs.conversations.models import Conversation, MessageAuthor
 from chatballs.conversations.selectors import conversation_messages
 
@@ -21,7 +22,7 @@ def conversation_history(conversation: Conversation, limit: int) -> list[dict]:
     prior = list(reversed(latest))[:-1]
     # Голосовые попадают в контекст стенограммой.
     return [
-        {"role": _ROLE.get(m.author_type, "user"), "content": m.text or m.transcript}
+        {"role": _ROLE.get(m.author_type, "user"), "content": quoted_content(m, m.text or m.transcript)}
         for m in prior
         if m.text or m.transcript
     ]

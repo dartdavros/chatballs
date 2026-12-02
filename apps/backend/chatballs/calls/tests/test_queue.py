@@ -94,6 +94,12 @@ class IncomingCallQueueTests(CallTestCase):
         self.assertEqual(entries[self.widget.integration_id]["callQueue"], policy)
         self.assertEqual(entries[second.integration_id]["callQueue"]["ringSeconds"], 20)
         self.assertTrue(set(order).issubset({group["id"] for group in loaded.data["groups"]}))
+        from chatballs.integrations.web_config import normalized_web_config
+
+        self.widget.integration.refresh_from_db()
+        updated = normalized_web_config({}, previous=self.widget.integration.config)
+        self.assertEqual(updated["callQueue"], policy)
+        self.assertIn(self.operators_group.pk, entries[second.integration_id]["queueGroupIds"])
         for patch in (
             {**policy, "waitSeconds": 10},
             {**policy, "groupIds": [order[0], order[0]]},

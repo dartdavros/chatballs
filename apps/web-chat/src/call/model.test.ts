@@ -20,6 +20,11 @@ describe("call view model", () => {
     expect(resolveCallViewMode({ loading: false, invalid: false, call, started: false, connection: "idle", mediaIssue: "none" })).toBe("precall");
   });
 
+  it("keeps an incoming video invitation on the accept/decline screen", () => {
+    expect(resolveCallViewMode({ loading: false, invalid: false, call: { ...call, status: "RINGING", initiatorSide: "STAFF" },
+      started: false, connection: "idle", mediaIssue: "none" })).toBe("incoming");
+  });
+
   it("shows reconnecting over an already started call", () => {
     expect(resolveCallViewMode({ loading: false, invalid: false, call: { ...call, status: "ACTIVE" }, started: true, connection: "reconnecting", mediaIssue: "none" })).toBe("reconnecting");
   });

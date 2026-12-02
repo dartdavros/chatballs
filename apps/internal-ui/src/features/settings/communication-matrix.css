@@ -1,0 +1,73 @@
+/* --- N5 Голосовые и звонки --- */
+
+.communication-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 120px 120px;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--n-9);
+}
+
+.communication-row > span + span {
+  display: flex;
+  justify-content: center;
+}
+
+.communication-row.is-head {
+  height: auto;
+  padding: 10px 20px;
+  background: var(--surface-sidebar);
+  border-bottom: 1px solid var(--n-8);
+  color: var(--n-4);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.communication-row.is-inactive {
+  opacity: 0.55;
+}
+
+.communication-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--n-3);
+}
+
+.communication-entry strong {
+  color: var(--n-1);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.communication-entry small {
+  color: var(--n-4);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.communication-na {
+  color: var(--n-5);
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .communication-matrix {
+    overflow-x: auto;
+  }
+
+  .communication-row {
+    min-width: 520px;
+    grid-template-columns: minmax(0, 1fr) repeat(3, 88px);
+  }
+}

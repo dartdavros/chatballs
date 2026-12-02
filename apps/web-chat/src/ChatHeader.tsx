@@ -12,8 +12,8 @@ export function ChatHeader({ accent, icon, title, expanded, canExpand, onToggleE
       <HeaderActions
         expanded={expanded}
         canExpand={canExpand}
-        audioDisabled={callDisabled || !onCall || callFeatures?.audioCalls === false}
-        videoDisabled={callDisabled || !onCall || callFeatures?.videoCalls === false}
+        audioDisabled={callDisabled || !onCall || !callFeatures?.audioCalls}
+        videoDisabled={callDisabled || !onCall || !callFeatures?.videoCalls}
         onAudioCall={() => onCall?.("AUDIO")}
         onVideoCall={() => onCall?.("VIDEO")}
         onToggleExpanded={onToggleExpand}

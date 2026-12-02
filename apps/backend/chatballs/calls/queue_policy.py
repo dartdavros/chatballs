@@ -1,9 +1,12 @@
 from dataclasses import dataclass
 
+from django.db.models import Q
 from rest_framework.exceptions import ValidationError
 
 from chatballs.i18n import t
 from chatballs.identity.group_models import EmployeeGroup
+from chatballs.identity.models import OrganizationMembership
+from chatballs.identity.policy import MANAGEMENT_ROLES
 
 DEFAULT_RING_SECONDS = 20
 DEFAULT_WAIT_SECONDS = 120
@@ -23,11 +26,26 @@ class CallQueuePolicy:
 
 def call_queue_policy(integration):
     data = (integration.config or {}).get("callQueue") or {}
+    ids = data.get("groupIds", [])
+    existing = set(EmployeeGroup.objects.filter(organization_id=integration.organization_id, pk__in=ids)
+                   .values_list("pk", flat=True)) if ids else set()
     return CallQueuePolicy(
-        tuple(data.get("groupIds", [])),
+        tuple(group for group in ids if group in existing),
         data.get("ringSeconds", DEFAULT_RING_SECONDS),
         data.get("waitSeconds", DEFAULT_WAIT_SECONDS),
     )
+
+
+def routable_groups(integration):
+    groups = EmployeeGroup.objects.filter(organization_id=integration.organization_id)
+    channel_group = integration.channel.group_id if integration.channel_id else None
+    if not channel_group:
+        return groups
+    staff = OrganizationMembership.objects.filter(organization_id=integration.organization_id,
+        blocked_at__isnull=True, user__is_active=True).filter(
+            Q(role__in=MANAGEMENT_ROLES) | Q(group_links__group_id=channel_group)
+        )
+    return groups.filter(Q(pk=channel_group) | Q(member_links__employee__in=staff)).distinct()
 
 
 def validated_call_queue(data, organization_id):

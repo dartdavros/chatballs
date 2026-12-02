@@ -79,6 +79,12 @@ class WidgetHandoffTests(TestCase):
                 "text": "Caption", "replyTo": original.pk, "operationId": file_operation_id,
             }, format="multipart", HTTP_AUTHORIZATION=f"Bearer {token}")
             self.assertEqual(response.status_code, 201, response.data)
+        changed = self.client.post(url, {
+            "file": SimpleUploadedFile("details.txt", b"Changed bytes", content_type="text/plain"),
+            "text": "Caption", "replyTo": original.pk, "operationId": file_operation_id,
+        }, format="multipart", HTTP_AUTHORIZATION=f"Bearer {token}")
+        self.assertEqual(changed.status_code, 409, changed.data)
+        self.assertEqual(self.post(url, token, text="Different", operationId=operation_id).status_code, 409)
         authored = original.conversation.messages.filter(author_type=MessageAuthor.CONTACT)
         self.assertEqual(authored.count(), 3)
         self.assertEqual(authored.get(reply_to=original).text, "Caption")

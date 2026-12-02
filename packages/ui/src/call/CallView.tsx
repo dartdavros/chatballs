@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { CloseIcon, DeviceIcon, FullscreenIcon, PhoneIcon, SpinnerIcon, StatusIcon, type StatusIconName } from "./CallIcons";
 import "./call-view.css";
+import { IncomingCallActions } from "./IncomingCallActions";
 import { t } from "../i18n";
 
-export type CallViewMode = "ringing" | "precall" | "connecting" | "active" | "reconnecting" | "status";
+export type CallViewMode = "incoming" | "ringing" | "precall" | "connecting" | "active" | "reconnecting" | "status";
 
 export type CallViewStatus = {
   icon: StatusIconName;
@@ -92,8 +93,8 @@ export function CallView(props: Props) {
             нет, видео перекрывается аватаром, но аудиодорожка играет. */}
         {isLive && props.remoteStream != null && <Video stream={props.remoteStream} className="hub-call-remote-video" />}
 
-        {props.mode === "ringing" && (
-          <CallAvatar name={props.peerName} initials={props.peerInitials} color={props.peerAvatarColor} caption={t("call.calling")} rings />
+        {(props.mode === "incoming" || props.mode === "ringing") && (
+          <CallAvatar name={props.peerName} initials={props.peerInitials} color={props.peerAvatarColor} caption={t(props.mode === "incoming" ? "call.incoming" : "call.calling")} rings />
         )}
 
         {props.mode === "precall" && (
@@ -120,6 +121,9 @@ export function CallView(props: Props) {
         {(props.mode === "connecting" || props.mode === "status") && props.status && <StatusView status={props.status} />}
       </div>
 
+      {props.mode === "incoming" && <div className="hub-call-ringing-bar">
+        <IncomingCallActions onDecline={props.onCancel} onAccept={props.onJoin} joining={props.joining} />
+      </div>}
       {props.mode === "ringing" && props.onCancel && <RingingBar label={props.cancelLabel ?? t("call.cancel_call")} onClick={props.onCancel} />}
       {props.mode === "precall" && (
         <div className="hub-call-precall-bar">

@@ -1,3 +1,7 @@
+.settings-section-note + .call-queue-settings {
+  margin-top: 18px;
+}
+
 .call-queue-settings .call-queue-group {
   justify-content: space-between;
 }

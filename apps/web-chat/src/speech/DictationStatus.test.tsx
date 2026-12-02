@@ -34,6 +34,14 @@ describe("dictation panel visibility", () => {
     },
   );
 
+  it("allows sending a typed draft while microphone permission is pending", () => {
+    const html = renderToStaticMarkup(<ChatComposer accent="#1677ff" input="Draft" onInput={() => {}} onSend={() => {}}
+      dictation={dictation("permission")} />);
+    const action = html.match(/<button[^>]*data-primary-action[^>]*>/)?.[0];
+    expect(action).toContain(`aria-label="${t("chat.send")}"`);
+    expect(action).not.toContain("disabled");
+  });
+
   it.each([["recording", "speech.stop"], ["recognizing", "speech.recognizing"]] as const)(
     "keeps one primary action during %s", (notice, label) => {
       const html = renderToStaticMarkup(<ChatComposer accent="#1677ff" input="" onInput={() => {}} onSend={() => {}}

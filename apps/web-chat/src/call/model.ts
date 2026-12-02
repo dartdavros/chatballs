@@ -21,6 +21,7 @@ export const isTerminalCall = isTerminalCallStatus;
 export function resolveCallViewMode(state: { loading: boolean; invalid: boolean; call: CallInfo | null; started: boolean; connection: string; mediaIssue: string; errorText?: string }): CallViewMode {
   if (state.loading || state.invalid || state.errorText || !state.call || isTerminalCall(state.call.status) || state.connection === "failed" || state.mediaIssue === "devices" || state.mediaIssue === "unsupported") return "status";
   if (state.call.initiatorSide === "CUSTOMER" && ["REQUESTED", "RINGING"].includes(state.call.status)) return "ringing";
+  if (["REQUESTED", "RINGING"].includes(state.call.status)) return "incoming";
   if (!state.started) return "precall";
   if (state.connection === "reconnecting") return "reconnecting";
   if (state.connection === "connected" || state.call.status === "ACTIVE") return "active";
@@ -38,7 +39,8 @@ export function buildCallViewStatus(state: { loading: boolean; invalid: boolean;
   if (terminal) {
     if (state.call.initiatorSide === "CUSTOMER") {
       if (state.call.status === "DECLINED") terminal.caption = t("call.declined_by_operator");
-      if (state.call.status === "CANCELLED") terminal.caption = t("call.cancelled_by_you");
+      if (state.call.status === "CANCELLED" && state.call.endedBy === "SYSTEM") terminal.caption = t("call.cancelled");
+      else if (state.call.status === "CANCELLED") terminal.caption = t("call.cancelled_by_you");
     }
     const duration = state.call.status === "ENDED" && state.call.durationSeconds != null ? `${t("call.duration", { duration: formatDuration(state.call.durationSeconds) })} ` : "";
     return { ...terminal, caption: duration + terminal.caption, actions: [{ label: t("call.close"), kind: "secondary", onClick: state.close }] };
@@ -47,6 +49,8 @@ export function buildCallViewStatus(state: { loading: boolean; invalid: boolean;
 }
 
 export function callViewSubtitle(mode: CallViewMode, status?: CallViewStatus) {
+  if (mode === "incoming") return t("call.incoming");
+  if (mode === "ringing") return t("call.calling");
   if (mode === "precall") return t("call.check_camera_mic");
   if (mode === "active") return t("call.active");
   if (mode === "reconnecting") return t("call.reconnecting");
