@@ -214,15 +214,12 @@ export class CallRtcClient {
           void reportCallMetrics(pc, metrics => this.sendCommand(metrics));
           break;
         case "disconnected":
-          this.sendCommand({ type: "participant.connection_state", state: "RECONNECTING" });
-          this.options.handlers.onConnection?.("reconnecting");
-          if (this.options.side === "STAFF") void this.sendOffer(true);
-          break;
         case "failed":
+          // STAFF restarts ICE. CUSTOMER can recover on the same connection
+          // when that offer arrives; the server enforces the recovery timeout.
           this.sendCommand({ type: "participant.connection_state", state: "RECONNECTING" });
           this.options.handlers.onConnection?.("reconnecting");
           if (this.options.side === "STAFF") void this.sendOffer(true);
-          else this.options.handlers.onConnection?.("failed");
           break;
         default:
           break;

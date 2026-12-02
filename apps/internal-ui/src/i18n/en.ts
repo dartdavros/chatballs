@@ -1634,6 +1634,8 @@ export const en: Record<MessageKey, Message> = {
   "calls.queue_empty": "No calls waiting",
   "calls.queue_take": "Accept",
   "calls.queue_compact": "Show icon only",
+  "calls.queue_mute": "Mute call queue",
+  "calls.queue_unmute": "Unmute call queue",
   "settings.call_queue_help": "Incoming audio and video call settings for the selected entry point.",
   "settings.call_queue_group_order": "Group order",
   "settings.call_queue_group_help": "We call the available assignee first, followed by the groups in order. An empty list uses the channel group. If the channel has no group, any operator with access can receive the call.",

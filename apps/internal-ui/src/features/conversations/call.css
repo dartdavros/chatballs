@@ -13,6 +13,39 @@
   box-shadow: none;
 }
 
+/* Let the decoded remote frame size the live stage, including after phone rotation.
+   The floating controls and self-preview stay anchored to that stage. */
+.call-modal:has(.hub-call-remote-video):not(:has(.hub-call-avatar-stage)) {
+  --operator-call-width: fit-content;
+  max-width: min(428px, calc(100vw - 16px));
+}
+
+.call-modal .hub-call-view:not(:fullscreen):has(.hub-call-remote-video):not(:has(.hub-call-avatar-stage)) {
+  height: auto;
+  max-height: calc(100dvh - 24px);
+  display: flex;
+  flex-direction: column;
+}
+
+.call-modal .hub-call-view:not(:fullscreen) .hub-call-media:has(.hub-call-remote-video):not(:has(.hub-call-avatar-stage)) {
+  aspect-ratio: auto;
+  min-height: 0;
+  flex: 0 1 auto;
+}
+
+.call-modal .hub-call-remote-video { object-fit: contain; object-position: center; }
+
+.call-modal .hub-call-view:not(:fullscreen) .hub-call-media:not(:has(.hub-call-avatar-stage)) .hub-call-remote-video {
+  display: block;
+  position: static;
+  margin: auto;
+  width: auto;
+  height: auto;
+  max-width: min(428px, calc(100vw - 16px));
+  /* Allow room for the name, action bar and outer modal margins. */
+  max-height: max(0px, calc(100dvh - 188px));
+}
+
 /* Аудиозвонок: сцена тёмная и портретная (9:16). Modal-контейнер должен
    сливаться со сценой — никаких белых полей/паддингов/рамок вокруг карточки. */
 .audio-call-modal .ant-modal-content {

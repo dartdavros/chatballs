@@ -3,6 +3,7 @@ import { CallRtcClient, type CallSide, type PublicCallState, type RtcConnectionP
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isTerminalCallStatus } from "./audioCallStates";
+import { trackCallConnection } from "./callConnectionPhase";
 
 export type CallMediaIssue = "none" | "video" | "devices" | "unsupported";
 
@@ -140,7 +141,7 @@ export function useCallRtcSession(options: Options) {
             setRemoteMicOn(mic);
             setRemoteCamOn(cam);
           },
-          onConnection: setConnectionPhase,
+          onConnection: trackCallConnection(setConnectionPhase),
           onClosed: stop,
         },
       });

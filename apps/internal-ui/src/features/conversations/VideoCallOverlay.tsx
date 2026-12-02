@@ -81,7 +81,8 @@ export function VideoCallOverlay(props: Props) {
   };
 
   return (
-    <Modal open={props.open} onCancel={() => void endAndClose()} footer={null} closable={false} width={428} className="call-modal" destroyOnHidden>
+    <Modal open={props.open} onCancel={() => void endAndClose()} footer={null} closable={false}
+      width="var(--operator-call-width, 428px)" centered className="call-modal" destroyOnHidden>
       <CallView
         mode={mode}
         peerName={props.dialog.name}

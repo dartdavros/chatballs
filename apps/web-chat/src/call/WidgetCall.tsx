@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { endCall, openWebchatCall, type CallBootstrap, type CallKind } from "../api";
+import { endCall, openWebchatCall, type CallBootstrap, type CallInfo, type CallKind } from "../api";
 import { AudioCallStage } from "./AudioCallStage";
 import { VideoCallStage } from "./VideoCallStage";
 import "./widget-call.css";
@@ -7,14 +7,14 @@ import "./widget-call.css";
 type Props = { sessionToken: string | null; kind: CallKind; bootstrap?: CallBootstrap; error?: string; resume?: boolean; onClose: () => void };
 
 export function WidgetCall({ sessionToken, kind, bootstrap, error, resume, onClose }: Props) {
-  const [call, setCall] = useState(bootstrap?.call ?? null);
+  const [updatedCall, setCall] = useState<CallInfo | null>(null);
+  const call = updatedCall && updatedCall.callId === bootstrap?.call.callId ? updatedCall : bootstrap?.call ?? null;
   useEffect(() => {
     if (kind !== "VIDEO" || window.parent === window) return;
     const notifyHost = (active: boolean) => window.parent.postMessage({ type: "chatballs-video-layout", active }, "*");
     notifyHost(true);
     return () => notifyHost(false);
   }, [kind]);
-  useEffect(() => { if (bootstrap) setCall(bootstrap.call); }, [bootstrap]);
   const Stage = kind === "VIDEO" ? VideoCallStage : AudioCallStage;
   async function finish(token: string) {
     try { return await endCall(token); }

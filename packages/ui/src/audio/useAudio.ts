@@ -29,8 +29,19 @@ export function useLoopingAudio(src: string, active: boolean, volume = 1) {
     const audio = new Audio(src);
     audio.loop = true;
     audio.volume = volume;
-    safelyPlay(audio);
+    const listeners = new AbortController();
+    function play() {
+      void audio.play().then(() => listeners.abort()).catch((error: DOMException) => {
+        if (error.name !== "NotAllowedError" || listeners.signal.aborted) return;
+        // A newly opened tab can play the pending ringtone after the first interaction.
+        for (const event of ["click", "keydown"]) {
+          window.addEventListener(event, play, { signal: listeners.signal });
+        }
+      });
+    }
+    play();
     return () => {
+      listeners.abort();
       audio.pause();
       audio.currentTime = 0;
     };
