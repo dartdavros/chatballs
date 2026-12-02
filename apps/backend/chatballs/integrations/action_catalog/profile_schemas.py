@@ -21,6 +21,7 @@ USER = obj(id=field("id", "integer"), email=field("email"), fullName=field("full
     totpLastUsedAt=field("totpLastUsedAt", "datetime", nullable=True), deliveryMode=field("deliveryMode"),
     uiTheme=field("uiTheme"), uiAccent=field("uiAccent"), uiLanguage=field("uiLanguage"), language=field("language"),
     avatarUrl=field("avatarUrl", nullable=True), isInstanceAdmin=field("isInstanceAdmin", "boolean"),
+    canManagePlatform=field("canManagePlatform", "boolean"),
     memberships=field("memberships", "array", items=MEMBERSHIP))
 OUTPUT = obj(authenticated=field("authenticated", "boolean"), user=USER)
 SESSIONS = obj(items=field("items", "array", items=obj(id=field("id"), device=field("device"),

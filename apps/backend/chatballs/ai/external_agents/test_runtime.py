@@ -75,7 +75,7 @@ class RuntimeTests(RuntimeData, TestCase):
         self.deliver(times=3)
         repeat = self.callback(row, result)
         self.assertEqual(repeat.status_code, 200)
-        self.assertEqual(repeat.json(), ack.json())
+        self.assert_delivery_replay(ack.json(), repeat.json(), "transport_accepted")
         self.assertEqual(ExternalAgentDeliveryItem.objects.count(), 2)
         for key in ("resultId", "externalSessionId"):
             changed = deepcopy(result)

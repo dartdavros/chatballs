@@ -9,7 +9,7 @@ from chatballs.conversations.contact_avatars import (
     contact_avatar_url_in,
     refresh_contact_avatar,
 )
-from chatballs.conversations.models import Contact
+from chatballs.conversations.models import Contact, Conversation
 from chatballs.conversations.transports.base import InboundMessage
 from chatballs.identity.bootstrap import bootstrap_owner
 from chatballs.identity.models import Organization
@@ -128,7 +128,9 @@ class ContactAvatarTests(TestCase):
 
         client = APIClient()
         client.login(username="owner@example.com", password="temporary-password")
-        response = client.get(f"/api/v1/conversations/clients/{self.contact.id}/avatar/")
+        self.assertEqual(client.get(url).status_code, 404)
+        Conversation.objects.create(organization=self.organization, channel=self.channel, contact=self.contact)
+        response = client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["Content-Type"], "image/png")
         self.assertEqual(b"".join(response.streaming_content), PNG)

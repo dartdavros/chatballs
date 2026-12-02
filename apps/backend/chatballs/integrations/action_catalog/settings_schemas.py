@@ -67,7 +67,7 @@ AUDIT_INPUT = obj(**PAGE_INPUTS, period=replace(enum(("today", "7d", "30d", "90d
     actor=field("actorId"), q=field("search"))
 DEMO_ACCOUNT = obj(fullName=field("fullName"), email=field("email"), role=ROLE, positionTitle=field("positionTitle"),
     groups=field("groups", "array", items=TypeSpec("string")), avatarUrl=field("avatarUrl", nullable=True))
-DEMO = obj(status=replace(enum(("ABSENT", "INSTALLING", "INSTALLED", "REMOVING", "FAILED"), "native.settings.demo_status"), title_key="native.settings.status"),
+DEMO = obj(status=replace(enum(("ABSENT", "INSTALLING", "INSTALLED", "REINSTALLING", "REMOVING", "FAILED"), "native.settings.demo_status"), title_key="native.settings.status"),
     recordsCount=field("recordsCount", "integer"), error=field("error"),
     startedAt=field("startedAt", "datetime", nullable=True), finishedAt=field("finishedAt", "datetime", nullable=True),
     accounts=field("accounts", "array", items=DEMO_ACCOUNT))

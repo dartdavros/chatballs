@@ -160,5 +160,5 @@ class ContextVersionTests(ContextData, TestCase):
         self.assertNotEqual(row.authorization_id, fresh.authorization_id)
         self.assertEqual(before["context"]["customer"]["customFields"]["items"][0]["value"], "employee-updated")
         repeated = self.callback(row, result)
-        self.assertEqual(repeated.json(), ack.json())
+        self.assert_delivery_replay(ack.json(), repeated.json(), "suppressed")
         self.assertEqual(self.frozen(fresh), before)

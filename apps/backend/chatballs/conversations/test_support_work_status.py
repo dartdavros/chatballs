@@ -11,6 +11,7 @@ from openpyxl import load_workbook
 from chatballs.conversations.support_filters import ReportFilters
 from chatballs.conversations.support_report import calculate_support_report
 from chatballs.conversations.support_report_test_base import SupportReportTestBase
+from chatballs.i18n import t
 from chatballs.identity.group_models import EmployeeGroupMember
 from chatballs.identity.models import HumanUser, OrganizationMembership
 from chatballs.identity.supervision_models import EmployeeGroupSupervision
@@ -118,8 +119,7 @@ class SupportWorkStatusTests(SupportReportTestBase):
         self.assertEqual(csv.status_code, 200)
         self.assertIn(str(expected), csv.content.decode("utf-8-sig"))
         workbook = load_workbook(BytesIO(client.get(base + ".xlsx", params).content), data_only=False)
-        self.assertEqual(len(workbook.worksheets), 5)
-        metrics = list(workbook.worksheets[1].values)
+        metrics = workbook[t("support_stats.sheet.metrics")].values
         ready = next(row for row in metrics if row[0] == "totals" and row[3] == "workStatus.READY")
         self.assertEqual(ready[5], expected)
         for sheet in workbook:

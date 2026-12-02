@@ -337,26 +337,18 @@ class ChatInvocationTests(TestCase):
         from unittest import mock
 
         from chatballs.ai.invocation import invoke_chat
-        from chatballs.ai.provider.base import ChatMessage, ChatResult
+        from chatballs.ai.provider.base import ChatMessage
+        from chatballs.ai.tool_loop_testing import ScriptedProvider, says
 
-        captured = {}
-
-        class _Capturing:
-            def chat(self, *, messages, model, params=None):
-                captured["messages"] = messages
-                return ChatResult(text="ok", model=model, prompt_tokens=1, completion_tokens=1)
-
-            def embed(self, *, texts, model):  # pragma: no cover
-                return []
-
-        with mock.patch("chatballs.ai.invocation.get_provider", return_value=_Capturing()):
+        provider = ScriptedProvider(says("ok"))
+        with mock.patch("chatballs.ai.invocation.get_provider", return_value=provider):
             invoke_chat(
                 channel=self.channel,
                 messages=[ChatMessage(role="user", content="email me a@b.com")],
                 purpose="agent_chat",
             )
 
-        self.assertNotIn("a@b.com", captured["messages"][0].content)
+        self.assertNotIn("a@b.com", provider.requests[0].messages[0].content)
 
     def test_invocation_records_used_fragment_ids(self) -> None:
         from chatballs.ai.invocation import invoke_chat

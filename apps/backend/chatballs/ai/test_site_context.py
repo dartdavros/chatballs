@@ -275,6 +275,10 @@ class CustomerDataPromptTests(TestCase):
             self.assertIn(part, TOKEN_DIRECTIVE)
 
     def test_requested_web_turn_masks_the_field_for_the_model_and_restores_the_reply(self):
+        from chatballs.testing import create_chat_provider
+
+        self.agent.provider_integration = create_chat_provider(self.organization)
+        self.agent.save(update_fields=["provider_integration"])
         self._schema({"key": "order_number", "label": "Номер заказа", "type": "string",
                       "ai_access": "masked"})
         self._value("order_number", "10482")

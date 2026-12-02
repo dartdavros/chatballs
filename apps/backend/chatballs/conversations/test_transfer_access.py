@@ -119,7 +119,7 @@ class TransferAccessTests(TransferOperationTestBase):
         self.assertEqual(recipient_user_ids(notification), [employee.user_id])
         self.assertEqual(list(visible_for(context).values_list("pk", flat=True)), [notification.pk])
         self.assertFalse(visible_for(self.context).exists())
-        event = OutboxEvent.objects.get()
+        event = OutboxEvent.objects.get(aggregate_type="Notification", aggregate_id=str(notification.pk))
         # Removing the initiator does not invalidate the recipient delivery context.
         OrganizationMembership.objects.filter(pk=self.context.membership_id).update(blocked_at=timezone.now())
         delivery_context = tenant_context_for_event(event)

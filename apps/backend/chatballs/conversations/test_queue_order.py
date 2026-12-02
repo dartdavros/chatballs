@@ -26,7 +26,7 @@ from chatballs.identity.bootstrap import bootstrap_owner
 from chatballs.identity.models import HumanUser, Organization
 from chatballs.integrations.models import Integration, IntegrationKind, IntegrationProvider
 from chatballs.notifications.models import Notification, NotificationType
-from chatballs.testing import ai_answer, tenant_context_for
+from chatballs.testing import ai_answer, create_chat_provider, tenant_context_for
 
 
 class QueueTestBase(TestCase):
@@ -145,13 +145,12 @@ class NewDialogNotificationTests(QueueTestBase):
         self.assertEqual(self._last_type(), NotificationType.OPERATOR_REQUESTED)
 
     def test_dialog_handled_by_the_agent_is_just_a_new_dialog(self) -> None:
-        agent = AIAgent.objects.create(
+        AIAgent.objects.create(
             organization=self.organization,
             channel=self.channel,
             name="Консультант",
-            is_active=True,
+            is_active=True, provider_integration=create_chat_provider(self.organization),
         )
-        self.assertTrue(agent.is_active)
         with ai_answer("Здравствуйте!"), mock.patch(
             "chatballs.conversations.transports.send_reply"
         ):

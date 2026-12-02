@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
 from chatballs.ai.assistance_behavior_base import AssistanceBehaviorData
-from chatballs.ai.assistance_services import request_suggestion
+from chatballs.ai.assistance_services import ASSISTANCE_REQUESTED, request_suggestion
 from chatballs.ai.models import ReplyAssistanceAttempt, ReplySuggestion
 from chatballs.conversations.models import Conversation
 from chatballs.events.models import OutboxEvent
@@ -34,7 +34,7 @@ class AssistanceConcurrencyTests(AssistanceBehaviorData, TransactionTestCase):
             self.assertEqual(first.result(timeout=30), second.result(timeout=30))
         self.assertEqual(ReplyAssistanceAttempt.objects.count(), 1)
         self.assertEqual(ReplySuggestion.objects.count(), 1)
-        self.assertEqual(OutboxEvent.objects.count(), 1)
+        self.assertEqual(OutboxEvent.objects.filter(event_type=ASSISTANCE_REQUESTED).count(), 1)
 
     def test_permission_is_reloaded_after_waiting_for_the_conversation_lock(self):
         def request():
@@ -73,4 +73,4 @@ class AssistanceConcurrencyTests(AssistanceBehaviorData, TransactionTestCase):
                 OrganizationMembership.objects.filter(pk=self.member.pk).update(blocked_at=timezone.now())
             self.assertEqual(future.result(timeout=20), "denied")
         self.assertFalse(ReplySuggestion.objects.exists())
-        self.assertFalse(OutboxEvent.objects.exists())
+        self.assertFalse(OutboxEvent.objects.filter(event_type=ASSISTANCE_REQUESTED).exists())

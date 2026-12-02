@@ -2,7 +2,7 @@ import json
 from datetime import timedelta
 from unittest.mock import patch
 
-from django.db import connection
+from django.db import connection, transaction
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -117,7 +117,7 @@ class TemplateCompletionTests(SkillRuntimeSetup, TestCase):
 
     def test_human_takeover_cancel_and_deadline_discard_prepared_snapshot(self):
         for mode in ("takeover", "cancel", "deadline"):
-            with self.subTest(mode=mode):
+            with self.subTest(mode=mode), transaction.atomic():
                 self.conversation.control_mode = "AI"
                 self.conversation.save(update_fields=["control_mode"])
                 self.incoming.ai_turn_state = AiTurnState.PENDING
@@ -144,6 +144,7 @@ class TemplateCompletionTests(SkillRuntimeSetup, TestCase):
                 else:
                     sender.assert_not_called()
                     self.assertFalse(Message.objects.filter(ai_reply_to=self.incoming).exists())
+                transaction.set_rollback(True)
 
     def test_planned_template_is_consistent_after_config_edit_and_ai_history_uses_text(self):
         provider = self.provider()

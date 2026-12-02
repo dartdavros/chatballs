@@ -79,7 +79,7 @@ class ProtocolRecoveryTests(RuntimeData, TestCase):
         row.refresh_from_db()
         with tenant_atomic(self.context):
             cancel(row, self.context, "control_revoked")
-        self.assertEqual(self.accept(row, result)[0], ack)
+        self.assert_delivery_replay(ack, self.accept(row, result)[0], "transport_accepted")
         row.refresh_from_db()
         self.assertEqual(row.state, "terminal")
         # A pending cancellation is discarded locally after the capability is off.

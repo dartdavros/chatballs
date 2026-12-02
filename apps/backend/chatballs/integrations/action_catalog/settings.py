@@ -20,6 +20,7 @@ from chatballs.integrations.action_catalog.settings_schemas import (
     COMMUNICATION,
     COMMUNICATION_INPUT,
     DEMO,
+    DEMO_ACCOUNT,
     EDIT,
     ONBOARDING,
     ONBOARDING_INPUT,
@@ -68,10 +69,11 @@ def logo(context, values, *, operation):
 def demo(context, values, *, command=None):
     if command:
         command(context=context.tenant, actor=context.tenant.actor_user)
-    result = demo_service.demo_status(context.tenant.organization)
+    status = demo_service.demo_status(context.tenant.organization)
+    result = {name: status[name] for name, _ in DEMO.properties}
     # The ordinary demo login form keeps its public demonstration credential.
     # Automation receives account metadata, never a usable password.
-    result["accounts"] = [{key: value for key, value in row.items() if key != "password"}
+    result["accounts"] = [{key: row[key] for key, _ in DEMO_ACCOUNT.properties}
         for row in result["accounts"]]
     # Worker exceptions can contain storage/provider credentials. Only the
     # confirmed failure status belongs in the automation result, not raw text.

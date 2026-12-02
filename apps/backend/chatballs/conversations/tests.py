@@ -1,7 +1,7 @@
 import json
 from unittest import mock
 
-from django.test import TestCase, override_settings
+from django.test import TestCase
 
 from chatballs.ai.models import AIAgent, AIAgentStatus
 from chatballs.channels.models import Channel
@@ -19,16 +19,11 @@ from chatballs.conversations.transports import max as max_transport
 from chatballs.conversations.transports import telegram as telegram_transport
 from chatballs.conversations.transports.base import InboundMessage
 from chatballs.identity.bootstrap import bootstrap_owner
-from chatballs.identity.models import (
-    EmployeeRole,
-    HumanUser,
-    Organization,
-    OrganizationMembership,
-)
+from chatballs.identity.models import EmployeeRole, HumanUser, Organization, OrganizationMembership
 from chatballs.integrations.models import Integration, IntegrationKind, IntegrationProvider
 from chatballs.notifications.models import Notification, NotificationAudience, NotificationType
 from chatballs.testing import TenantAPIClient as APIClient
-from chatballs.testing import ai_answer, ai_failure, run_pending_ai_turns
+from chatballs.testing import ai_answer, ai_failure, create_chat_provider, run_pending_ai_turns
 
 
 def _messenger_connection(channel):
@@ -53,6 +48,7 @@ class IngestProviderFailureTests(TestCase):
         AIAgent.objects.create(
             channel=self.channel,
             name="Acme Agent",
+            provider_integration=create_chat_provider(self.organization),
             model="openai/gpt-4o-mini",
             status=AIAgentStatus.ACTIVE,
         )
@@ -509,12 +505,19 @@ class WebchatContactTests(TestCase):
         response = self._post_contact("12345")
         self.assertEqual(response.status_code, 400)
 
-    @override_settings(CHATBALLS_AI_PROVIDER="")
-    def test_missing_provider_integration_hands_off_without_500_and_notifies_management(
-        self,
-    ) -> None:
-        # Агент без BYOK-интеграции: IntegrationNotConfigured (ProviderError)
-        # переводит диалог оператору вместо 500 (ADR-CHATBALLS-0042 §3).
+    def test_unconfigured_agent_routes_web_messages_directly_to_operators(self) -> None:
+        response = self._post_message("Здравствуйте")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(run_pending_ai_turns(), 0)
+        conversation = Conversation.objects.get(channel=self.channel)
+        self.assertEqual(conversation.control_mode, ControlMode.PAUSED)
+        self.assertEqual(conversation.expected_responder, ExpectedResponder.OPERATOR)
+        self.assertTrue(Notification.objects.filter(
+            type=NotificationType.OPERATOR_REQUESTED, audience=NotificationAudience.OPERATORS,
+            target_id=str(conversation.pk),
+        ).exists())
+
+    def test_provider_error_hands_off_without_500(self) -> None:
         admin = HumanUser.objects.create_user(email="admin@example.com", password="temporary")
         OrganizationMembership.objects.create(
             user=admin,
@@ -523,38 +526,9 @@ class WebchatContactTests(TestCase):
             position_title="Администратор",
         )
 
-        response = self._post_message("Здравствуйте")
-        run_pending_ai_turns()
-
-        self.assertEqual(response.status_code, 201)
-        conversation = Conversation.objects.get(channel=self.channel)
-        self.assertEqual(conversation.control_mode, ControlMode.PAUSED)
-        self.assertEqual(conversation.expected_responder, ExpectedResponder.OPERATOR)
-        self.assertTrue(
-            conversation.messages.filter(
-                author_type=MessageAuthor.AI,
-                text__contains="специалисту",
-            ).exists()
-        )
-        self.assertTrue(
-            Notification.objects.filter(
-                type=NotificationType.OPERATOR_REQUESTED,
-                audience=NotificationAudience.OPERATORS,
-                target_id=str(conversation.id),
-            ).exists()
-        )
-        self.assertEqual(
-            set(
-                Notification.objects.filter(
-                    type=NotificationType.AI_STOPPED,
-                    audience=NotificationAudience.USER,
-                    target_id=str(conversation.id),
-                ).values_list("recipient_user__email", flat=True)
-            ),
-            {"owner@example.com", "admin@example.com"},
-        )
-
-    def test_provider_error_hands_off_without_500(self) -> None:
+        agent = self.channel.ai_agent
+        agent.provider_integration = create_chat_provider(self.organization)
+        agent.save(update_fields=["provider_integration"])
         with ai_failure("AI недоступен"):
             response = self._post_message("Здравствуйте")
             run_pending_ai_turns()
@@ -568,4 +542,14 @@ class WebchatContactTests(TestCase):
                 author_type=MessageAuthor.AI,
                 text__contains="специалисту",
             ).exists()
+        )
+        self.assertEqual(
+            set(
+                Notification.objects.filter(
+                    type=NotificationType.AI_STOPPED,
+                    audience=NotificationAudience.USER,
+                    target_id=str(conversation.id),
+                ).values_list("recipient_user__email", flat=True)
+            ),
+            {"owner@example.com", "admin@example.com"},
         )

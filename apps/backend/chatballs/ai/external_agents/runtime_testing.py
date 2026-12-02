@@ -58,6 +58,13 @@ class RuntimeData(ConfigurationData):
         with tenant_atomic(self.context):
             return ingress.accept(self.context, self.connection, str(row.public_id), result)
 
+    def assert_delivery_replay(self, original, replay, state):
+        self.assertEqual(original["state"], "queued")
+        self.assertEqual(replay, {
+            **original, "state": state,
+            "items": [{**item, "state": state} for item in original["items"]],
+        })
+
     def deliver(self, times=2):
         for _ in range(times):
             delivery.run(self.context, self.conversation.pk)

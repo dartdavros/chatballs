@@ -95,6 +95,7 @@ class AssistanceStorageTests(AssistanceTestData, TestCase):
         self.assertEqual(suggestion.original_text, "Immutable source")
 
     def test_state_and_safe_error_constraints(self):
+        events_before = OutboxEvent.objects.count()
         attempt = self.attempt()
         self.assertEqual(attempt.status, ReplyAssistanceStatus.PENDING)
         for values in (
@@ -117,7 +118,7 @@ class AssistanceStorageTests(AssistanceTestData, TestCase):
         self.assertEqual(self.conversation.control_mode, "HUMAN")
         self.assertEqual(self.conversation.assigned_operator, self.member.user)
         self.assertFalse(Message.objects.exists())
-        self.assertFalse(OutboxEvent.objects.exists())
+        self.assertEqual(OutboxEvent.objects.count(), events_before)
 
     def test_model_rejects_foreign_relations(self):
         other, member, agent, conversation = self.create_tenant("assist-other")

@@ -11,8 +11,10 @@ from chatballs.integrations.models import Integration, IntegrationProvider
 from chatballs.integrations.services import (
     IntegrationInput,
     create_integration,
-    test_integration,
     update_integration,
+)
+from chatballs.integrations.services import (
+    test_integration as check_integration,
 )
 from chatballs.testing import system_tenant_context
 
@@ -60,7 +62,7 @@ class ProviderRuntimeRevisionTests(TestCase):
             checking._CHECKS,
             {IntegrationProvider.CUSTOM: lambda **_kwargs: (True, "ok", {})},
         ):
-            checked = test_integration(context=self.context, integration=integration)
+            checked = check_integration(context=self.context, integration=integration)
 
         self.assertEqual(checked.runtime_revision, initial_revision + 1)
 

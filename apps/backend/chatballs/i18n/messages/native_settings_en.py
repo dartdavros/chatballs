@@ -75,6 +75,7 @@ MESSAGES = {
     "native.settings.demo_status.ABSENT": "Demo data absent",
     "native.settings.demo_status.INSTALLING": "Demo data installing",
     "native.settings.demo_status.INSTALLED": "Demo data installed",
+    "native.settings.demo_status.REINSTALLING": "Reinstalling demo data",
     "native.settings.demo_status.REMOVING": "Demo data removing",
     "native.settings.demo_status.FAILED": "Operation failed",
     "native.settings.get": "Get organization settings",
