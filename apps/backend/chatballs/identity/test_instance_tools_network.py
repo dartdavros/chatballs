@@ -1,7 +1,7 @@
 """Настройка «адреса локальной сети для инструментов агентов» (SPEC-0023 R-17).
 
 Она касается агентов всех организаций установки, поэтому и видит, и меняет её
-только администратор установки; кто и когда включил — хранится и пишется в
+пользователь с правом управления платформой; кто и когда включил — хранится и пишется в
 журнал аудита.
 """
 
@@ -34,11 +34,11 @@ class InstanceToolsNetworkTests(TestCase):
     def setUp(self) -> None:
         self.admin = bootstrap_owner(email="tools-admin@example.com", password=PASSWORD).owner
         other_org = Organization.objects.create(name="Other", slug="tools-other-org")
-        self.other_owner = HumanUser.objects.create_user(
-            email="tools-other-owner@example.com", password=PASSWORD, full_name="Other Owner"
+        self.employee = HumanUser.objects.create_user(
+            email="tools-employee@example.com", password=PASSWORD, full_name="Employee"
         )
         OrganizationMembership.objects.create(
-            organization=other_org, user=self.other_owner, role=EmployeeRole.OWNER, position_title="Owner"
+            organization=other_org, user=self.employee, role=EmployeeRole.EMPLOYEE, position_title="Employee"
         )
 
     def _client(self, user: HumanUser | None) -> TenantAPIClient:
@@ -102,17 +102,20 @@ class InstanceToolsNetworkTests(TestCase):
         self.assertFalse(tools_private_network_allowed())
         self.assertEqual(self._events(), [])
 
-    def test_organization_owner_can_neither_read_nor_change(self) -> None:
-        client = self._client(self.other_owner)
+    def test_tools_network_access_follows_current_management_role(self) -> None:
+        client = self._client(self.employee)
 
         self.assertEqual(client.get(URL).status_code, 403)
         self.assertEqual(client.patch(URL, {"enabled": True}, format="json").status_code, 403)
-        # Общие настройки установки он читает, но признака в них нет.
-        shared = client.get("/api/v1/instance/settings/")
-        self.assertEqual(shared.status_code, 200)
-        self.assertNotIn("tools", str(shared.json()).lower())
         self.assertFalse(tools_private_network_allowed())
         self.assertEqual(self._events(), [])
+
+        membership = OrganizationMembership.objects.get(user=self.employee)
+        membership.role = EmployeeRole.OWNER
+        membership.save(update_fields=["role"])
+        self.assertEqual(client.get(URL).status_code, 200)
+        self.assertEqual(client.patch(URL, {"enabled": True}, format="json").status_code, 200)
+        self.assertTrue(tools_private_network_allowed())
 
     def test_anonymous_is_refused(self) -> None:
         client = self._client(None)
