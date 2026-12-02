@@ -10,6 +10,7 @@ from chatballs.ai.models import AIAgent
 from chatballs.identity.group_models import EmployeeGroup
 from chatballs.identity.models import HumanUser, Organization, OrganizationMembership
 from chatballs.integrations.models import Integration
+from chatballs.speech.formats import BYTES_PER_SECOND, NormalizedAudio
 from chatballs.testing import TenantAPIClient
 
 
@@ -78,18 +79,20 @@ class OperatorConnectionTests(TestCase):
         self.assertTrue(config.data["available"])
         self.assertFalse(config.data["autonomous"])
         session = public.post("/api/v1/webchat/session/", {
+            "consentVersion": config.data["consent"]["version"],
             "widgetKey": key, "hostOrigin": "https://example.com", "agentId": 999, "operationMode": "AI_AGENTS",
         }, format="json")
         self.assertEqual(session.status_code, 201, session.data)
-        headers = {"Authorization": f"Bearer {session.data['token']}"}
+        headers = {"Authorization": f"Bearer {session.data['token']}", "Origin": "https://example.com"}
         posted = public.post("/api/v1/webchat/messages/", {"text": "Hello"}, format="json", headers=headers)
         self.assertEqual(posted.status_code, 201)
         upload = public.post("/api/v1/webchat/messages/", {
             "file": SimpleUploadedFile("note.txt", b"content", content_type="text/plain"),
         }, format="multipart", headers=headers)
         self.assertEqual(upload.status_code, 201, upload.data)
+        audio = NormalizedAudio(bytes(BYTES_PER_SECOND), "audio/wav").wav()
         voice = public.post("/api/v1/webchat/messages/", {
-            "audio": SimpleUploadedFile("voice.webm", b"audio", content_type="audio/webm"), "duration": 2,
+            "audio": SimpleUploadedFile("voice.wav", audio, content_type="audio/wav"),
         }, format="multipart", headers=headers)
         self.assertEqual(voice.status_code, 201, voice.data)
         history = public.get("/api/v1/webchat/messages/", headers=headers)

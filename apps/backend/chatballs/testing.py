@@ -46,6 +46,15 @@ def run_pending_ai_turns() -> int:
     return len(events)
 
 
+def create_chat_provider(organization):
+    from chatballs.integrations.models import Integration, IntegrationKind, IntegrationProvider
+
+    return Integration.objects.create(
+        organization=organization, name="Test provider", kind=IntegrationKind.LLM_PROVIDER,
+        provider=IntegrationProvider.DEMO, secret="test-provider",
+    )
+
+
 def ai_answer(text: str):
     """Подменить ответ модели в ходе AI (контекст-менеджер)."""
     from unittest import mock

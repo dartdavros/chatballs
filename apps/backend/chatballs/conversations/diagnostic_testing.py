@@ -7,14 +7,14 @@ from chatballs.conversations.ai_turn import run_requested_turn
 from chatballs.conversations.models import AiTurnState, Message, MessageAuthor
 from chatballs.conversations.test_chat_extras import ChatExtrasTestCase
 from chatballs.integrations.models import Integration, IntegrationKind, IntegrationProvider
-from chatballs.testing import system_tenant_context
+from chatballs.testing import create_chat_provider, system_tenant_context
 
 
 class DiagnosticTestCase(ChatExtrasTestCase):
     def setUp(self):
         super().setUp()
         self.agent = AIAgent.objects.create(channel=self.channel, name="Support",
-                                           status=AIAgentStatus.ACTIVE, model="scripted")
+                                           status=AIAgentStatus.ACTIVE, model="scripted", provider_integration=create_chat_provider(self.organization))
         self.web = Integration.objects.create(
             organization=self.organization, channel=self.channel, name="Website",
             kind=IntegrationKind.MESSENGER, provider=IntegrationProvider.WEB,

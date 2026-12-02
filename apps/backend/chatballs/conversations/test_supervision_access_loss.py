@@ -42,7 +42,7 @@ class SupervisionAccessLossTests(TestCase):
             "groupId": self.support.pk, "groupName": self.support.name,
             "actorName": self.owner.user.email, "occurredAt": event.created_at.isoformat(),
         })
-        action = self.client.post(f"/api/v1/conversations/{self.support_conversation.pk}/note/", {"note": "Denied"})
+        action = self.client.post(f"/api/v1/conversations/{self.support_conversation.pk}/note/", {"note": "Denied"}, format="json")
         self.assertEqual(action.status_code, 404)
         self.support_conversation.refresh_from_db()
         self.assertEqual(self.support_conversation.note, "")
