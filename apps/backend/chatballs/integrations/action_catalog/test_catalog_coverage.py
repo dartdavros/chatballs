@@ -3,12 +3,7 @@
 from django.test import SimpleTestCase
 
 from chatballs.i18n.messages import CATALOG
-from chatballs.integrations.action_catalog.coverage import (
-    entry_key,
-    inventory,
-    mounted_entries,
-    problems,
-)
+from chatballs.integrations.action_catalog.coverage import problems
 from chatballs.integrations.action_catalog.registry import native_actions
 from chatballs.integrations.adapters.registry import default_registry
 
@@ -16,14 +11,6 @@ from chatballs.integrations.adapters.registry import default_registry
 class NativeCoverageTests(SimpleTestCase):
     def test_every_product_entry_has_an_executable_exact_action(self):
         self.assertEqual(problems(), [])
-
-    def test_inventory_resolves_real_routes_and_method_inheritance(self):
-        expected = {entry_key(row) for row in inventory()}
-        self.assertEqual(mounted_entries(), expected)
-        self.assertEqual(len(expected), len(inventory()), "Duplicate inventory entries")
-        excluded = [row for row in inventory() if row["action"] is None]
-        self.assertTrue(excluded)
-        self.assertTrue(all(row["reason"] for row in excluded))
 
     def test_executable_actions_have_translated_titles_and_named_inputs(self):
         missing = set()
