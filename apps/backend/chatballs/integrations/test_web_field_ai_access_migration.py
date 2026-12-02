@@ -2,7 +2,8 @@
 
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TransactionTestCase
+
+from chatballs.migration_testing import MigrationTestCase
 
 VISIBLE_TO_ACCESS = {
     "string": "masked", "email": "masked", "phone": "masked", "url": "masked",
@@ -10,17 +11,11 @@ VISIBLE_TO_ACCESS = {
 }
 
 
-def _targets(migration: str) -> list[tuple[str, str]]:
-    """Остальные приложения остаются на вершине: откатывается только перенос."""
-    leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
-    return [node for node in leaves if node[0] != "integrations"] + [("integrations", migration)]
-
-
-class WebFieldAiAccessMigrationTests(TransactionTestCase):
+class WebFieldAiAccessMigrationTests(MigrationTestCase):
     def setUp(self) -> None:
         super().setUp()
-        self.migrate_from = _targets("0010_integration_runtime_revision")
-        self.migrate_to = _targets("0011_web_field_ai_access")
+        self.migrate_from = [("integrations", "0010_integration_runtime_revision")]
+        self.migrate_to = [("integrations", "0011_web_field_ai_access")]
         executor = MigrationExecutor(connection)
         executor.migrate(self.migrate_from)
         old_apps = executor.loader.project_state(self.migrate_from).apps
@@ -56,11 +51,6 @@ class WebFieldAiAccessMigrationTests(TransactionTestCase):
             organization=organization, name="Telegram", kind="MESSENGER", provider="TELEGRAM",
             config={"fields": [{"key": "note", "type": "string", "ai_visible": True}]},
         ).pk
-
-    def tearDown(self) -> None:
-        executor = MigrationExecutor(connection)
-        executor.migrate(executor.loader.graph.leaf_nodes())
-        super().tearDown()
 
     def _configs(self, state) -> dict:
         executor = MigrationExecutor(connection)
