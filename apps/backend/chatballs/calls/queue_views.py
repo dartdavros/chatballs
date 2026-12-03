@@ -2,6 +2,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from chatballs.calls.active_queue import list_active_calls
 from chatballs.calls.errors import CallAccessDenied, CallConflict
 from chatballs.calls.models import CallSession
 from chatballs.calls.operator_queue import list_waiting_calls, take_waiting_call
@@ -14,7 +15,9 @@ class OperatorQueueView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response({"items": list_waiting_calls(request.tenant_context)}, headers={"Cache-Control": "no-store"})
+        context = request.tenant_context
+        return Response({"items": list_waiting_calls(context), "activeCalls": list_active_calls(context)},
+                        headers={"Cache-Control": "no-store"})
 
 
 class TakeQueuedCallView(APIView):

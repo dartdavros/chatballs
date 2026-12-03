@@ -149,7 +149,7 @@ def transition_call(
         call.failure_code = normalized_failure_code
         update_fields.append("failure_code")
     call.save(update_fields=update_fields)
-    if left_queue or target_status in TERMINAL_CALL_STATUSES:
+    if left_queue or target_status == CallStatus.ACTIVE or target_status in TERMINAL_CALL_STATUSES:
         queue_changed_on_commit(call.organization_id)
     timeline_text = _timeline_text(call, target_status)
     if timeline_text is not None:

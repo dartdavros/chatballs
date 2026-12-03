@@ -2,6 +2,7 @@ import { Dropdown } from "antd";
 import { useCallback, type CSSProperties, type ReactNode, type UIEvent } from "react";
 
 import { DialogListItem } from "./DialogListItem";
+import { QueueDock } from "../call-queue/QueueDock";
 
 import { Icon } from "../../shared/icons";
 import { useResizableWidth } from "../../shared/useResizableWidth";
@@ -116,6 +117,7 @@ export function DialogList({ title = t("common.conversations"), searchPlaceholde
         )}
         {dialogs.map((dialog) => <DialogListItem dialog={dialog} active={dialog.id === selectedId} setSelectedId={setSelectedId} key={dialog.id} />)}
       </div>
+      {!collapsed && <QueueDock />}
       </div></div>
     </section>
   );

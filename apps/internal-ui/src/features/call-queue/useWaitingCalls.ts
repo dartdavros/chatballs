@@ -2,15 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { t } from "../../i18n";
 import { useRealtime, useRealtimeEvent } from "../realtime/RealtimeProvider";
-import { waitingCalls, type WaitingCall } from "./api";
+import { fetchCallQueue, type ActiveQueueCall, type WaitingCall } from "./api";
 
 export function useWaitingCalls(onTake: (call: WaitingCall) => Promise<void>) {
   const [items, setItems] = useState<WaitingCall[] | null>(null);
-  const [ring, setRing] = useState(0);
+  const [activeCalls, setActiveCalls] = useState<ActiveQueueCall[]>([]);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
-  const known = useRef(new Set<string>());
+
   const loading = useRef(false);
   const pending = useRef(false);
   const taking = useRef(false);
@@ -25,11 +25,10 @@ export function useWaitingCalls(onTake: (call: WaitingCall) => Promise<void>) {
     const sequence = ++version.current;
     loading.current = true;
     try {
-      const next = await waitingCalls();
+      const next = await fetchCallQueue();
       if (sequence !== version.current) return;
-      if (next.some(item => !known.current.has(item.id))) setRing(n => n + 1);
-      known.current = new Set(next.map(item => item.id));
-      setItems(next);
+      setActiveCalls(next.activeCalls);
+      setItems(next.items);
       setLoadError("");
     } catch {
       if (sequence === version.current) setLoadError(t("common.request_failed"));
@@ -70,7 +69,8 @@ export function useWaitingCalls(onTake: (call: WaitingCall) => Promise<void>) {
       // A competing claim removes the row. Other conflicts may leave it actionable.
       if (error instanceof ApiError && [404, 409].includes(error.status)) {
         try {
-          const remaining = await waitingCalls();
+          const { items: remaining, activeCalls: active } = await fetchCallQueue();
+          setActiveCalls(active);
           setItems(remaining);
           if (remaining.some(item => item.id === call.id)) setActionError(error.message);
         } catch { setActionError(error.message); }
@@ -81,5 +81,5 @@ export function useWaitingCalls(onTake: (call: WaitingCall) => Promise<void>) {
       void refresh();
     }
   }
-  return { items, ring, busy, take, loadError, actionError };
+  return { items, activeCalls, busy, take, loadError, actionError };
 }

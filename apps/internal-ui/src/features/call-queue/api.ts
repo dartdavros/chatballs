@@ -9,8 +9,9 @@ export type WaitingCall = {
   kind: CallKind;
 };
 
-export const waitingCalls = () =>
-  api<{ items: WaitingCall[] }>("/api/v1/calls/queue/").then(result => result.items);
+export type ActiveQueueCall = { id: string; contactName: string; staffName: string; connectedAt: string };
+export const fetchCallQueue = () =>
+  api<{ items: WaitingCall[]; activeCalls: ActiveQueueCall[] }>("/api/v1/calls/queue/");
 
 export const takeCall = (id: string) =>
   api<CallAccess & { call: ApiCall }>(`/api/v1/calls/queue/${id}/take/`, { method: "POST" });
