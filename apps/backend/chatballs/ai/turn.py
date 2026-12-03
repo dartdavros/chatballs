@@ -180,7 +180,9 @@ def plan_chat(
         pseudonymizer=pseudonymizer,
         model=agent.model,
         params=agent.model_params or None,
-        timeout=settings.CHATBALLS_AI_TURN_TIMEOUT,
+        # run_chat caps each request (including tool rounds) at the remaining deadline.
+        timeout=(settings.CHATBALLS_AI_TURN_DEADLINE_SECONDS if assistance
+                 else settings.CHATBALLS_AI_TURN_TIMEOUT),
     )
     if client_context:
         # Контекст маскируется той же картой, затем экранируется построчно.

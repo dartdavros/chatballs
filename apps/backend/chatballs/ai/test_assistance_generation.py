@@ -102,13 +102,21 @@ class AssistanceGenerationTests(AssistanceBehaviorData, TestCase):
         integration.config = {"base_url": "http://127.0.0.1:1", "default_model": "test-model"}
         integration.save()
         suggestion = self.request()
-        with override_settings(CHATBALLS_AI_MAX_RETRIES=0, CHATBALLS_AI_TURN_TIMEOUT=1):
-            self.generate(suggestion)
+        with override_settings(CHATBALLS_AI_MAX_RETRIES=0, CHATBALLS_AI_TURN_TIMEOUT=1,
+                               CHATBALLS_AI_TURN_DEADLINE_SECONDS=75):
+            with tenant_atomic(self.worker_context):
+                args = dict(agent=self.agent, message="Delivery", conversation=self.conversation)
+                self.assertEqual(plan_chat(**args, assistance=True).job.provider.timeout, 75)
+                self.assertEqual(plan_chat(**args).job.provider.timeout, 1)
+            with self.assertLogs("chatballs.ai.assistance_diagnostics", level="WARNING") as logs:
+                self.generate(suggestion)
         self.assertEqual(suggestion.status, "ERROR")
         self.assertEqual(suggestion.original_text, "")
         self.assertEqual(suggestion.error_code, "GENERATION_FAILED")
         invocation = LlmInvocation.objects.get(operation="chat")
-        self.assertEqual(invocation.error, "GENERATION_FAILED")
+        details = "error_type=ConnectionRefusedError http_status=- X-Request-Id=-"
+        self.assertEqual(invocation.error, f"GENERATION_FAILED {details}")
+        self.assertIn(f"suggestion_id={suggestion.public_id} {details}", logs.output[0])
         self.assertEqual(invocation.status, "ERROR")
         self.generate(suggestion)
         self.assertEqual(LlmInvocation.objects.count(), 1)

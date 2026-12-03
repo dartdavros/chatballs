@@ -44,6 +44,7 @@ from chatballs.ai.provider.base import (
     ProviderRejected,
     ToolSpec,
 )
+from chatballs.ai.provider.http_diagnostics import observe_response
 from chatballs.i18n import t
 from chatballs.integrations.proxy import build_opener
 
@@ -76,6 +77,7 @@ def post_json(*, base_url: str, path: str, api_key: str, payload: dict, timeout:
 
         with build_opener(proxy_url).open(request, timeout=timeout) as response:
 
+            observe_response(response)
             return json.loads(response.read().decode("utf-8"))
 
     # Отказ самого провайдера разбирается отдельно: 4xx (кроме 429) — это ключ,
@@ -84,7 +86,13 @@ def post_json(*, base_url: str, path: str, api_key: str, payload: dict, timeout:
 
     except urllib.error.HTTPError as error:
 
-        detail = error.read().decode("utf-8", "replace")[:300]
+        observe_response(error)
+        try:
+            detail = error.read(1200).decode("utf-8", "replace")[:300]
+        except (OSError, http.client.HTTPException):
+            detail = ""
+        finally:
+            error.close()
 
         if error.code != 429 and 400 <= error.code < 500:
 
@@ -169,6 +177,10 @@ def chat_completions(*, base_url: str, api_key: str, messages: list[ChatMessage]
         # Вместе с вызовами инструментов текста нет: content приходит null.
 
         text = (message.get("content") or "") if tool_calls else message["content"]
+        if text is None:
+            text = ""
+        if not isinstance(text, str):
+            raise TypeError("invalid message content")
 
     except (KeyError, IndexError, TypeError, AttributeError) as error:
 

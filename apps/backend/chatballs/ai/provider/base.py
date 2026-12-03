@@ -2,8 +2,12 @@ from __future__ import annotations
 
 import abc
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from chatballs.i18n import t
+
+if TYPE_CHECKING:
+    from chatballs.ai.provider.http_diagnostics import HttpReceipt
 
 
 @dataclass(frozen=True)
@@ -55,6 +59,7 @@ class ChatResult:
 
     # Preserve reasoning and function-call items for stateless continuation.
     response_items: tuple[dict, ...] = field(default=(), repr=False, compare=False)
+    http_receipt: HttpReceipt | None = field(default=None, repr=False, compare=False)
 
     @property
     def total_tokens(self) -> int:
@@ -70,6 +75,8 @@ class EmbeddingResult:
 
 class ProviderError(Exception):
     """Transient/technical provider failure (eligible for retry / circuit breaker)."""
+
+    http_receipt: HttpReceipt | None = None
 
 
 class ProviderRejected(ProviderError):

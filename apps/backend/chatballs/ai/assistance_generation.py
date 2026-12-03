@@ -7,6 +7,7 @@ from django.utils import timezone
 from rest_framework.exceptions import APIException
 
 from chatballs.ai.assistance_access import reply_context
+from chatballs.ai.assistance_diagnostics import failure_cause, log_failure, safe_invocation_answer
 from chatballs.ai.assistance_history import history_snapshot
 from chatballs.ai.assistance_models import ReplyAssistanceError as Error
 from chatballs.ai.assistance_realtime import notify_suggestion
@@ -136,8 +137,8 @@ def run_requested_assistance(payload, context):
                     messages.append(ChatMessage(role="assistant",
                         content=pseudonymizer.mask(previous.original_text), masked=True))
             messages.insert(0, ChatMessage(role="system", content=directive))
-            remaining = time_left(suggestion)
             plan = replace(plan, job=replace(plan.job, messages=messages))
+        remaining = time_left(suggestion)
         if remaining <= 0:
             with tenant_atomic(context):
                 current = load_suggestion(context, public_id)
@@ -145,26 +146,28 @@ def run_requested_assistance(payload, context):
                     finish(current, error=Error.TIMEOUT)
             return
         answer = run_turn_chat(plan, time_left=remaining)
+        if answer.error:
+            result = answer.rounds[-1].result if answer.rounds else answer.result
+            log_failure(public_id, answer.error, result)
         with tenant_atomic(context):
             current = load_suggestion(context, public_id)
             if current is None or current.status != Status.RUNNING:
                 return
-            safe_error = ProviderError(Error.GENERATION_FAILED)
-            safe_answer = replace(answer,
-                error=safe_error if answer.error else None,
-                rounds=tuple(replace(r, error=safe_error if r.error else None)
-                             for r in answer.rounds))
-            text = record_turn(agent=agent, plan=plan, answer=safe_answer).replace(HANDOFF_TOKEN, "").strip()
+            text = record_turn(agent=agent, plan=plan, answer=safe_invocation_answer(answer))
+            text = text.replace(HANDOFF_TOKEN, "").strip()
             error = Error.TIMEOUT if time_left(current) <= 0 else ""
             try:
                 reply_context(requester_context(context, current), conversation.pk)
             except APIException:
                 error = Error.PERMISSION_DENIED
             if not error and (answer.error or not text):
-                error = Error.GENERATION_FAILED
+                error = Error.TIMEOUT if isinstance(failure_cause(answer.error), TimeoutError) else Error.GENERATION_FAILED
+                if not answer.error:
+                    log_failure(public_id, None, answer.result)
             finish(current, text=text, error=error)
     except Exception as exception:
         # Never persist or log provider payloads/secrets, including unexpected errors.
+        log_failure(public_id, exception)
         with tenant_atomic(context):
             current = load_suggestion(context, public_id)
             if current and current.status == Status.RUNNING:

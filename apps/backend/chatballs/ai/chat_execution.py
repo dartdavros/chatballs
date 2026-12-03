@@ -7,6 +7,7 @@ from django.conf import settings
 
 from chatballs.ai.provider.base import ProviderRejected
 from chatballs.ai.provider.breakers import breaker_for
+from chatballs.ai.provider.http_diagnostics import call_with_receipt
 from chatballs.ai.provider.resilience import call_with_resilience
 
 
@@ -29,8 +30,8 @@ def run_chat(job):
             provider = copy(provider)
             provider.timeout = min(provider.timeout, left)
         tools = {"tools": job.tools} if job.tools else {}
-        result = provider.chat(messages=job.messages, model=job.model, params=job.params, **tools)
-        return result
+        return call_with_receipt(provider.chat, messages=job.messages, model=job.model,
+                                 params=job.params, **tools)
 
     def sleep(delay):
         left = remaining()
