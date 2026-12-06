@@ -61,6 +61,8 @@ export const ru = {
   "chat.temporarily_unavailable": "Временно недоступен",
   "chat.unavailable_body": "Напишите нам в другом канале — ответим как можно скорее.",
   "chat.unavailable_title": "Чат временно недоступен",
+  "chat.incoming_limit_title": "Новый диалог временно недоступен",
+  "chat.incoming_limit_body": "Достигнут лимит новых обращений. Попробуйте позже.",
   "chat.powered_by": "Работает на",
   "chat.expand_panel": "Развернуть окно",
   "chat.shrink_panel": "Свернуть окно",

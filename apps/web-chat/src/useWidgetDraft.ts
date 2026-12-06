@@ -35,7 +35,10 @@ export function useWidgetDraft(token: string | null, accepted: boolean, config: 
       try {
         await sendVoice(token, audio, durationSeconds, hostOrigin, attempt.replyTo, attempt.id);
       } catch (error) {
-        if (error instanceof WidgetSendError && error.invalidReply) reply.complete(reply.target);
+        if (error instanceof WidgetSendError) {
+          if (error.invalidReply) reply.complete(reply.target);
+          void refresh();
+        }
         throw new Error(sendError(error, t("chat.could_not_send_voice")));
       }
       voiceAttempt.current = null;
@@ -66,7 +69,10 @@ export function useWidgetDraft(token: string | null, accepted: boolean, config: 
       await refresh();
     } catch (error) {
       if (draftAttempt.current !== attempt) return;
-      if (error instanceof WidgetSendError && error.invalidReply) reply.complete(reply.target);
+      if (error instanceof WidgetSendError) {
+        if (error.invalidReply) reply.complete(reply.target);
+        void refresh();
+      }
       setAttachmentError(sendError(error, t(attachment ? "chat.could_not_send_file" : "chat.could_not_send_message")));
     } finally {
       setSending(false);

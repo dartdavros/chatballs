@@ -1,11 +1,12 @@
 import { useWidgetDraft } from "./useWidgetDraft";
 import { useWidgetCall } from "./call/useWidgetCall";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   getConfig,
   poll,
   sendContact,
+  type IncomingUnavailableReason,
   type Poll,
   type WebConfig,
   type WebMessage,
@@ -31,12 +32,22 @@ const TOKEN_KEY = `chatballs-chat-token:${WIDGET_KEY || `channel:${LEGACY_CHANNE
 
 export function useChatSession() {
   const [config, setConfig] = useState<WebConfig | null>(null);
-  function reloadConfig() {
+  const reloadConfig = useCallback(() => {
     return getConfig(ENTRY, HOST_ORIGIN).then(loaded => { applyWidgetLanguage(loaded.language); setConfig(loaded); });
-  }
+  }, []);
   const refreshConfig = () => { void reloadConfig().catch(() => undefined); };
   const { token, accepted, consentReady, starting, accept, forgetConsent, invalidateConsent, siteValues } = useWidgetConsent(config, ENTRY, HOST_ORIGIN, TOKEN_KEY, refreshConfig);
-  const siteEvent = useSiteEvents({ config, token, accepted, consentReady, widgetKey: WIDGET_KEY, hostOrigin: HOST_ORIGIN });
+  const [incoming, setIncoming] = useState<{ token: string; reason: IncomingUnavailableReason | null } | null>(null);
+  const configReason = config?.incomingUnavailableReason ?? null;
+  const incomingForSession = token && incoming?.token === token ? incoming : null;
+  // The public configuration describes new visitors. Only the session can say
+  // whether a returning visitor still has an accepted conversation.
+  const incomingReason = token ? (accepted ? incomingForSession?.reason ?? null : null) : configReason;
+  const checkingIncoming = Boolean(configReason && token && (!consentReady || (accepted && !incomingForSession)));
+  const incomingBlocked = checkingIncoming || incomingReason !== null;
+  const chatEnabled = accepted && !incomingBlocked;
+  const siteEvent = useSiteEvents({ config: incomingBlocked ? null : config, token, accepted: chatEnabled,
+    consentReady: consentReady && !incomingBlocked, widgetKey: WIDGET_KEY, hostOrigin: HOST_ORIGIN });
   useVisitorSignals(accepted ? token : null, HOST_ORIGIN);
   const [conversationId, setConversationId] = useState<number | null>();
   const [messages, setMessages] = useState<WebMessage[]>([]);
@@ -52,11 +63,11 @@ export function useChatSession() {
   const bodyRef = useRef<HTMLDivElement>(null);
   const scrollToLatest = useScrollToLatest(bodyRef);
   const playback = useAnswerPlayback(accepted ? token : null, config?.speech?.playbackAvailable ? config.speech.ttsRevision ?? "" : "", HOST_ORIGIN);
-  const draft = useWidgetDraft(token, accepted, config, HOST_ORIGIN, siteEvent.cancel, async () => {
+  const draft = useWidgetDraft(token, chatEnabled, config, HOST_ORIGIN, siteEvent.cancel, async () => {
     if (token) try { ingestPoll(await poll(token, lastId.current)); } catch { /* Polling retries. */ }
   });
   const { recorder, dictation } = draft;
-  const calls = useWidgetCall(token, accepted, config?.features, HOST_ORIGIN, () => {
+  const calls = useWidgetCall(token, chatEnabled, config?.features, HOST_ORIGIN, () => {
     if (recorder.state === "recording") recorder.stop();
     if (recorder.state === "permission") recorder.cancel();
     dictation.cancel();
@@ -68,9 +79,16 @@ export function useChatSession() {
 
   useEffect(() => {
     void reloadConfig().catch(() => setConfig({ available: false }));
-  }, []);
+  }, [reloadConfig]);
+
+  useEffect(() => {
+    if (token || !configReason) return;
+    const timer = setInterval(() => { void reloadConfig().catch(() => undefined); }, 15000);
+    return () => clearInterval(timer);
+  }, [configReason, token, reloadConfig]);
 
   function ingestPoll(data: Poll, notify = true) {
+    if (token) setIncoming({ token, reason: data.incomingUnavailableReason ?? null });
     if (data.playback?.consentCurrent === false) {
       playback.clear();
       dictation.cancel();
@@ -134,6 +152,7 @@ export function useChatSession() {
     pollingReady.current = false;
     setMessages([]);
     setThinking(false);
+    setIncoming(null);
     calls.reset();
     setContactSent(false);
   }
@@ -153,5 +172,6 @@ export function useChatSession() {
   const unavailable = config !== null && !config.available;
 
   return { ...draft, ...calls, conversationId, playback, config, greeting, state, accepted, siteValues, siteEvent, messages,
-    ratingRequests, thinking, bodyRef, token, lastContactRequestId, showPhoneForm, unavailable, starting, accept, submitContact };
+    ratingRequests, thinking, bodyRef, token, lastContactRequestId, showPhoneForm, unavailable, starting, accept, submitContact,
+    incomingReason, checkingIncoming, chatEnabled };
 }

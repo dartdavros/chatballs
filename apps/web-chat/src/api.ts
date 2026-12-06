@@ -9,6 +9,7 @@ const API = "/api/v1/webchat";
 
 export type WidgetCallFeatures = { audioCalls: boolean; videoCalls: boolean };
 export type WidgetFeatures = WidgetCallFeatures & { voiceMessages: boolean };
+export type IncomingUnavailableReason = "incoming_limit" | "terms_pending";
 
 export type WebConfig = {
   autonomous?: boolean;
@@ -18,6 +19,7 @@ export type WebConfig = {
   features?: WidgetFeatures;
   speech?: WebSpeechCapabilities;
   available: boolean;
+  incomingUnavailableReason?: IncomingUnavailableReason | null;
   reason?: string;
   widgetKey?: string;
   title?: string;
@@ -65,7 +67,7 @@ export type CallStateEnvelope = { call: CallInfo; iceServers: RTCIceServer[] };
 // надо начать с чистого листа, иначе клиент видит переписку, которой нет.
 // thinking — агент уже считает ответ: он приходит не в том же запросе, что
 // вопрос, и без этого признака клиент не понимал бы, ждать ему или нет.
-export type Poll = { conversationId?: number | null; greeting?: string; playback?: { playbackAvailable: boolean; ttsRevision: string; consentCurrent?: boolean }; autonomous?: boolean; state: "ai" | "operator" | "waiting"; lifecycle: string; messages: WebMessage[]; ratingRequests?: import("./ratings/api").RatingRequest[]; call?: CallInfo | null; callFeatures?: WidgetCallFeatures; reset?: boolean; thinking?: boolean; siteEvent?: import("@chatballs/contracts").SiteEventState | null };
+export type Poll = { conversationId?: number | null; greeting?: string; playback?: { playbackAvailable: boolean; ttsRevision: string; consentCurrent?: boolean }; autonomous?: boolean; state: "ai" | "operator" | "waiting"; lifecycle: string; messages: WebMessage[]; ratingRequests?: import("./ratings/api").RatingRequest[]; call?: CallInfo | null; callFeatures?: WidgetCallFeatures; reset?: boolean; thinking?: boolean; siteEvent?: import("@chatballs/contracts").SiteEventState | null; incomingUnavailableReason?: IncomingUnavailableReason | null };
 
 export type WidgetEntry = { widgetKey?: string; channel?: string; demoEntry?: string };
 

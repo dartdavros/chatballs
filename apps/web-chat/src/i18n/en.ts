@@ -60,6 +60,8 @@ export const en: Record<ChatMessageKey, Message> = {
   "chat.temporarily_unavailable": "Temporarily unavailable",
   "chat.unavailable_body": "Write to us on another channel — we will answer as soon as we can.",
   "chat.unavailable_title": "The chat is temporarily unavailable",
+  "chat.incoming_limit_title": "New conversations are temporarily unavailable",
+  "chat.incoming_limit_body": "The limit for new conversations has been reached. Please try again later.",
   "chat.powered_by": "Powered by",
   "chat.expand_panel": "Expand the window",
   "chat.shrink_panel": "Shrink the window",

@@ -26,6 +26,7 @@ class NotificationType(models.TextChoices):
     DIALOG_ASSIGNED = "DIALOG_ASSIGNED", "Диалог назначили на меня"
     DIALOG_WAITING_LONG = "DIALOG_WAITING_LONG", "Диалог долго ждёт человека"
     AI_STOPPED = "AI_STOPPED", "AI остановлен ошибкой или лимитом"
+    MONTHLY_INCOMING_LIMIT = "MONTHLY_INCOMING_LIMIT", "Предупреждение о лимите обращений"
 
 
 class NotificationLevel(models.TextChoices):
@@ -40,6 +41,7 @@ class NotificationAudience(models.TextChoices):
     OWNER = "OWNER", "Владелец"
     OPERATORS = "OPERATORS", "Операторы"
     USER = "USER", "Конкретный пользователь"
+    MANAGEMENT = "MANAGEMENT", "Владелец и администраторы"
 
 
 class Notification(models.Model):

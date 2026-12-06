@@ -145,6 +145,13 @@ MESSAGES: dict[str, object] = {
     "notifications.ai_unavailable_waiting": "AI временно недоступен, диалог ждёт ответа",
     "notifications.new_dialog": "Новый диалог · {channel}",
     "notifications.new_dialog_body": "{contact} · {provider}: {preview}",
+    "notifications.monthly_incoming_limit_title": {
+        "one": "Осталось {count} новое обращение.",
+        "few": "Осталось {count} новых обращения.",
+        "many": "Осталось {count} новых обращений.",
+        "other": "Осталось {count} нового обращения.",
+    },
+    "notifications.monthly_incoming_limit_body": "Принято {accepted} из {limit}. Лимит обновится {date} года.",
     "notifications.new_message": "Новое сообщение · {contact}",
     "notifications.operator_needed": "Нужен оператор · {contact}",
     "notifications.voice_without_transcript": "Голосовое без расшифровки",

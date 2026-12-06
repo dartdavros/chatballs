@@ -9,6 +9,7 @@ from chatballs.notifications.preferences import preference_for, preference_types
 from chatballs.notifications.selectors import unread_for, visible_for
 from chatballs.notifications.serializers import notification_payload
 from chatballs.notifications.services import TYPE_META, mark_read
+from chatballs.platform.usage_alerts import active_pilot_warning
 
 
 def available_types():
@@ -16,11 +17,16 @@ def available_types():
 
 
 def notifications(context):
-    items = list(visible_for(context)[:50])
+    visible = visible_for(context)
+    items = list(visible[:50])
+    warning, banner = active_pilot_warning(context, visible) or (None, None)
+    if warning is not None and warning not in items:
+        items.append(warning)
     read_ids = set(NotificationRead.objects.filter(user=context.actor_user,
         notification__in=items).values_list("notification_id", flat=True))
     return {"items": [notification_payload(row, unread=row.id not in read_ids) for row in items],
-        "unreadCount": unread_for(context).count()}
+        "unreadCount": unread_for(context).count(),
+        "pilotWarning": banner}
 
 
 def read_notifications(context, values):

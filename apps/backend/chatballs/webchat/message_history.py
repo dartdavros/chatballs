@@ -12,7 +12,7 @@ from chatballs.conversations.models import (
 )
 from chatballs.conversations.participant_notifications import customer_message_text
 from chatballs.integrations.features import call_features_payload
-from chatballs.platform.usage import incoming_available
+from chatballs.platform.usage import incoming_unavailable_reason
 from chatballs.ratings.web_delivery import session_requests
 from chatballs.webchat.author_avatars import (
     author_payload,
@@ -64,6 +64,11 @@ def messages_payload(session: WebSession, since: int) -> dict:
         .first()
     )
     reset = _thread_is_gone(session, since)
+    incoming_reason = incoming_unavailable_reason(session.organization_id, conversation)
+    incoming = {
+        "incomingAvailable": incoming_reason is None,
+        "incomingUnavailableReason": incoming_reason,
+    }
     from chatballs.speech.synthesis import public_synthesis
 
     playback = public_synthesis(session.connection)
@@ -80,6 +85,7 @@ def messages_payload(session: WebSession, since: int) -> dict:
         since = 0
     if conversation is None:
         return {
+            **incoming,
             "playback": playback,
             "state": "ai" if _autonomous_session(session) else "waiting",
             "autonomous": _autonomous_session(session),
@@ -100,6 +106,7 @@ def messages_payload(session: WebSession, since: int) -> dict:
         conversation_id=conversation.pk, id__gt=since,
     ).order_by("created_at", "id")
     return {
+        **incoming,
         "playback": playback,
         "reset": reset,
         "autonomous": _autonomous_session(session),
@@ -143,7 +150,6 @@ def messages_payload(session: WebSession, since: int) -> dict:
             for m in items
         ],
         "call": _call_payload(session),
-        "incomingAvailable": incoming_available(session.organization_id, conversation),
         "ratingRequests": session_requests(session),
     }
 

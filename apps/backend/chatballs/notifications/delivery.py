@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 
 from chatballs.conversations import transports
-from chatballs.i18n import customer_language, resolve_language, t
+from chatballs.i18n import customer_language, resolve_language
 from chatballs.identity.instance_settings import public_base_url
 from chatballs.notifications.models import (
     MessengerBinding,
@@ -22,6 +22,7 @@ from chatballs.notifications.models import (
 )
 from chatballs.notifications.preferences import messenger_types
 from chatballs.notifications.recipients import recipient_user_ids
+from chatballs.notifications.text import notification_text
 
 logger = logging.getLogger(__name__)
 
@@ -37,9 +38,7 @@ _LEVEL_MARK = {
 
 def _message_text(notification: Notification, *, language=None) -> str:
     mark = _LEVEL_MARK.get(notification.level, "🔔")
-    params = notification.text_params or {}
-    title = t(notification.title_key, language=language, **params) if notification.title_key else notification.title
-    body = t(notification.body_key, language=language, **params) if notification.body_key else notification.body
+    title, body = notification_text(notification, language=language)
     lines = [f"{mark} {title}"]
     if body:
         lines.append(body)

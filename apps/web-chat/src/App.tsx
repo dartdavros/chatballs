@@ -10,6 +10,7 @@ import { widgetClasses as classes } from "./widgetClasses";
 import { t } from "./i18n";
 import { PreChatForm } from "./PreChatForm";
 import { WidgetCall } from "./call/WidgetCall";
+import { IncomingAvailability } from "./IncomingAvailability";
 
 function closePanel() {
   window.parent.postMessage({ type: "chatballs-chat-close" }, "*");
@@ -27,14 +28,17 @@ export function App() {
     token, lastContactRequestId, showPhoneForm, unavailable, accept, send, submitContact,
     showCall, declineCallInvite, attachment, attachmentError, setAttachment, setAttachmentError,
     reply, callPanel, closeCall,
+    incomingReason, checkingIncoming, chatEnabled,
   } = useChatSession();
   const [expanded, setExpanded] = useState(false);
   const fullscreen = usePanelFullscreen();
   const { accent, theme, headerIcon, customCss } = resolveWidgetAppearance(config);
   const title = config?.title || t("chat.chat");
 
-  const showPreChat = Boolean(config?.available && config.preChat?.enabled && !accepted);
-  const inChat = Boolean(config?.available && accepted);
+  const showIncomingState = Boolean(config?.available && (incomingReason || checkingIncoming));
+  const available = Boolean(config?.available && !showIncomingState);
+  const showPreChat = Boolean(available && config?.preChat?.enabled && !accepted);
+  const inChat = available && chatEnabled;
   const invited = call && call.initiatorSide !== "CUSTOMER" && (call.status === "REQUESTED" || call.status === "RINGING");
 
   function toggleExpanded() {
@@ -63,7 +67,9 @@ export function App() {
           onToggleExpand={toggleExpanded} onClose={closePanel} onCall={(kind) => void showCall(kind)}
           callDisabled={!inChat || Boolean(call)} callFeatures={config?.features}
         />
-        {showPreChat && config ? (
+        {showIncomingState ? (
+          <IncomingAvailability reason={checkingIncoming ? null : incomingReason} />
+        ) : showPreChat && config ? (
           <PreChatForm config={config} accent={accent} title={title} siteValues={siteValues} starting={starting} onAccept={accept} />
         ) : (
           <ChatBody
@@ -80,7 +86,7 @@ export function App() {
         {inChat && invited && (
           <CallInviteBanner call={call} accent={accent} onAccept={() => void showCall(call.kind, true)} onDecline={() => void declineCallInvite()} />
         )}
-        {config?.available && !accepted && !showPreChat && <StartChatFooter accent={accent} starting={starting} onAccept={() => void accept()} />}
+        {available && !accepted && !showPreChat && <StartChatFooter accent={accent} starting={starting} onAccept={() => void accept()} />}
         {inChat && (
           <ChatComposer
             accent={accent} input={input} replyQuote={reply.quote} focusRequest={reply.target ? reply.focusRequest : undefined}
@@ -90,7 +96,7 @@ export function App() {
             attachment={{ file: attachment, errorText: attachmentError, pick: pickAttachment, clear: () => setAttachment(null) }}
           />
         )}
-        {config?.available && <BrandFooter accent={accent} />}
+        {available && <BrandFooter accent={accent} />}
       </>}
     </div>
   );

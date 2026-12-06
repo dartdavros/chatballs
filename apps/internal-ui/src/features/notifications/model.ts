@@ -1,4 +1,5 @@
 import { api } from "../../api/client";
+import type { ServiceAnnouncement } from "../updates/useExternalChecks";
 
 export type NotificationLevel = "INFO" | "SUCCESS" | "WARNING" | "CRITICAL";
 
@@ -22,7 +23,13 @@ export const LEVEL_META: Record<NotificationLevel, { color: string; icon: "bell"
   CRITICAL: { color: "var(--error)", icon: "xCircle" },
 };
 
-export const fetchNotifications = () => api<{ items: AppNotification[]; unreadCount: number }>("/api/v1/notifications/");
+export type NotificationFeed = {
+  items: AppNotification[];
+  unreadCount: number;
+  pilotWarning?: ServiceAnnouncement | null;
+};
+
+export const fetchNotifications = () => api<NotificationFeed>("/api/v1/notifications/");
 export const markRead = (ids: number[]) => api("/api/v1/notifications/read/", { method: "POST", body: JSON.stringify({ ids }) });
 export const markAllRead = () => api("/api/v1/notifications/read/", { method: "POST", body: JSON.stringify({ all: true }) });
 // Открытый диалог — тоже прочтение: гасит все уведомления о нём, а не только

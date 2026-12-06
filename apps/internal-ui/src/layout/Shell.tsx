@@ -4,8 +4,7 @@ import type { AppData, AuthenticatedUser, Employee, RouteKey, SessionUser } from
 import type { SettingsSectionKey } from "../features/settings/sections";
 import type { PortalSettingsSectionKey } from "../features/support-portals/sections";
 import { NotificationDrawer } from "../features/notifications/NotificationDrawer";
-import { fetchNotifications, markAllRead, markRead, type AppNotification } from "../features/notifications/model";
-import { useNotificationAlerts } from "../features/notifications/useNotificationAlerts";
+import { useWorkspaceNotifications } from "../features/notifications/useWorkspaceNotifications";
 import { fetchWaitingCount } from "../features/conversations/model";
 import { useRealtime, useRealtimeEvent } from "../features/realtime/RealtimeProvider";
 import { useChatScope } from "../features/chat/useChatScope";
@@ -32,9 +31,8 @@ export function Shell({ navigationVersion, route, setRoute, settingsSection, ope
   useDocumentTitle(routeTitle(route), user.organizationName);
   const externalChecks = useExternalChecks(canManagePlatform(user));
   const main = useRef<HTMLElement>(null);
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [notifOpen, setNotifOpen] = useState(false);
+  const notifications = useWorkspaceNotifications({ openConversation: openConversationRoute, setRoute });
+  const loadNotifications = notifications.load;
   const [waitingCount, setWaitingCount] = useState(0);
   const manager = isManager(user);
   // Охват чата живёт здесь: сотрудницкий сайдбар и страница чата делят одно
@@ -52,16 +50,6 @@ export function Shell({ navigationVersion, route, setRoute, settingsSection, ope
       setWaitingCount(await fetchWaitingCount());
     } catch {
       /* ignore */
-    }
-  }, []);
-
-  const loadNotifications = useCallback(async () => {
-    try {
-      const payload = await fetchNotifications();
-      setNotifications(payload.items ?? []);
-      setUnreadCount(payload.unreadCount ?? 0);
-    } catch {
-      /* ignore transient errors */
     }
   }, []);
 
@@ -89,32 +77,6 @@ export function Shell({ navigationVersion, route, setRoute, settingsSection, ope
     const timer = setInterval(tick, realtime.connected ? 60000 : 15000);
     return () => clearInterval(timer);
   }, [loadNotifications, loadWaitingCount, realtime.connected]);
-
-  // Тост и системное уведомление — по идентификаторам пришедшего, а не по
-  // росту счётчика непрочитанных.
-  const notificationAlerts = useNotificationAlerts({ items: notifications, onOpen: (item) => void onNotificationClick(item) });
-
-  async function onNotificationClick(notification: AppNotification) {
-    setNotifOpen(false);
-    if (notification.unread) {
-      await markRead([notification.id]).catch(() => undefined);
-      void loadNotifications();
-    }
-    // «salesDialogs»/«conversations» — легаси-маршруты старых уведомлений в БД.
-    const targetRoute = notification.targetRoute === "salesDialogs" || notification.targetRoute === "conversations"
-      ? "chat"
-      : notification.targetRoute;
-    if (targetRoute === "chat" && notification.targetId) {
-      openConversationRoute(Number(notification.targetId));
-    } else if (targetRoute) {
-      setRoute(targetRoute as RouteKey);
-    }
-  }
-
-  async function onMarkAll() {
-    await markAllRead().catch(() => undefined);
-    void loadNotifications();
-  }
 
   function openEmployee(employee: Employee) {
     openEmployeeRoute(employee.id);
@@ -150,6 +112,10 @@ export function Shell({ navigationVersion, route, setRoute, settingsSection, ope
     <ExternalChecksContext.Provider value={externalChecks}>
       <OnboardingProvider value={onboarding}>
         <div className="hub-frame">
+          <ServiceAnnouncementBanner
+            announcements={notifications.pilotWarning ? [notifications.pilotWarning] : null}
+            onDismissLast={() => main.current?.focus({ preventScroll: true })}
+          />
           {canManagePlatform(user) && (
             <ServiceAnnouncementBanner
               announcements={externalChecks.announcements}
@@ -157,7 +123,7 @@ export function Shell({ navigationVersion, route, setRoute, settingsSection, ope
             />
           )}
           <div className={`hub-shell ${isDialogsWorkspace ? "is-chat-route" : ""} ${isSettings ? "is-settings-route" : ""} ${isProfile ? "is-profile-route" : ""} ${isContacts ? "is-contacts-route" : ""}`}>
-            <Sidebar route={route} user={user} setRoute={setRoute} onLogout={onLogout} onSwitchOrganization={onSwitchOrganization} waitingCount={waitingCount} chatScope={chatScope.scope} setChatScope={chatScope.setScope} chatCounters={chatScope.counters} unreadCount={unreadCount} onOpenNotifications={() => { setNotifOpen(true); void loadNotifications(); }} expanded={sidebar.expanded} setExpanded={sidebar.setExpanded}
+            <Sidebar route={route} user={user} setRoute={setRoute} onLogout={onLogout} onSwitchOrganization={onSwitchOrganization} waitingCount={waitingCount} chatScope={chatScope.scope} setChatScope={chatScope.setScope} chatCounters={chatScope.counters} unreadCount={notifications.unreadCount} onOpenNotifications={notifications.showDrawer} expanded={sidebar.expanded} setExpanded={sidebar.setExpanded}
               compact={sidebar.compact} collapsed={sidebar.collapsed} onCollapse={sidebar.collapse} onExpand={sidebar.expand} />
             <div className="hub-main">
               {manager && <DemoInstallBanner reload={reload} />}
@@ -171,14 +137,14 @@ export function Shell({ navigationVersion, route, setRoute, settingsSection, ope
               </main>
             </div>
             <NotificationDrawer
-              open={notifOpen}
-              items={notifications}
-              unreadCount={unreadCount}
-              onClose={() => setNotifOpen(false)}
-              onItemClick={onNotificationClick}
-              onMarkAll={onMarkAll}
+              open={notifications.open}
+              items={notifications.items}
+              unreadCount={notifications.unreadCount}
+              onClose={notifications.closeDrawer}
+              onItemClick={notifications.onItemClick}
+              onMarkAll={notifications.onMarkAll}
             />
-            {notificationAlerts.holder}
+            {notifications.alertHolder}
             <OnboardingOverlay />
             <OnboardingTour />
             <OnboardingLauncher />

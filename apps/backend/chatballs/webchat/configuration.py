@@ -5,6 +5,7 @@ from chatballs.i18n.languages import resolve_language
 from chatballs.identity.instance_settings import default_language
 from chatballs.integrations.features import features_payload
 from chatballs.integrations.models import Integration, IntegrationProvider
+from chatballs.platform.usage import incoming_unavailable_reason
 from chatballs.tenancy.context import TenantContext
 from chatballs.webchat.appearance import public_appearance
 from chatballs.webchat.consent_html import clean_consent_html
@@ -53,6 +54,7 @@ def public_config(*, context: TenantContext, widget: WebChatWidget, origin: str)
         disclosure += "<p>" + t("speech.consent_disclosure", language=language) + "</p>"
     return {
         "available": True,
+        "incomingUnavailableReason": incoming_unavailable_reason(context.organization_id, None),
         "autonomous": _autonomous(integration),
         "widgetKey": widget.public_key,
         # Язык обвязки виджета — язык организации: на нём отвечают и агент, и

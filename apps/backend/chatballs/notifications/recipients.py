@@ -26,6 +26,7 @@ AUDIENCE_CAPABILITY = {
     NotificationAudience.ALL: "company.view",
     NotificationAudience.OPERATORS: "conversations.view",
     NotificationAudience.OWNER: "employees.manage_privileged",
+    NotificationAudience.MANAGEMENT: "company.manage",
 }
 
 

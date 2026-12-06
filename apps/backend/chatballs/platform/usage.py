@@ -1,7 +1,3 @@
-from calendar import monthrange
-from datetime import datetime
-from zoneinfo import ZoneInfo
-
 from django.conf import settings
 from django.utils import timezone
 from rest_framework.exceptions import APIException
@@ -9,31 +5,13 @@ from rest_framework.exceptions import APIException
 from chatballs.conversations.models import Message
 from chatballs.i18n import t
 from chatballs.platform.terms_model import OrganizationTerms
+from chatballs.platform.usage_alerts import notify_pilot_threshold
 from chatballs.platform.usage_model import InboundUsage
+from chatballs.platform.usage_period import period_bounds, usage_in_period
 
 
 class IncomingUnavailable(APIException):
     status_code = 409
-
-
-def period_bounds(period, now):
-    zone = ZoneInfo("Europe/Moscow")
-    start, end = (datetime.fromisoformat(period[key]).astimezone(zone) for key in ("start", "end"))
-    if now < end:
-        return start, end
-    # Keep the calendar boundary even while Backoffice cannot deliver a new snapshot.
-    anchor_day = max(start.day, end.day)
-    local = now.astimezone(zone)
-    month = local.year * 12 + local.month - 1
-
-    def boundary(index):
-        year, month_index = divmod(index, 12)
-        day = min(anchor_day, monthrange(year, month_index + 1)[1])
-        return end.replace(year=year, month=month_index + 1, day=day)
-
-    if boundary(month) > local:
-        month -= 1
-    return boundary(month), boundary(month + 1)
 
 
 def _already_started(records, conversation):
@@ -47,25 +25,32 @@ def _require_capacity(terms, records, now):
     if terms is None:
         raise IncomingUnavailable(t("identity.cloud_terms_pending"), code="terms_pending")
     limits = terms.snapshot["limits"]
-    if limits["hard_incoming_limit"]:
-        start, end = period_bounds(terms.snapshot["period"], now)
-        total = records.filter(received_at__gte=start, received_at__lt=end).count()
-        if total >= limits["incoming"]:
-            raise IncomingUnavailable(t("identity.cloud_incoming_limit"), code="incoming_limit")
+    if not limits["hard_incoming_limit"]:
+        return None
+    limit = limits["incoming"]
+    start, end = period_bounds(terms.snapshot["period"], now)
+    total = usage_in_period(records, start, end).count()
+    if total >= limit:
+        raise IncomingUnavailable(t("identity.cloud_incoming_limit"), code="incoming_limit")
+    return total, limit, end
 
 
-def incoming_available(organization_id, conversation):
+def incoming_unavailable_reason(organization_id, conversation):
     if settings.CHATBALLS_DELIVERY_MODE != "CLOUD":
-        return True
+        return None
     records = InboundUsage.objects.filter(organization_id=organization_id)
     if _already_started(records, conversation):
-        return True
+        return None
     terms = OrganizationTerms.objects.filter(pk=organization_id).first()
     try:
         _require_capacity(terms, records, timezone.now())
-    except IncomingUnavailable:
-        return False
-    return True
+    except IncomingUnavailable as error:
+        return error.get_codes()
+    return None
+
+
+def incoming_available(organization_id, conversation):
+    return incoming_unavailable_reason(organization_id, conversation) is None
 
 
 def record_first_incoming(conversation):
@@ -77,6 +62,13 @@ def record_first_incoming(conversation):
         return
     terms = OrganizationTerms.objects.filter(pk=conversation.organization_id).first()
     now = timezone.now()
-    _require_capacity(terms, records, now)
-    records.create(organization_id=conversation.organization_id, conversation_id=conversation.pk,
-                   received_at=now, terms_version=terms.version)
+    capacity = _require_capacity(terms, records, now)
+    records.create(
+        organization_id=conversation.organization_id,
+        conversation_id=conversation.pk,
+        received_at=now,
+        terms_version=terms.version,
+    )
+    if capacity is not None:
+        accepted, limit, resets_at = capacity
+        notify_pilot_threshold(conversation, accepted + 1, limit, resets_at)

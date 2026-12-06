@@ -141,6 +141,11 @@ MESSAGES: dict[str, object] = {
     "notifications.ai_unavailable_waiting": "AI is temporarily unavailable; the conversation is waiting for an answer",
     "notifications.new_dialog": "New conversation · {channel}",
     "notifications.new_dialog_body": "{contact} · {provider}: {preview}",
+    "notifications.monthly_incoming_limit_title": {
+        "one": "{count} new conversation remaining.",
+        "other": "{count} new conversations remaining.",
+    },
+    "notifications.monthly_incoming_limit_body": "Accepted {accepted} of {limit}. The limit resets on {date}.",
     "notifications.new_message": "New message · {contact}",
     "notifications.operator_needed": "An operator is needed · {contact}",
     "notifications.still_waiting": "Conversation is still waiting · {contact}",
