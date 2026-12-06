@@ -9,7 +9,8 @@ from chatballs.identity.administration_payloads import (
 from chatballs.identity.administration_services import OrganizationSettingsInput
 from chatballs.identity.auth.common import _user_payload
 from chatballs.identity.command_outcomes import CommandOutcome, validation_outcome
-from chatballs.identity.organization_creation import can_create_organization, create_organization
+from chatballs.identity.instance_access import can_create_organization
+from chatballs.identity.organization_creation import create_organization
 from chatballs.integrations.action_catalog.authority import current_user
 
 

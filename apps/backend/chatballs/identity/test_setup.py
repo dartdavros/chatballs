@@ -1,6 +1,6 @@
 import json
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from chatballs.ai.models import KnowledgeCategory
 from chatballs.identity.instance_settings import (
@@ -25,6 +25,7 @@ VALID = {
 }
 
 
+@override_settings(CHATBALLS_DELIVERY_MODE="SELF_HOSTED")
 class SetupWizardTests(TestCase):
     """Мастер первого запуска: одна форма в браузере, никаких параметров в .env."""
 
@@ -94,6 +95,13 @@ class SetupWizardTests(TestCase):
         invalidate_cache()
 
         self.assertEqual(public_base_url(), "http://crm.example.test")
+
+    @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
+    def test_fresh_cloud_instance_rejects_public_setup(self):
+        self.assertFalse(self.client.get("/api/v1/setup/").json()["needsSetup"])
+        self.assertEqual(self.complete().status_code, 409)
+        self.assertFalse(Organization.objects.exists())
+        self.assertFalse(HumanUser.objects.exists())
 
     def test_fresh_instance_needs_setup(self) -> None:
         response = self.client.get("/api/v1/setup/")

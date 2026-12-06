@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from chatballs.channels.models import Channel
@@ -6,6 +6,8 @@ from chatballs.conversations.models import Contact, ControlMode, Conversation
 from chatballs.conversations.participant_models import ConversationParticipant
 from chatballs.identity.employee_dismissal import dismiss_employee
 from chatballs.identity.employee_queries import list_employees
+from chatballs.identity.employee_security_commands import reset_password, revoke_sessions
+from chatballs.identity.employee_updates import update_employee
 from chatballs.identity.governance import EmployeeAction, can_manage_employee
 from chatballs.identity.models import AuditEvent, HumanUser, Organization, OrganizationMembership
 from chatballs.tenancy.context import TenantContext
@@ -75,6 +77,26 @@ class EmployeeDismissalTests(TestCase):
         self.dismiss()
         self.dismiss()
         self.assertEqual(AuditEvent.objects.filter(action="identity.employee_dismissed").count(), 1)
+
+    @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
+    def test_cloud_manager_can_edit_membership_but_not_shared_login(self):
+        other = Organization.objects.create(name="Other", slug="shared-login")
+        peer = OrganizationMembership.objects.create(organization=other, user=self.employee.user, role="ADMIN")
+        user_id = self.employee.user_id
+        original_email = self.employee.user.email
+        self.assertEqual(reset_password(self.context, user_id, {"mode": "show"}).problem, "forbidden")
+        self.assertEqual(revoke_sessions(self.context, user_id, {}).problem, "forbidden")
+        for fields in ({"email": "changed@example.test"}, {"fullName": "Changed"}):
+            self.assertEqual(update_employee(self.context, user_id, fields).problem, "forbidden")
+        updated = update_employee(self.context, user_id, {"positionTitle": "Support"})
+        self.assertFalse(updated.problem)
+        self.employee.user.refresh_from_db()
+        self.employee.refresh_from_db()
+        peer.refresh_from_db()
+        self.assertEqual(self.employee.user.email, original_email)
+        self.assertEqual(self.employee.position_title, "Support")
+        self.assertNotEqual(peer.position_title, self.employee.position_title)
+        self.assertEqual(peer.role, "ADMIN")
 
     def test_http_dismissal_requires_confirmation_and_returns_updated_card(self):
         client = TenantAPIClient()

@@ -30,11 +30,8 @@ export function canViewRuleJournal(user: SessionUser): boolean {
   return isManager(user) || user.role === "SUPERVISOR" && (user.supervisedGroups?.length ?? 0) > 0;
 }
 
-/** Кто заводит новые организации: администратор установки и тот, кто где-либо
- *  владелец или администратор. Роль в текущей организации не решает —
- *  сотрудник здесь может быть владельцем в другой. Сервер проверяет то же. */
 export function canCreateOrganization(user: SessionUser): boolean {
-  return user.isInstanceAdmin || user.memberships.some((membership) => membership.role === "OWNER" || membership.role === "ADMIN");
+  return user.canCreateOrganization === true;
 }
 
 export function canAccess(user: SessionUser, route: RouteKey): boolean {

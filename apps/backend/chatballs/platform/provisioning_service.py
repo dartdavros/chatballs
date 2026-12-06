@@ -59,53 +59,52 @@ def provision_organization(
 def _run(command: ProvisioningCommand, operator: PlatformOperator) -> ProvisioningResult:
     _validate_command(command)
 
-    existing = OrganizationProvisioning.objects.filter(
-        idempotency_key=command.idempotency_key
-    ).first()
-    if existing is not None:
-        if is_terminal(existing) and is_replay(existing, command):
-            return ProvisioningResult(
-                provisioning=existing,
-                organization=existing.organization,
-                created=False,
-            )
-        if is_terminal(existing) and not is_replay(existing, command):
+    provisioning, opened = OrganizationProvisioning.objects.select_for_update().get_or_create(
+        idempotency_key=command.idempotency_key,
+        defaults={
+            "request_hash": command.request_hash(),
+            "source": command.source,
+            "requested_by": operator,
+            "status": ProvisioningStatus.IN_PROGRESS,
+        },
+    )
+    if not opened:
+        if not is_replay(provisioning, command):
             raise ProvisioningConflict(
                 "Idempotency key was used for a different request", code="idempotency_conflict"
             )
-        # Non-terminal record from a FAILED prior attempt -> retry on same record.
-
-    provisioning = _open_or_resume(existing, command, operator)
-    try:
-        owner_user = _resolve_owner_user(command.owner_email)
-        org = _create_organization(command, owner_user)
-        provisioning.organization = org
-        provisioning.save(update_fields=["organization"])
-
-        with tenant_atomic(org.id):
-            ensure_uncategorized_category(org)
-            context = TenantContext.for_resource(
-                org,
-                actor_kind=TenantActorKind.SYSTEM,
-                actor_user=owner_user,
+        if is_terminal(provisioning):
+            return ProvisioningResult(
+                provisioning=provisioning, organization=provisioning.organization, created=False
             )
-            if owner_user is not None and owner_user.is_active:
-                _provision_active_owner(org, owner_user, command, context)
-                provisioning.status = ProvisioningStatus.COMPLETED
-            else:
-                _provision_pending_owner(org, owner_user, command, context)
-                provisioning.status = ProvisioningStatus.WAITING_FOR_OWNER
 
-        provisioning.failure_code = ""
-        provisioning.failure_details_safe = ""
-        provisioning.save(update_fields=["status", "failure_code", "failure_details_safe"])
-        return ProvisioningResult(provisioning=provisioning, organization=org, created=True)
-    except Exception as error:  # noqa: BLE001 - record failure then re-raise to rollback
-        provisioning.status = ProvisioningStatus.FAILED
-        provisioning.failure_code = type(error).__name__
-        provisioning.failure_details_safe = _safe_message(error)
-        provisioning.save(update_fields=["status", "failure_code", "failure_details_safe"])
-        raise
+    owner_user = _resolve_owner_user(command.owner_email)
+    if command.owner_account_id is not None and (
+        owner_user is None or owner_user.pk != command.owner_account_id
+    ):
+        raise ProvisioningConflict("Confirmed owner account no longer matches", code="owner_mismatch")
+    org = _create_organization(command, owner_user)
+    provisioning.organization = org
+    provisioning.save(update_fields=["organization"])
+
+    with tenant_atomic(org.id):
+        ensure_uncategorized_category(org)
+        context = TenantContext.for_resource(
+            org,
+            actor_kind=TenantActorKind.SYSTEM,
+            actor_user=owner_user,
+        )
+        if owner_user is not None and owner_user.is_active:
+            _provision_active_owner(org, owner_user, command, context)
+            provisioning.status = ProvisioningStatus.COMPLETED
+        else:
+            _provision_pending_owner(org, owner_user, command, context)
+            provisioning.status = ProvisioningStatus.WAITING_FOR_OWNER
+
+    provisioning.failure_code = ""
+    provisioning.failure_details_safe = ""
+    provisioning.save(update_fields=["status", "failure_code", "failure_details_safe"])
+    return ProvisioningResult(provisioning=provisioning, organization=org, created=True)
 
 
 def _validate_command(command: ProvisioningCommand) -> None:
@@ -115,25 +114,6 @@ def _validate_command(command: ProvisioningCommand) -> None:
         raise ProvisioningValidation("organization_slug is required", code="slug_required")
     if not command.owner_email.strip():
         raise ProvisioningValidation("owner_email is required", code="email_required")
-
-
-def _open_or_resume(
-    existing: OrganizationProvisioning | None,
-    command: ProvisioningCommand,
-    operator: PlatformOperator,
-) -> OrganizationProvisioning:
-    if existing is not None:
-        existing.status = ProvisioningStatus.IN_PROGRESS
-        existing.request_hash = command.request_hash()
-        existing.save(update_fields=["status", "request_hash", "updated_at"])
-        return existing
-    return OrganizationProvisioning.objects.create(
-        idempotency_key=command.idempotency_key,
-        request_hash=command.request_hash(),
-        source=command.source,
-        requested_by=operator,
-        status=ProvisioningStatus.IN_PROGRESS,
-    )
 
 
 def _resolve_owner_user(email: str) -> HumanUser | None:
@@ -233,9 +213,3 @@ def _owner_position_title(org: Organization) -> str:
     # Должность хранится текстом, поэтому пишется сразу на языке организации,
     # а не оператора платформы: переводить её потом будет нечем.
     return t("setup.owner_position", language=customer_language(org))
-
-
-def _safe_message(error: Exception) -> str:
-    text = str(error).strip()
-    # Keep failure details free of secrets; class name + a short, non-verbose text.
-    return text[:200] if text else type(error).__name__

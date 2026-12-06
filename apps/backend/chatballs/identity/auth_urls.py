@@ -1,8 +1,18 @@
 from django.urls import path
 
 from chatballs.identity import auth
+from chatballs.identity.auth.registration import (
+    RegistrationConfirm,
+    RegistrationPreview,
+    RegistrationResume,
+    RegistrationSignup,
+)
 
 urlpatterns = [
+    path("registration/preview/", RegistrationPreview.as_view()),
+    path("registration/signup/", RegistrationSignup.as_view()),
+    path("registration/confirm/", RegistrationConfirm.as_view()),
+    path("registration/resume/", RegistrationResume.as_view()),
     path("session/", auth.SessionView.as_view(), name="auth-session"),
     path("login/", auth.LoginView.as_view(), name="auth-login"),
     path("logout/", auth.LogoutView.as_view(), name="auth-logout"),

@@ -55,6 +55,13 @@ describe("role-based navigation (SPEC-CHATBALLS-0031 §3)", () => {
     }
   });
 
+  it("uses the server permission for the create organization route", () => {
+    const user = { ...userWith("OWNER"), isInstanceAdmin: true };
+    expect(canAccess(user, "organizationCreate")).toBe(false);
+    expect(canAccess({ ...user, canCreateOrganization: false }, "organizationCreate")).toBe(false);
+    expect(canAccess({ ...userWith("EMPLOYEE"), canCreateOrganization: true }, "organizationCreate")).toBe(true);
+  });
+
   it("opens the scoped rule journal without granting supervisors settings", () => {
     const supervisor = { ...userWith("SUPERVISOR"), supervisedGroups: [{ id: 1, name: "Support" }] };
     expect(canViewRuleJournal(supervisor)).toBe(true);

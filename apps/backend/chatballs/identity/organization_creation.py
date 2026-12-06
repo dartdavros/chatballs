@@ -7,9 +7,7 @@
 там оператор заводит организацию для чужого владельца по e-mail, здесь человек
 заводит её себе.
 
-Кто может: администратор установки и любой, у кого есть роль владельца или
-администратора хотя бы в одной организации. Сотрудник, работающий только в
-чате, чужую установку организациями не засевает.
+Право проверяет пользовательская команда до создания организации.
 """
 
 from __future__ import annotations
@@ -37,37 +35,13 @@ from chatballs.identity.models import (
 )
 from chatballs.tenancy.context import TenantActorKind, TenantContext
 from chatballs.tenancy.database import tenant_atomic
-from chatballs.tenancy.ingress import membership_routes_for_user
 from chatballs.tenancy.lookup import organization_route_by_slug, reserve_organization_id
-
-MANAGER_ROLES = frozenset({EmployeeRole.OWNER, EmployeeRole.ADMIN})
 
 
 @dataclass(frozen=True, slots=True)
 class CreatedOrganization:
     organization: Organization
     membership: OrganizationMembership
-
-
-def can_create_organization(user: HumanUser) -> bool:
-    """Администратор установки или менеджер (владелец/администратор) где-либо."""
-
-    if not user.is_active:
-        return False
-    if user.is_instance_admin:
-        return True
-    for route in membership_routes_for_user(user.id):
-        with tenant_atomic(route.organization_id):
-            role = (
-                OrganizationMembership.objects.filter(
-                    id=route.resource_id, user=user, blocked_at__isnull=True
-                )
-                .values_list("role", flat=True)
-                .first()
-            )
-        if role in MANAGER_ROLES:
-            return True
-    return False
 
 
 def unique_organization_slug(name: str) -> str:

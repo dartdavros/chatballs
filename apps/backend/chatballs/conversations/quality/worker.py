@@ -11,6 +11,7 @@ from chatballs.ai.provider.base import ChatMessage, ProviderError
 from chatballs.ai.turn import turn_pseudonymizer
 from chatballs.events.handlers import register
 from chatballs.i18n import customer_language
+from chatballs.platform.terms_access import feature_enabled
 from chatballs.tenancy.context import TenantActorKind
 from chatballs.tenancy.database import tenant_atomic
 
@@ -85,6 +86,9 @@ def run_quality_analysis(payload, context):
                 return
             raise RuntimeError("quality_already_running")
         start_quality_job(context=context, job_id=job_id)
+        if not feature_enabled(context.organization_id, "quality_reviews"):
+            finish_quality_job(context=context, job_id=job_id, error_code="analysis_unavailable")
+            return
         try:
             invocation, pseudonymizer = _prepare(job)
         except (ProviderError, KeyError, ValueError, TypeError):

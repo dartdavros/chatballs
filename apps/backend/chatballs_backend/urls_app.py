@@ -8,6 +8,7 @@ from chatballs.identity.demo_seed.north_wind.proposal_document import DemoPropos
 from chatballs.identity.demo_seed.north_wind.proposal_views import DemoProposalVisitView
 from chatballs.identity.demo_seed.north_wind.storefront_views import DemoStorefrontView
 from chatballs.identity.demo_views import DemoMediaView
+from chatballs.identity.organization_management_view import OrganizationManagementSession
 from chatballs.integrations.automation_events.api import ScenarioTriggerView
 from chatballs.integrations.automation_events.views import ServiceEventView
 from chatballs.integrations.service_connections.oauth_views import (
@@ -16,6 +17,7 @@ from chatballs.integrations.service_connections.oauth_views import (
 from chatballs.webchat.loader_views import WidgetLoaderView
 
 urlpatterns = [
+    path("api/v1/organizations/<uuid:organization_public_id>/management-session/", OrganizationManagementSession.as_view()),
     path("api/v1/demo-local/executor/<slug:stage>/", DemoExecutorAccessView.as_view(), name="demo-local-executor"),
     path("api/v1/demo-local/storefront/exchange/<slug:operation>/", DemoExchangeVisitView.as_view(), name="demo-local-exchange"),
     path("api/v1/demo-local/storefront/proposal/<slug:operation>/", DemoProposalVisitView.as_view(), name="demo-local-proposal"),

@@ -6,6 +6,7 @@ from chatballs.conversations import transports
 from chatballs.conversations.email_inbound import ingest_email_continuation
 from chatballs.conversations.ingest import ingest_inbound
 from chatballs.integrations.models import Integration
+from chatballs.platform.usage import IncomingUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -36,11 +37,17 @@ def poll_all_messengers(context) -> int:
             try:
                 if _ingest_polled(integration, inbound):
                     total += 1
+            except IncomingUnavailable as error:
+                if error.get_codes() == "incoming_limit":
+                    continue
+                break
             except Exception:  # pragma: no cover
                 logger.exception("Ingest failed for integration %s", integration.id)
-        if new_marker and new_marker != integration.poll_marker:
-            integration.poll_marker = new_marker
-            integration.save(update_fields=["poll_marker", "updated_at"])
+                break
+        else:
+            if new_marker and new_marker != integration.poll_marker:
+                integration.poll_marker = new_marker
+                integration.save(update_fields=["poll_marker", "updated_at"])
     return total
 
 

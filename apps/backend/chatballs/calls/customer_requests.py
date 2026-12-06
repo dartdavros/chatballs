@@ -27,6 +27,7 @@ from chatballs.conversations.models import (
 from chatballs.i18n import t
 from chatballs.identity.operation_modes import lock_organization
 from chatballs.integrations.features import call_allowed
+from chatballs.platform.usage import record_first_incoming
 
 
 @transaction.atomic
@@ -63,6 +64,7 @@ def request_customer_call(*, context, session, kind):
         if active.kind == kind and active.initiator_side == ParticipantSide.CUSTOMER:
             return open_call_for_identity(identity=session.identity)
         raise CallConflict(t("calls.unfinished_call_exists"))
+    record_first_incoming(current)
     deadline = timezone.now() + timedelta(seconds=call_queue_policy(session.connection).wait_seconds)
     call = CallSession.objects.create(
         organization_id=session.organization_id,

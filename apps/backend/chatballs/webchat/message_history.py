@@ -12,6 +12,7 @@ from chatballs.conversations.models import (
 )
 from chatballs.conversations.participant_notifications import customer_message_text
 from chatballs.integrations.features import call_features_payload
+from chatballs.platform.usage import incoming_available
 from chatballs.ratings.web_delivery import session_requests
 from chatballs.webchat.author_avatars import (
     author_payload,
@@ -142,6 +143,7 @@ def messages_payload(session: WebSession, since: int) -> dict:
             for m in items
         ],
         "call": _call_payload(session),
+        "incomingAvailable": incoming_available(session.organization_id, conversation),
         "ratingRequests": session_requests(session),
     }
 

@@ -1,0 +1,37 @@
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied
+
+from chatballs.i18n import t
+from chatballs.identity.models import Organization
+from chatballs.platform.terms_model import OrganizationTerms
+
+
+def feature_enabled(organization_id, feature):
+    if settings.CHATBALLS_DELIVERY_MODE != "CLOUD":
+        return True
+    return OrganizationTerms.objects.filter(
+        organization_id=organization_id, snapshot__features__contains={feature: True},
+    ).exists()
+
+
+def require_feature(organization_id, feature, message_key):
+    if not feature_enabled(organization_id, feature):
+        raise PermissionDenied(t(message_key))
+
+
+def locked_snapshot(organization_id):
+    """Call inside the resource mutation's transaction; delivery uses the same lock."""
+    Organization.objects.select_for_update(no_key=True).get(pk=organization_id)
+    return OrganizationTerms.objects.filter(pk=organization_id).values_list("snapshot", flat=True).first()
+
+
+def require_resource_capacity(organization_id, limit_key, resources):
+    if settings.CHATBALLS_DELIVERY_MODE != "CLOUD":
+        return
+    snapshot = locked_snapshot(organization_id)
+    if snapshot is None:
+        raise ValidationError(t("identity.cloud_terms_pending"))
+    maximum = snapshot["limits"][limit_key]
+    if maximum is not None and resources.count() >= maximum:
+        raise ValidationError(t("identity.cloud_resource_limit"))

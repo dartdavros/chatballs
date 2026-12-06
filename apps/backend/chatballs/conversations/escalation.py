@@ -38,6 +38,7 @@ from chatballs.notifications.models import (
 )
 from chatballs.notifications.recipients import audience_user_ids
 from chatballs.notifications.services import notify, notify_management
+from chatballs.platform.terms_access import feature_enabled
 from chatballs.presence import online_user_ids
 from chatballs.tenancy.context import TenantContext
 from chatballs.tenancy.database import tenant_atomic
@@ -59,6 +60,8 @@ def _waiting_conversations(context: TenantContext):
 def sweep_waiting_conversations(context: TenantContext) -> int:
     """Оклики по ждущим диалогам организации. Возвращает число новых уведомлений."""
     with tenant_atomic(context):
+        if not feature_enabled(context.organization_id, "escalations"):
+            return 0
         policy = policy_for(context.organization)
         now = timezone.now()
         fired = 0

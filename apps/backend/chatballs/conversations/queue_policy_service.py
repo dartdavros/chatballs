@@ -8,6 +8,7 @@ from chatballs.conversations.rules.models import HandlingRuleKind
 from chatballs.conversations.rules.settings import update_rule
 from chatballs.i18n import t
 from chatballs.identity.policy import ResourceScope, authorize
+from chatballs.platform.terms_access import require_feature
 
 FIELDS = tuple(QueueEscalationPolicy.DEFAULTS)
 MAX_MINUTES = 24 * 60
@@ -22,6 +23,7 @@ def policy_payload(policy):
 
 
 def queue_policy(context, changes=None):
+    require_feature(context.organization_id, "escalations", "settings.queue_policy_forbidden")
     capability = "settings.view" if changes is None else "settings.manage"
     if not authorize(context.membership, capability, ResourceScope(context.organization_id)):
         raise PermissionDenied({"detail": t("settings.queue_policy_forbidden")})

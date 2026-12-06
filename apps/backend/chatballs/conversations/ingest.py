@@ -18,7 +18,6 @@ from django.utils import timezone
 from chatballs.channels.models import Channel
 from chatballs.conversations import transports
 from chatballs.conversations.ai_turn import request_ai_turn
-from chatballs.conversations.contact_avatars import refresh_contact_avatar
 from chatballs.conversations.domain_events import (
     operation_key,
     record_fact,
@@ -28,11 +27,10 @@ from chatballs.conversations.domain_events import (
 from chatballs.conversations.inbound_dedup import _already_processed as _already_processed
 from chatballs.conversations.inbound_dedup import already_processed_inbound
 from chatballs.conversations.inbound_greeting import queue_inbound_greeting
+from chatballs.conversations.inbound_identity import incoming_identity
 from chatballs.conversations.inbound_media import _store_attachment, _store_voice
 from chatballs.conversations.inbound_notifications import notify_inbound
 from chatballs.conversations.models import (
-    ConnectionIdentity,
-    Contact,
     ControlMode,
     Conversation,
     ExpectedResponder,
@@ -48,6 +46,7 @@ from chatballs.i18n import customer_language, t
 from chatballs.identity.operation_modes import autonomous_allowed, lock_organization
 from chatballs.notifications.models import NotificationAudience, NotificationType
 from chatballs.notifications.services import notify
+from chatballs.platform.usage import record_first_incoming
 from chatballs.tenancy.context import TenantContext
 
 logger = logging.getLogger(__name__)
@@ -107,42 +106,8 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
     )
 
     with transaction.atomic():
-        identity = (
-            ConnectionIdentity.objects.select_related("contact")
-            .filter(connection=integration, external_user_id=inbound.user_id)
-            .first()
-        )
-        if identity is None:
-            contact = Contact.objects.create(
-                organization=organization,
-                name=inbound.display_name,
-                avatar_url=inbound.avatar_url,
-            )
-            identity = ConnectionIdentity.objects.create(
-                contact=contact,
-                connection=integration,
-                external_user_id=inbound.user_id,
-                display_name=inbound.display_name,
-                username=inbound.username,
-            )
-        elif inbound.username and identity.username != inbound.username:
-            identity.username = inbound.username
-            identity.save(update_fields=["username"])
+        identity = incoming_identity(organization, integration, inbound)
         contact = identity.contact
-        if is_contact_share and inbound.phone:
-            if contact.phone != inbound.phone:
-                contact.phone = inbound.phone
-                contact.save(update_fields=["phone"])
-            # Телефон подтвердило именно это подключение (ADR-CHATBALLS-0006).
-            if identity.phone_verified_at is None:
-                identity.phone_verified_at = timezone.now()
-                identity.save(update_fields=["phone_verified_at"])
-        # Адрес фото у провайдера храним как было, но показываем оператору не
-        # его: страница под CSP `img-src 'self'` чужую картинку не покажет.
-        if inbound.avatar_url and contact.avatar_url != inbound.avatar_url:
-            contact.avatar_url = inbound.avatar_url
-            contact.save(update_fields=["avatar_url"])
-        refresh_contact_avatar(integration, inbound, contact)
 
         conversation = (
             Conversation.objects.select_for_update().filter(channel=channel, contact=contact, lifecycle=LifecycleState.OPEN)
@@ -181,6 +146,7 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
         ).exists():
             raise InvalidInboundReply
 
+        record_first_incoming(conversation)
         message = None
         if not (files_only or caption_on_file):
             message = Message.objects.create(

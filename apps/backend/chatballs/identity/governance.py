@@ -9,6 +9,8 @@ OWNER и ADMIN идентичны по правам: оба управляют �
 
 from __future__ import annotations
 
+from django.conf import settings
+
 from chatballs.identity.models import EmployeeRole, OrganizationMembership
 from chatballs.identity.policy import can_administer_access
 
@@ -83,6 +85,10 @@ def _manager_can_act(actor, target, action):
     if target is None or target.organization_id != actor.organization_id:
         return False
     if action not in _MANAGED_ACTIONS:
+        return False
+    if settings.CHATBALLS_DELIVERY_MODE == "CLOUD" and action in (
+        EmployeeAction.RESET_PASSWORD, EmployeeAction.TERMINATE_SESSIONS,
+    ):
         return False
     if target.role == EmployeeRole.OWNER:
         return action == EmployeeAction.VIEW

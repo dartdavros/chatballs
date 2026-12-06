@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from chatballs.i18n import t
 from chatballs.integrations.models import IntegrationProvider, IntegrationStatus
+from chatballs.platform.terms_access import require_resource_capacity
 from chatballs.support_portals.addressing import hosted_domain
 from chatballs.support_portals.models import SupportPortal
 from chatballs.support_portals.statuses import PortalStatus
@@ -39,8 +40,14 @@ def _theme_scheme(value: str | None) -> str:
     return scheme
 
 
+def _require_portal_capacity(organization_id):
+    require_resource_capacity(organization_id, "portals",
+        SupportPortal.objects.filter(organization_id=organization_id).exclude(status=PortalStatus.ARCHIVED))
+
+
 @transaction.atomic
 def create_portal(*, context: TenantContext, data: PortalInput) -> SupportPortal:
+    _require_portal_capacity(context.organization_id)
     widget = _widget(context, data.widget_id, data.widget_channel_id)
     portal = SupportPortal(
         organization=context.organization,
@@ -127,6 +134,7 @@ def set_portal_status(
     if status == PortalStatus.ARCHIVED:
         portal.published_at = None
     elif portal.status == PortalStatus.ARCHIVED:
+        _require_portal_capacity(context.organization_id)
         status = PortalStatus.DRAFT
     elif status == PortalStatus.PUBLISHED:
         portal.published_at = timezone.now()

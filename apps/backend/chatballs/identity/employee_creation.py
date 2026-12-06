@@ -18,6 +18,7 @@ from chatballs.identity.event_handlers import INITIAL_ACCESS_REQUESTED
 from chatballs.identity.governance import EmployeeAction, can_create_role
 from chatballs.identity.invitation_service import invite_existing_user
 from chatballs.identity.models import EmployeeRole, HumanUser, OrganizationMembership
+from chatballs.identity.seat_access import seat_denial
 
 
 @transaction.atomic
@@ -52,6 +53,9 @@ def create_employee(context, body, *, request=None):
     if groups_error:
         return rejected(groups_error)
 
+    refusal = seat_denial(actor.organization_id, requested_role, invitation_email=email)
+    if refusal:
+        return rejected(t(refusal), "forbidden")
     existing = HumanUser.objects.filter(email=email).first()
     if existing is not None:
         # Учётная запись глобальная, а вход в организацию — по согласию

@@ -9,7 +9,7 @@
 # организацию, владельца, домены, почту, интеграции — человек настраивает в UI.
 param(
     [ValidateSet("Cloud", "SelfHosted")]
-    [string] $Mode = "Cloud"
+    [string] $Mode = "SelfHosted"
 )
 
 $ErrorActionPreference = "Stop"

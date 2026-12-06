@@ -7,6 +7,7 @@ from chatballs.conversations.domain_event_models import ConversationEvent
 from chatballs.conversations.domain_events import operation_key
 from chatballs.events.services import DomainEvent, enqueue_event
 from chatballs.i18n import t
+from chatballs.platform.terms_access import feature_enabled
 from chatballs.tenancy.context import TenantActorKind, TenantContext
 
 from .access import require_quality_conversation
@@ -33,6 +34,8 @@ def enqueue_job(context, job):
 @transaction.atomic
 def schedule_completion(conversation, event):
     if not QualitySettings.objects.filter(organization_id=conversation.organization_id, enabled=True).exists():
+        return None
+    if not feature_enabled(conversation.organization_id, "quality_reviews"):
         return None
     context = TenantContext.for_resource(conversation.organization, actor_kind=TenantActorKind.SYSTEM)
     job = request_quality_job(

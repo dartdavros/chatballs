@@ -37,7 +37,7 @@ services:
       # Dev-контур работает по http на localhost: без DEBUG включается
       # SSL-redirect и SPA не может ходить в API. В коробке DEBUG выключен.
       CHATBALLS_DEBUG: "true"
-      CHATBALLS_DELIVERY_MODE: ${CHATBALLS_DELIVERY_MODE:-CLOUD}
+      CHATBALLS_DELIVERY_MODE: ${CHATBALLS_DELIVERY_MODE:-SELF_HOSTED}
       CHATBALLS_HELP_BASE_DOMAIN: localhost
       CHATBALLS_HELP_PUBLIC_SCHEME: http
       CHATBALLS_HELP_PUBLIC_PORT: ""
@@ -59,7 +59,7 @@ services:
       # Dev-контур работает по http на localhost: без DEBUG включается
       # SSL-redirect и SPA не может ходить в API. В коробке DEBUG выключен.
       CHATBALLS_DEBUG: "true"
-      CHATBALLS_DELIVERY_MODE: ${CHATBALLS_DELIVERY_MODE:-CLOUD}
+      CHATBALLS_DELIVERY_MODE: ${CHATBALLS_DELIVERY_MODE:-SELF_HOSTED}
       CHATBALLS_ALLOWED_HOSTS: "localhost,127.0.0.1,.localhost"
       CHATBALLS_HELP_BASE_DOMAIN: localhost
       CHATBALLS_HELP_PUBLIC_SCHEME: http
@@ -88,7 +88,7 @@ services:
       # Dev-контур работает по http на localhost: без DEBUG включается
       # SSL-redirect и SPA не может ходить в API. В коробке DEBUG выключен.
       CHATBALLS_DEBUG: "true"
-      CHATBALLS_DELIVERY_MODE: ${CHATBALLS_DELIVERY_MODE:-CLOUD}
+      CHATBALLS_DELIVERY_MODE: ${CHATBALLS_DELIVERY_MODE:-SELF_HOSTED}
       CHATBALLS_ALLOWED_HOSTS: "localhost,127.0.0.1,.localhost"
       CHATBALLS_HELP_BASE_DOMAIN: localhost
       CHATBALLS_HELP_PUBLIC_SCHEME: http
@@ -105,7 +105,7 @@ services:
       # Dev-контур работает по http на localhost: без DEBUG включается
       # SSL-redirect и SPA не может ходить в API. В коробке DEBUG выключен.
       CHATBALLS_DEBUG: "true"
-      CHATBALLS_DELIVERY_MODE: ${CHATBALLS_DELIVERY_MODE:-CLOUD}
+      CHATBALLS_DELIVERY_MODE: ${CHATBALLS_DELIVERY_MODE:-SELF_HOSTED}
     volumes:
       - ./apps/backend:/app/apps/backend
 
@@ -117,7 +117,7 @@ services:
       # Dev-контур работает по http на localhost: без DEBUG включается
       # SSL-redirect и SPA не может ходить в API. В коробке DEBUG выключен.
       CHATBALLS_DEBUG: "true"
-      CHATBALLS_DELIVERY_MODE: ${CHATBALLS_DELIVERY_MODE:-CLOUD}
+      CHATBALLS_DELIVERY_MODE: ${CHATBALLS_DELIVERY_MODE:-SELF_HOSTED}
     volumes:
       - ./apps/backend:/app/apps/backend
       - ${CHATBALLS_DEV_DATA_DIR:-./data}/media:/app/apps/backend/media
@@ -128,7 +128,7 @@ services:
       dockerfile: apps/backend/Dockerfile
     environment:
       CHATBALLS_DEBUG: "true"
-      CHATBALLS_DELIVERY_MODE: ${CHATBALLS_DELIVERY_MODE:-CLOUD}
+      CHATBALLS_DELIVERY_MODE: ${CHATBALLS_DELIVERY_MODE:-SELF_HOSTED}
     volumes:
       - ./apps/backend:/app/apps/backend
       - ${CHATBALLS_DEV_DATA_DIR:-./data}/media:/app/apps/backend/media

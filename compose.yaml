@@ -107,6 +107,8 @@ services:
       --timeout $${CHATBALLS_GUNICORN_TIMEOUT:-60}"
     environment:
       CHATBALLS_DB_ROLE: app
+      CHATBALLS_REGISTRATION_ORIGIN: ${CHATBALLS_REGISTRATION_ORIGIN:-}
+      CHATBALLS_REGISTRATION_SERVICE_TOKEN: ${CHATBALLS_REGISTRATION_SERVICE_TOKEN:-}
     volumes:
       # Только общий том: паролей platform и migration у публичного процесса
       # нет даже в файловой системе (они в своих томах, см. сервис secrets).

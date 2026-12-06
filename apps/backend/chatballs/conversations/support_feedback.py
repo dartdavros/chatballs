@@ -5,6 +5,7 @@ from chatballs.conversations.quality.models import QualityJob
 from chatballs.conversations.support_quality_summary import quality_versions, version_catalog
 from chatballs.conversations.support_rating_summary import rating_summaries
 from chatballs.identity.models import EmployeeRole
+from chatballs.platform.terms_access import feature_enabled
 from chatballs.ratings.models import CustomerRating, RatingRequest
 from chatballs.ratings.results import protected_payload, scale_groups
 
@@ -99,6 +100,7 @@ def _quality_rows(context, conversations, filters, now, staff_ids):
 def report_feedback(*, context, conversations, members, filters, now):
     """Caller supplies the freshly authorized scope inside tenant_atomic."""
     permitted = context.membership.role != EmployeeRole.EMPLOYEE
+    quality_permitted = permitted and feature_enabled(context.organization_id, "quality_reviews")
     staff_ids = {member.user_id for member in members}
     ratings, rating_rows, quality_rows, requests, catalog = [], [], [], [], []
     cutoff = min(filters.end, now)
@@ -112,12 +114,13 @@ def report_feedback(*, context, conversations, members, filters, now):
             if _matches(filters, event, result.request.responder_ids):
                 ratings.append(result)
                 rating_rows.append({**protected_payload(result, permitted_staff_ids=staff_ids), **_dimensions(event)})
-        quality_rows = _quality_rows(context, conversations, filters, now, staff_ids)
         source = RatingRequest.objects.filter(
             organization_id=context.organization_id, conversation_id__in=conversations.values("pk"),
             sent_at__gte=filters.start, sent_at__lt=filters.end, sent_at__lte=now,
         ).select_related("completion", "result").order_by("sent_at", "pk")
         requests = [request for request in source if _matches(filters, request.completion, request.responder_ids)]
+    if quality_permitted:
+        quality_rows = _quality_rows(context, conversations, filters, now, staff_ids)
         catalog = version_catalog(context, conversations, now)
     employees = {}
     for member in members:
@@ -127,7 +130,7 @@ def report_feedback(*, context, conversations, members, filters, now):
         own_requests = [request for request in requests if member.user_id in request.responder_ids]
         employees[member.user_id] = {
             "customerRatings": _rating_summary(own_ratings, own_rating_rows, own_requests, cutoff, permitted),
-            "qualityAnalysis": _quality_summary(own_quality, catalog, permitted),
+            "qualityAnalysis": _quality_summary(own_quality, catalog, quality_permitted),
         }
     return {"customerRatings": _rating_summary(ratings, rating_rows, requests, cutoff, permitted),
-            "qualityAnalysis": _quality_summary(quality_rows, catalog, permitted)}, employees
+            "qualityAnalysis": _quality_summary(quality_rows, catalog, quality_permitted)}, employees

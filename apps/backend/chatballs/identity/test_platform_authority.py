@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from chatballs.identity.instance_access import can_manage_platform
@@ -7,6 +7,7 @@ from chatballs.identity.models import HumanUser, Organization, OrganizationMembe
 from chatballs.testing import TenantAPIClient
 
 
+@override_settings(CHATBALLS_DELIVERY_MODE="SELF_HOSTED")
 class PlatformAuthorityTests(TestCase):
     def setUp(self):
         self.organization = Organization.objects.create(name="Platform", slug="platform-authority")
@@ -37,6 +38,16 @@ class PlatformAuthorityTests(TestCase):
         }, format="json")
         self.assertEqual(response.status_code, 403, response.content)
         self.assertEqual(InstanceSettings.objects.get(pk=1).public_host, original_host)
+
+    @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
+    def test_cloud_manager_cannot_read_or_change_installation_settings(self):
+        for role in ("ADMIN", "OWNER"):
+            self.membership.role = role
+            self.membership.save(update_fields=["role"])
+            self.assertEqual(self.client.get("/api/v1/instance/settings/").status_code, 403)
+            self.assertEqual(self.client.patch("/api/v1/instance/settings/", {
+                "externalChecksEnabled": False,
+            }, format="json").status_code, 403)
 
     def test_employee_has_no_platform_authority(self):
         self.membership.role = "EMPLOYEE"

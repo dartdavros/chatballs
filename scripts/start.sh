@@ -9,7 +9,7 @@
 # инстанса генерирует первый старт (сервис secrets), всё остальное —
 # организацию, владельца, домены, почту, интеграции — человек настраивает в UI.
 #
-# Режим поставки: --mode cloud (по умолчанию) или --mode self-hosted.
+# Режим поставки: --mode self-hosted (по умолчанию) или --mode cloud.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -19,7 +19,7 @@ if [ -f .git ]; then
   exit 2
 fi
 
-mode="CLOUD"
+mode="SELF_HOSTED"
 while [ $# -gt 0 ]; do
   case "$1" in
     --mode)

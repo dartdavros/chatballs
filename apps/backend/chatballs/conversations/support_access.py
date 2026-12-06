@@ -7,10 +7,12 @@ from chatballs.conversations.selectors import visible_conversations_for
 from chatballs.i18n import t
 from chatballs.identity.models import EmployeeRole, OrganizationMembership
 from chatballs.identity.work_status_services import own_membership
+from chatballs.platform.terms_access import require_feature
 from chatballs.tenancy.context import TenantContext
 
 
 def report_scope(context, filters):
+    require_feature(context.organization_id, "reports", "support_stats.forbidden")
     actor = own_membership(context=context)
     context = TenantContext.for_membership(actor)
     conversations = visible_conversations_for(context).order_by().prefetch_related(None).select_related(None)

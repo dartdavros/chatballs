@@ -1,6 +1,10 @@
 from __future__ import annotations
 
-from django.test import TestCase
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
+from django.db import connections
+from django.test import TestCase, TransactionTestCase
 
 from chatballs.ai.models import AIAgent
 from chatballs.identity.models import (
@@ -121,3 +125,25 @@ class OperatorIsolationTests(TestCase):
             .exclude(user__email="owner-acme@example.test")
             .exists()
         )
+
+class ConcurrentProvisioningTests(TransactionTestCase):
+    def test_concurrent_replays_return_one_organization(self):
+        operator, _ = create_platform_operator()
+        HumanUser.objects.create_user(email="owner-acme@example.test")
+        start = Barrier(2)
+
+        def submit():
+            try:
+                start.wait(timeout=10)
+                result = provision_organization(command=_command(), operator=operator)
+                return result.organization.pk, result.created
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            futures = [executor.submit(submit) for _ in range(2)]
+            results = [future.result(timeout=30) for future in futures]
+
+        self.assertEqual(len({pk for pk, _ in results}), 1)
+        self.assertCountEqual([created for _, created in results], [True, False])
+        self.assertEqual(OrganizationMembership.objects.filter(role=EmployeeRole.OWNER).count(), 1)

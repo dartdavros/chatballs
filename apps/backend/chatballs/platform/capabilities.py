@@ -15,6 +15,21 @@ class PlatformCapabilitySpec:
 # by a PlatformOperator/token and is never derived from an OrganizationMembership.
 _PLATFORM_CAPABILITIES = (
     PlatformCapabilitySpec(
+        code="platform.registrations.provision_verified",
+        name="Provision confirmed registrations",
+        description="Create the organization for an existing confirmed owner account",
+    ),
+    PlatformCapabilitySpec(
+        code="platform.organizations.read_usage",
+        name="Read organization usage",
+        description="Read content-free incoming conversation facts",
+    ),
+    PlatformCapabilitySpec(
+        code="platform.organizations.apply_terms",
+        name="Apply organization terms",
+        description="Read the applied version and deliver product limits to an organization",
+    ),
+    PlatformCapabilitySpec(
         code="platform.organizations.provision",
         name="Provision organizations",
         description="Create a new tenant organization via the Platform API",

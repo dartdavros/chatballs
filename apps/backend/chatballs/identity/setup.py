@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
@@ -74,7 +75,7 @@ def instance_needs_setup() -> bool:
     Строки организаций роли app без контекста не видны (tenancy/0033):
     наличие хотя бы одной проверяет SECURITY DEFINER-функция.
     """
-    return not instance_has_organizations()
+    return settings.CHATBALLS_DELIVERY_MODE == "SELF_HOSTED" and not instance_has_organizations()
 
 
 def _clean(data: SetupInput) -> SetupInput:
@@ -137,6 +138,8 @@ def complete_setup(
 def _complete_setup(
     data: SetupInput, language: str, public_host: str, public_scheme: str
 ) -> SetupResult:
+    if settings.CHATBALLS_DELIVERY_MODE != "SELF_HOSTED":
+        raise SetupAlreadyCompleted()
     clean = _clean(data)
     with transaction.atomic(using=INSTANCE_DB_ALIAS):
         # Адрес, на котором человек прошёл мастер, и есть публичный адрес

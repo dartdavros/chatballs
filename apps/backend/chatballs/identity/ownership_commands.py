@@ -10,6 +10,7 @@ from chatballs.identity.employee_support import employee_payload
 from chatballs.identity.employee_validation import ASSIGNABLE_ROLES
 from chatballs.identity.governance import EmployeeAction, can_manage_employee
 from chatballs.identity.models import EmployeeRole, OrganizationMembership
+from chatballs.identity.seat_access import seat_denial
 
 
 @transaction.atomic
@@ -36,6 +37,9 @@ def transfer_ownership(context, user_id, body, *, request=None):
     previous_owner_role = str(body.get("previousOwnerRole", EmployeeRole.ADMIN))
     if previous_owner_role not in ASSIGNABLE_ROLES:
         return rejected(t("admin.previous_owner_role"), 'invalid')
+    refusal = seat_denial(actor.organization_id, previous_owner_role, previous_role=target.role)
+    if refusal:
+        return rejected(t(refusal), "forbidden")
 
     update_employee_access(request, actor, previous_owner_role, [], actor=context.actor_user)
     update_employee_access(request, target, EmployeeRole.OWNER, [], actor=context.actor_user)

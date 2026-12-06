@@ -49,6 +49,7 @@ export type AuthenticatedUser = {
   // это свойства инсталляции, а не организации.
   isInstanceAdmin: boolean;
   canManagePlatform?: boolean;
+  canCreateOrganization?: boolean;
   memberships: OrganizationMembership[];
   uiTheme: "LIGHT" | "DARK" | "SYSTEM";
   uiAccent: string;

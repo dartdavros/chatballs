@@ -12,6 +12,8 @@ from chatballs.conversations.inbound_notifications import notify_inbound
 from chatballs.conversations.models import Conversation, Message
 from chatballs.conversations.queue import enter_queue
 from chatballs.conversations.transports.email_headers import message_ids
+from chatballs.identity.operation_modes import lock_organization
+from chatballs.platform.usage import record_first_incoming
 from chatballs.tenancy.context import TenantContext
 
 
@@ -67,7 +69,9 @@ def ingest_email_continuation(integration, inbound):
     if _already_processed(context, f"email:{integration.pk}", inbound.external_id, inbound.text):
         return True
     operation_id = operation_key(f"email:{integration.pk}", inbound.external_id)
+    lock_organization(integration.organization_id)
     thread, conversation, created = open_thread(match.thread, operation_id=operation_id)
+    record_first_incoming(conversation)
     # Do not feed an EMAIL reply to an autonomous WEB sender. The human mail
     # workflow remains explicit; source WEB and AI configuration are preserved.
     entered = enter_queue(conversation) if conversation.control_mode == "AI" else False

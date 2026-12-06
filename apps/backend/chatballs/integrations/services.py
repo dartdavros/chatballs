@@ -6,6 +6,7 @@ from django.db import transaction
 from chatballs.i18n import t
 from chatballs.identity.models import Organization
 from chatballs.integrations.checking import test_integration as test_integration
+from chatballs.integrations.connection_limits import check_connection_limit
 from chatballs.integrations.external_server import apply_external_settings, is_external_server
 from chatballs.integrations.models import (
     PROVIDER_KIND,
@@ -214,6 +215,7 @@ def create_integration(*, context: TenantContext, data: IntegrationInput) -> Int
         apply_external_settings(integration, data.external)
     else:
         integration.config = _normalized_config(provider, data.config)
+    check_connection_limit(integration)
     integration.full_clean(exclude=["secret", "secret_headers"])
     integration.save()
     if integration.provider == IntegrationProvider.WEB:
@@ -228,7 +230,7 @@ def update_integration(
         raise ValidationError({"integration": t("settings.integration_other_organization")})
     if integration.provider == IntegrationProvider.ADAPTER:
         raise ValidationError({"provider": t("settings.unknown_provider")})
-    if integration.provider in {IntegrationProvider.WEB, IntegrationProvider.CHATROUTER}:
+    if integration.kind == IntegrationKind.MESSENGER or integration.provider == IntegrationProvider.CHATROUTER:
         # Сверяемся с последней конфигурацией и балансом под той же блокировкой, что проверка.
         integration = Integration.objects.select_for_update().get(
             pk=integration.pk, organization=context.organization
@@ -271,6 +273,7 @@ def update_integration(
     integration.last_checked_at = None
     integration.last_error = ""
     integration.last_error_code = ""
+    check_connection_limit(integration, previous_config)
     integration.full_clean(exclude=["secret", "secret_headers"])
     integration.save()
     if integration.provider == IntegrationProvider.WEB:

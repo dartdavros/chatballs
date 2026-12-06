@@ -4,9 +4,11 @@ from rest_framework.exceptions import NotFound
 
 from chatballs.conversations.management_scope import management_scope
 from chatballs.i18n import t
+from chatballs.platform.terms_access import require_feature
 
 
 def quality_scope(context):
+    require_feature(context.organization_id, "quality_reviews", "quality.forbidden")
     return management_scope(context, forbidden_key="quality.forbidden").conversations()
 
 

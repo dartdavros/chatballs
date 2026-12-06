@@ -19,7 +19,7 @@ from chatballs.testing import TenantAPIClient
 URL = "/api/v1/organizations/"
 
 
-@override_settings(ROOT_URLCONF="chatballs_backend.urls_app")
+@override_settings(CHATBALLS_DELIVERY_MODE="SELF_HOSTED", ROOT_URLCONF="chatballs_backend.urls_app")
 class OrganizationCreationTests(TestCase):
     def setUp(self) -> None:
         self.first = Organization.objects.create(name="Ателье Норд", slug="atelie-nord")
@@ -56,6 +56,7 @@ class OrganizationCreationTests(TestCase):
 
         self.assertEqual(response.status_code, 201, response.content)
         payload = response.json()
+        self.assertTrue(payload["user"]["canCreateOrganization"])
         created = Organization.objects.get(public_id=payload["organizationPublicId"])
         self.assertEqual(created.name, "Вторая компания")
         self.assertEqual(created.language, "en")
@@ -88,16 +89,18 @@ class OrganizationCreationTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(Organization.objects.count(), 1)
 
-    def test_instance_admin_without_memberships_can_create(self) -> None:
-        admin = HumanUser.objects.create_user(
-            email="admin@example.test", password="Admin-pass-123!", is_instance_admin=True
-        )
+    def test_admin_rights_without_ownership_do_not_allow_creation(self):
+        OrganizationMembership.objects.filter(user=self.owner).update(role=EmployeeRole.ADMIN)
+        self.assertEqual(self._post(self.owner).status_code, 403)
+        self.owner.is_instance_admin = True
+        self.owner.save(update_fields=["is_instance_admin"])
+        self.assertEqual(self._post(self.owner).status_code, 403)
+        self.assertEqual(Organization.objects.count(), 1)
 
-        response = self._post(admin)
-
-        self.assertEqual(response.status_code, 201, response.content)
-        created = Organization.objects.get(public_id=response.json()["organizationPublicId"])
-        self.assertTrue(OrganizationMembership.objects.filter(organization=created, user=admin, role=EmployeeRole.OWNER).exists())
+    @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
+    def test_cloud_owner_cannot_create_another_organization(self):
+        self.assertEqual(self._post(self.owner).status_code, 403)
+        self.assertEqual(Organization.objects.count(), 1)
 
     def test_empty_name_is_a_field_error(self) -> None:
         response = self._post(self.owner, name="   ")

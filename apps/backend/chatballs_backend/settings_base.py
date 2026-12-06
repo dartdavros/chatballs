@@ -27,12 +27,14 @@ DEBUG = env_bool("CHATBALLS_DEBUG")
 # ставят self-hosted, облако выставляет режим явно.
 _delivery_mode = os.environ.get("CHATBALLS_DELIVERY_MODE", "").strip().upper()
 if not _delivery_mode:
-    _delivery_mode = "CLOUD" if (DEBUG or TESTING) else "SELF_HOSTED"
+    _delivery_mode = "SELF_HOSTED"
 if _delivery_mode not in {"CLOUD", "SELF_HOSTED"}:
     raise ImproperlyConfigured(
         "CHATBALLS_DELIVERY_MODE must be CLOUD or SELF_HOSTED"
     )
 CHATBALLS_DELIVERY_MODE = _delivery_mode
+CHATBALLS_REGISTRATION_ORIGIN = os.environ.get("CHATBALLS_REGISTRATION_ORIGIN", "")
+CHATBALLS_REGISTRATION_SERVICE_TOKEN = os.environ.get("CHATBALLS_REGISTRATION_SERVICE_TOKEN", "")
 
 # Версия установки: CI передаёт её в образ при сборке релиза; в сборке из
 # исходников остаётся «dev», и тогда обновлений из интерфейса нет — сравнивать

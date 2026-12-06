@@ -24,6 +24,7 @@ class ProvisioningCommand:
     locale: str = ""
     legal_name: str = ""
     tax_profile: dict[str, Any] | None = None
+    owner_account_id: int | None = None
 
     def significant_fields(self) -> dict[str, Any]:
         """Canonical normalized values for request_hash:
