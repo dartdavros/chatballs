@@ -4,6 +4,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from chatballs.identity.models import EmployeeRole, OrganizationInvitation, OrganizationMembership
+from chatballs.platform.selection_access import selected_ids
 from chatballs.platform.terms_access import locked_snapshot
 
 SEATED_ROLES = (EmployeeRole.EMPLOYEE, EmployeeRole.SUPERVISOR)
@@ -23,6 +24,10 @@ def seat_denial(organization_id, role, *, previous_role=None, invitation_email=N
     memberships = OrganizationMembership.objects.filter(
         organization_id=organization_id, dismissed_at__isnull=True, role__in=SEATED_ROLES
     )
+    # Сохраняемые места: членство вне выбора понижения место не занимает.
+    selected = selected_ids(organization_id, "memberships")
+    if selected is not None:
+        memberships = memberships.filter(pk__in=selected)
     invitations = OrganizationInvitation.objects.filter(
         organization_id=organization_id, accepted_at__isnull=True, revoked_at__isnull=True,
         expires_at__gt=timezone.now(), role__in=SEATED_ROLES,
