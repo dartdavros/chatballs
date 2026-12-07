@@ -40,6 +40,8 @@ const routeTitleKeys: Record<RouteKey, MessageKey> = {
   knowledgeCategories: "shared.knowledge_categories",
   knowledgeImport: "shared.knowledge_import",
   aiUsage: "shared.ai_usage",
+  subscription: "subscription.title",
+  subscriptionOrder: "subscription.order_title",
   organizationCreate: "organizations.create_title",
 };
 

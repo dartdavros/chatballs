@@ -132,13 +132,24 @@ export type EmployeeInvitation = {
   expiresAt: string;
 };
 
+export type SeatUsage = {
+  /** Оплачено по подписке. */
+  paid: number;
+  /** Занято операторами и супервизорами, включая временно заблокированных. */
+  occupied: number;
+  /** Зарезервировано действующими приглашениями на эти роли. */
+  reserved: number;
+  /** Свободно: оплачено минус занятые и зарезервированные места. */
+  free: number;
+};
+
 export type EmployeeAuditEvent = {
   action: string;
   result: string;
   createdAt: string;
 };
 
-export type RouteKey = "skills" | "ruleJournal" | "qualityAnalysis" | "supportReports" | "replyTemplates" | "administrationAudit" | "employeeDetail" | "employees" | "profile" | "settings" | "aiProviders" | "scenarios" | "widgets" | "messengers" | "emailIntegrations" | "webIntegrationSettings" | "externalServerSettings" | "legacyIntegrationSettings" | "mcpServerCreate" | "httpServerCreate" | "integrationServers" | "serviceIntegrations" | "serviceConnection" | "salesClientDetail" | "salesClients" | "chat" | "supportPortals" | "supportPortalDetail" | "supportPortalSettings" | "agents" | "agentDetail" | "knowledge" | "knowledgeDetail" | "knowledgeCreate" | "knowledgeEdit" | "knowledgeCategories" | "knowledgeImport" | "aiUsage" | "organizationCreate";
+export type RouteKey = "skills" | "ruleJournal" | "qualityAnalysis" | "supportReports" | "replyTemplates" | "administrationAudit" | "employeeDetail" | "employees" | "profile" | "settings" | "aiProviders" | "scenarios" | "widgets" | "messengers" | "emailIntegrations" | "webIntegrationSettings" | "externalServerSettings" | "legacyIntegrationSettings" | "mcpServerCreate" | "httpServerCreate" | "integrationServers" | "serviceIntegrations" | "serviceConnection" | "salesClientDetail" | "salesClients" | "chat" | "supportPortals" | "supportPortalDetail" | "supportPortalSettings" | "agents" | "agentDetail" | "knowledge" | "knowledgeDetail" | "knowledgeCreate" | "knowledgeEdit" | "knowledgeCategories" | "knowledgeImport" | "aiUsage" | "subscription" | "subscriptionOrder" | "organizationCreate";
 
 export type AppData = {
   groups: EmployeeGroup[];

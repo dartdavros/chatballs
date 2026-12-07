@@ -22,6 +22,7 @@ export function useRouteNavigation(
   const [selectedChannelId, setSelectedChannelId] = useState(initialRoute.channelId);
   const [selectedIntegrationId, setSelectedIntegrationId] = useState(initialRoute.integrationId);
   const [selectedSupportPortalId, setSelectedSupportPortalId] = useState(initialRoute.supportPortalId);
+  const [selectedOrderId, setSelectedOrderId] = useState(initialRoute.orderId);
   const [selectedPortalSection, setSelectedPortalSection] = useState(initialRoute.portalSettingsSection);
   const [selectedSettingsSection, setSelectedSettingsSection] = useState(initialRoute.settingsSection);
   const [navigationVersion, setNavigationVersion] = useState(0);
@@ -36,6 +37,7 @@ export function useRouteNavigation(
     setSelectedChannelId(next.channelId);
     setSelectedIntegrationId(next.integrationId);
     setSelectedSupportPortalId(next.supportPortalId);
+    setSelectedOrderId(next.orderId);
     setSelectedPortalSection(next.portalSettingsSection);
     setSelectedSettingsSection(next.settingsSection);
     // В том же маршруте может измениться query или открыться исходный список.
@@ -65,6 +67,7 @@ export function useRouteNavigation(
         ? entityId
         // У настроек портала entityId — «id/раздел»: id портала и ключ раздела.
         : nextRoute === "supportPortalSettings" ? Number(String(entityId).split("/")[0]) || null : null,
+      orderId: nextRoute === "subscriptionOrder" && typeof entityId === "string" ? entityId : null,
       portalSettingsSection: nextRoute === "supportPortalSettings"
         ? portalSettingsSectionKey(String(entityId).split("/")[1] ?? "") ?? DEFAULT_PORTAL_SETTINGS_SECTION
         : null,
@@ -93,6 +96,7 @@ export function useRouteNavigation(
     selectedChannelId,
     selectedIntegrationId,
     selectedSupportPortalId,
+    selectedOrderId,
     selectedPortalSection,
     selectedSettingsSection,
     applyRouteState,

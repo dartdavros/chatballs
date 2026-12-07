@@ -1,0 +1,92 @@
+/* Оплата заказа подписки (набор 2 макетов). Карточка — штатная
+   .administration-card; состав взят из design/cloud/02-payment без изменения. */
+
+.order-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.order-summary { display: block; }
+
+.order-price-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.order-price-line h3 {
+  margin: 0;
+  color: var(--n-1);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.order-price-line p {
+  margin: 4px 0 0;
+  color: var(--n-4);
+  font-size: 13px;
+}
+
+.order-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+}
+
+.order-total strong {
+  color: var(--n-1);
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.order-total span { color: var(--n-4); font-size: 12.5px; }
+
+.order-payment {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--n-8);
+}
+
+.order-hint {
+  margin: 0;
+  color: var(--n-4);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.order-error { margin: 0; color: var(--error-text); font-size: 12.5px; }
+
+.order-invoice-number { margin: 0; color: var(--n-1); font-size: 15px; font-weight: 600; }
+
+.order-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 20px;
+  width: 100%;
+}
+
+.order-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.order-download { display: inline-flex; align-items: center; text-decoration: none; }
+
+@media (max-width: 900px) {
+  .order-fields { grid-template-columns: 1fr; }
+  .order-total { align-items: flex-start; text-align: left; }
+}

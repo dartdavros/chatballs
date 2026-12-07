@@ -40,6 +40,10 @@ export function canAccess(user: SessionUser, route: RouteKey): boolean {
   if (route === "profile") return true;
   if (route === "organizationCreate") return canCreateOrganization(user);
   if (route === "ruleJournal") return canViewRuleJournal(user);
+  // «Подписка» — только владелец и администратор организации, и только в
+  // облачной поставке: в self-hosted подписки нет.
+  if (route === "subscription") return isManager(user) && user.deliveryMode === "CLOUD";
+  if (route === "subscriptionOrder") return isManager(user) && user.deliveryMode === "CLOUD";
   if (isManager(user)) return true;
   if (route === "supportReports") return canViewReports(user);
   if (route === "qualityAnalysis" && user.role === "SUPERVISOR") return true;

@@ -79,6 +79,7 @@ export function SidebarNavigation({ route, user, setRoute, waitingCount, chatSco
           <SidebarLink collapsed={collapsed} activeRoutes={["serviceIntegrations", "serviceConnection"]} icon="plug" label={t("common.integrations")} route={route} routeKey="serviceIntegrations" setRoute={setRoute} />
           <div className="hub-nav-divider" aria-hidden="true" />
           <SidebarLink collapsed={collapsed} activeRoutes={["employees", "employeeDetail"]} icon="team" label={t("common.operators")} route={route} routeKey="employees" setRoute={setRoute} target="nav-employees" />
+          {user.deliveryMode === "CLOUD" && <SidebarLink collapsed={collapsed} icon="cart" label={t("subscription.title")} route={route} routeKey="subscription" setRoute={setRoute} />}
           <SidebarLink collapsed={collapsed} activeRoutes={["ruleJournal", "settings", "administrationAudit"]} icon="settings" label={t("common.settings")} route={route} routeKey="settings" setRoute={setRoute} />
         </nav>
         <SidebarHelpFooter />

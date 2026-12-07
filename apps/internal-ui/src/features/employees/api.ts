@@ -1,6 +1,6 @@
 import { api } from "../../api/client";
 import type { PagedPayload } from "../../shared/usePagedResource";
-import type { Employee, EmployeeInvitation, Role } from "../../types";
+import type { Employee, EmployeeInvitation, Role, SeatUsage } from "../../types";
 import type { EmployeeRoleFilter, EmployeeStatusFilter } from "./model";
 
 // Действия над сотрудником (дизайн-базлайн v2, кадры E2, E3, E5–E8).
@@ -72,8 +72,12 @@ export type EmployeeListQuery = {
 };
 
 // Вместе со страницей сервер отдаёт ожидающие приглашения — их мало и они
-// не листаются.
-export type EmployeesPayload = PagedPayload<Employee> & { invitations?: EmployeeInvitation[] };
+// не листаются. Блок `seats` (занятость операторских мест) от фильтров не
+// зависит и приходит вместе с любой страницей списка.
+export type EmployeesPayload = PagedPayload<Employee> & {
+  invitations?: EmployeeInvitation[];
+  seats?: SeatUsage | null;
+};
 
 export function fetchEmployees(
   { role, groupId, query, workStatus, status }: EmployeeListQuery,

@@ -11,6 +11,7 @@ const empty = {
   channelId: null,
   integrationId: null,
   supportPortalId: null,
+  orderId: null,
   portalSettingsSection: null,
   settingsSection: null,
 };
@@ -265,5 +266,25 @@ describe("settings routes", () => {
     expect(pathFromRoute("settings")).toBe("/settings");
     expect(pathFromRoute("settings", "groups")).toBe("/settings/groups");
     expect(pathFromRoute("settings", "nope")).toBe("/settings");
+  });
+});
+
+describe("subscription routes", () => {
+  const organization = "12345678-1234-1234-1234-123456789abc";
+  const order = "0f1c2b3a-1111-2222-3333-444455556666";
+
+  it("keeps the subscription section and the order page apart", () => {
+    expect(pathFromRoute("subscription", null, organization)).toBe(`/organizations/${organization}/subscription`);
+    expect(routeFromPath(`/organizations/${organization}/subscription`))
+      .toEqual({ ...empty, organizationPublicId: organization, route: "subscription" });
+    expect(pathFromRoute("subscriptionOrder", order, organization))
+      .toBe(`/organizations/${organization}/subscription/orders/${order}`);
+    expect(routeFromPath(`/organizations/${organization}/subscription/orders/${order}`))
+      .toEqual({ ...empty, organizationPublicId: organization, route: "subscriptionOrder", orderId: order });
+  });
+
+  it("falls back to the subscription section for an unknown order address", () => {
+    expect(routeFromPath(`/organizations/${organization}/subscription/orders/nope`))
+      .toEqual({ ...empty, organizationPublicId: organization, route: "subscription" });
   });
 });

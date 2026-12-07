@@ -16,6 +16,7 @@ export type RouteState = {
   channelId: number | null;
   integrationId: number | null;
   supportPortalId: number | null;
+  orderId: string | null;
   portalSettingsSection: PortalSettingsSectionKey | null;
   settingsSection: SettingsSectionKey | null;
   conversationId?: number | null;
@@ -26,12 +27,12 @@ export function routeFromPath(pathname: string, search = ""): RouteState {
   // Страница создания организации живёт вне организации: у неё ещё нет
   // адреса, а человек попадает сюда из переключателя любой из своих (A1).
   if (normalized === "/organizations/new") {
-    return { route: "organizationCreate", organizationPublicId: null, employeeId: null, agentId: null, knowledgeId: null, clientId: null, channelId: null, integrationId: null, supportPortalId: null, portalSettingsSection: null, settingsSection: null };
+    return { route: "organizationCreate", organizationPublicId: null, employeeId: null, agentId: null, knowledgeId: null, clientId: null, channelId: null, integrationId: null, supportPortalId: null, orderId: null, portalSettingsSection: null, settingsSection: null };
   }
   const match = normalized.match(/^\/organizations\/([0-9a-f-]{36})(\/.*)?$/i);
   const organizationPublicId = match?.[1] ?? null;
   const path = match ? match[2] || "/" : normalized;
-  const base = { employeeId: null, agentId: null, knowledgeId: null, clientId: null, channelId: null, integrationId: null, supportPortalId: null, portalSettingsSection: null, settingsSection: null };
+  const base = { employeeId: null, agentId: null, knowledgeId: null, clientId: null, channelId: null, integrationId: null, supportPortalId: null, orderId: null, portalSettingsSection: null, settingsSection: null };
   const state = { organizationPublicId, ...base };
   const qualityMatch = path.match(/^\/conversations\/(\d+)\/quality$/);
   if (qualityMatch && Number(qualityMatch[1]) > 0) return { ...state, route: "qualityAnalysis", conversationId: Number(qualityMatch[1]) };
@@ -118,6 +119,15 @@ export function routeFromPath(pathname: string, search = ""): RouteState {
   }
   if (path === "/profile") return { route: "profile", ...state };
   if (path === "/settings") return { route: "settings", ...state };
+  // «Подписка» — раздел рабочего пространства облачной поставки; адрес тот же,
+  // что у остальных разделов организации.
+  if (path.startsWith("/subscription/orders/")) {
+    const orderId = path.slice("/subscription/orders/".length);
+    return /^[0-9a-f-]{36}$/i.test(orderId)
+      ? { ...state, route: "subscriptionOrder", orderId }
+      : { ...state, route: "subscription" };
+  }
+  if (path === "/subscription") return { ...state, route: "subscription" };
 
   // Самостоятельные разделы и их прежние адреса внутри «Настроек».
   const workspaceRoutes: Partial<Record<string, RouteKey>> = {
@@ -184,6 +194,8 @@ function routePath(route: RouteKey, entityId: number | string | null, organizati
   if (route === "knowledgeEdit") return entityId ? `${prefix}/knowledge/${entityId}/edit` : `${prefix}/knowledge/new`;
   if (route === "administrationAudit") return `${prefix}/administration/audit`;
   if (route === "profile") return `${prefix}/profile`;
+  if (route === "subscription") return `${prefix}/subscription`;
+  if (route === "subscriptionOrder") return entityId ? `${prefix}/subscription/orders/${entityId}` : `${prefix}/subscription`;
   if (route === "replyTemplates") return `${prefix}/reply-templates`;
   if (route === "aiProviders") return `${prefix}/ai/providers`;
   if (route === "scenarios") return `${prefix}/scenarios`;
@@ -230,6 +242,7 @@ export function pathFromRouteState(state: RouteState, organizationPublicId: stri
     serviceConnection: state.integrationId,
     supportPortalDetail: state.supportPortalId,
     supportPortalSettings: state.supportPortalId ? `${state.supportPortalId}/${state.portalSettingsSection ?? ""}` : null,
+    subscriptionOrder: state.orderId,
     settings: state.settingsSection,
   };
   return pathFromRoute(state.route, entityIds[state.route] ?? null, organizationPublicId, search);
