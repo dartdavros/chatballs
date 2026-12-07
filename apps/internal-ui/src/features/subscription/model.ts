@@ -38,6 +38,8 @@ export type Subscription = {
   pending_plan: string | null;
   pending_plan_name: string | null;
   pending_seats: number | null;
+  /** Места, сохраняемые у выбранных сотрудников при понижении; null — выбор не задан. */
+  pending_memberships: number[] | null;
   pending_price: number | null;
   cancel_scheduled: boolean;
   /** Кто и когда подтвердил запланированное изменение условий или отмену. */

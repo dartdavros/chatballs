@@ -132,6 +132,14 @@ export type EmployeeInvitation = {
   expiresAt: string;
 };
 
+export type SeatOccupant = {
+  /** Участие в организации: этим идентификатором задаётся сохраняемое место. */
+  membership_id: number;
+  name: string;
+  role: Role;
+  status: "active" | "invited" | "blocked";
+};
+
 export type SeatUsage = {
   /** Оплачено по подписке. */
   paid: number;
@@ -141,6 +149,8 @@ export type SeatUsage = {
   reserved: number;
   /** Свободно: оплачено минус занятые и зарезервированные места. */
   free: number;
+  /** Кто занимает место: по этому списку выбираются сохраняемые места. */
+  occupants: SeatOccupant[];
 };
 
 export type EmployeeAuditEvent = {

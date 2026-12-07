@@ -18,6 +18,7 @@ function subscription(overrides: Partial<Subscription> = {}): Subscription {
     pending_plan: null,
     pending_plan_name: null,
     pending_seats: null,
+    pending_memberships: null,
     pending_price: null,
     cancel_scheduled: false,
     changed_by: "",

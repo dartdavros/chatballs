@@ -14,6 +14,13 @@ export type CloudPlan = {
 export type ChangeOutcome = "upgrade" | "scheduled";
 export type ChangeResult = { outcome: ChangeOutcome; order_id?: string };
 
+/** Условия, которые меняет владелец; не переданное сохраняет своё значение. */
+export type ChangeConditions = {
+  plan?: string;
+  seats?: number;
+  memberships?: number[];
+};
+
 function base(organizationId: string): string {
   return `/workspace/v1/cloud/organizations/${organizationId}`;
 }
@@ -22,9 +29,9 @@ export function fetchPlans(organizationId: string): Promise<{ items: CloudPlan[]
   return api<{ items: CloudPlan[] }>(`${base(organizationId)}/plans/`);
 }
 
-export function changeSubscription(organizationId: string, plan: string, seats: number): Promise<ChangeResult> {
+export function changeSubscription(organizationId: string, change: ChangeConditions): Promise<ChangeResult> {
   return api<ChangeResult>(`${base(organizationId)}/change/`, {
-    method: "POST", body: JSON.stringify({ plan, seats }),
+    method: "POST", body: JSON.stringify(change),
   });
 }
 

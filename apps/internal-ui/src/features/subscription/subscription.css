@@ -165,6 +165,69 @@
   font-size: 9.5px;
 }
 
+/* Выбор сохраняемых мест при понижении — кадр 22 (seats.css макета). */
+.seats-people {
+  margin-block-start: 24px;
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--n-8);
+}
+
+.seats-people-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.seats-people-heading h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--n-1);
+}
+
+.seats-people-heading > span {
+  font-size: 14px;
+  color: var(--n-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.seats-people-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 8px 16px;
+  margin-block-start: 14px;
+}
+
+.seats-people-list .ant-checkbox-wrapper {
+  display: flex;
+  align-items: flex-start;
+  min-block-size: 44px;
+  margin: 0;
+  padding-block: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.seats-people-list .ant-checkbox {
+  margin-block-start: 3px;
+}
+
+.seats-people-list small {
+  display: block;
+  color: var(--n-3);
+  font-size: 13px;
+}
+
+.seats-selection-effect,
+.seats-selection-detail {
+  margin: 12px 0 0;
+  color: var(--n-3);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
 /* Занятость операторских мест — кадр 20 макета (management.css). */
 .management-seats {
   margin-top: 20px;

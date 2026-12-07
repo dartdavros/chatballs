@@ -38,7 +38,7 @@ export function ChangePlanDialog({ open, subscription, onClose, onUpgrade, onSch
     setBusy(true);
     setError("");
     try {
-      const result = await changeSubscription(subscription.organization_id, code, seats);
+      const result = await changeSubscription(subscription.organization_id, { plan: code });
       if (result.outcome === "upgrade" && result.order_id) onUpgrade(result.order_id);
       else onScheduled();
     } catch {
