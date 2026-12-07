@@ -5,6 +5,7 @@ from django.db.models import Q
 from chatballs.conversations import transports
 from chatballs.conversations.email_inbound import ingest_email_continuation
 from chatballs.conversations.ingest import ingest_inbound
+from chatballs.i18n import customer_language, t
 from chatballs.integrations.models import Integration
 from chatballs.platform.usage import IncomingUnavailable
 
@@ -33,12 +34,17 @@ def poll_all_messengers(context) -> int:
     total = 0
     for integration in integrations:
         messages, new_marker = transports.poll(integration)
+        notified = False
         for inbound in messages:
             try:
                 if _ingest_polled(integration, inbound):
                     total += 1
             except IncomingUnavailable as error:
                 if error.get_codes() == "incoming_limit":
+                    # Одно уведомление на цикл: пакет отклонённых сообщений не
+                    # должен превращаться в поток одинаковых ответов отправителю.
+                    if not notified:
+                        notified = _notify_incoming_limit(integration, inbound)
                     continue
                 break
             except Exception:  # pragma: no cover
@@ -49,6 +55,24 @@ def poll_all_messengers(context) -> int:
                 integration.poll_marker = new_marker
                 integration.save(update_fields=["poll_marker", "updated_at"])
     return total
+
+
+def _notify_incoming_limit(integration, inbound) -> bool:
+    """Сообщить отправителю, что обращение не принято (лимит Cloud).
+
+    По возможности: сбой уведомления не должен останавливать опрос и не должен
+    сдвигать курсор мимо сообщений, которые так и не были приняты. Отклонённые
+    обращения не накапливаются — уведомление отправляется сразу и один раз.
+    """
+    text = t(
+        "conversations.incoming_limit_notice",
+        language=customer_language(integration.organization),
+    )
+    try:
+        transports.send_reply(integration, chat_id=inbound.chat_id, user_id=inbound.user_id, text=text)
+    except Exception:  # pragma: no cover - сбой транспорта не должен ломать опрос
+        logger.exception("Incoming limit notice failed for integration %s", integration.id)
+    return True
 
 
 def _ingest_polled(integration, inbound) -> bool:

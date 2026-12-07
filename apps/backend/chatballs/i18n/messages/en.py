@@ -57,6 +57,7 @@ MESSAGES: dict[str, object] = {
     "conversations.files_unavailable_channel": "Files are not available on this channel",
     "conversations.guest": "Guest",
     "conversations.handled_by_other": "Another operator is handling this conversation",
+    "conversations.incoming_limit_notice": "A new conversation can't be started right now: the limit for new conversations has been reached. Please try again later.",
     "conversations.invalid_colour": "Invalid colour",
     "conversations.label_name_length": "Label name: 1-60 characters",
     "conversations.label_not_found": "Label not found",

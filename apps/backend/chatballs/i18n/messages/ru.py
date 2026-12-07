@@ -61,6 +61,7 @@ MESSAGES: dict[str, object] = {
     "conversations.files_unavailable_channel": "Файлы недоступны в этом канале",
     "conversations.guest": "Гость",
     "conversations.handled_by_other": "Диалог ведёт другой оператор",
+    "conversations.incoming_limit_notice": "Сейчас нельзя начать новый диалог: достигнут лимит новых обращений. Попробуйте, пожалуйста, позже.",
     "conversations.invalid_colour": "Некорректный цвет",
     "conversations.label_name_length": "Название метки: 1-60 символов",
     "conversations.label_not_found": "Метка не найдена",
