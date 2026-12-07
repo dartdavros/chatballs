@@ -1,7 +1,9 @@
+import { Fragment } from "react";
 import { t } from "../../../i18n";
 import { FormField } from "../../../shared/form-controls";
 import { Icon } from "../../../shared/icons";
 import { Button, IconButton } from "../../../shared/ui-controls";
+import { isTelegramSenderHeader } from "./model";
 import type { ServerHeader } from "./types";
 
 export function ServerHeaders({ headers, onChange, disabled, mcp }: {
@@ -10,9 +12,12 @@ export function ServerHeaders({ headers, onChange, disabled, mcp }: {
   return <div className="server-headers">
     <strong>{t(mcp ? "servers.auth_headers" : "servers.headers")}</strong>
     <small>{t(mcp ? "servers.headers_hint" : "servers.http_headers_hint")}</small>
-    {headers.map((header, index) => <HeaderRow key={index} header={header} disabled={disabled}
-      onChange={(next) => onChange(headers.map((h, i) => i === index ? next : h))}
-      onDelete={() => onChange(headers.filter((_, i) => i !== index))} />)}
+    {headers.map((header, index) => <Fragment key={index}>
+      <HeaderRow header={header} disabled={disabled}
+        onChange={(next) => onChange(headers.map((h, i) => i === index ? next : h))}
+        onDelete={() => onChange(headers.filter((_, i) => i !== index))} />
+      {!mcp && isTelegramSenderHeader(header.name) && <small>{t("servers.telegram_sender_hint")}</small>}
+    </Fragment>)}
     <Button variant="secondary" className="server-add-header" icon="plus" disabled={disabled || headers.length >= 10}
       onClick={() => onChange([...headers, { name: "", value: "", secret: true }])}>{t("servers.header")}</Button>
   </div>;

@@ -39,6 +39,7 @@ export const externalServersEn: Record<keyof typeof externalServersRu, Message> 
   "servers.headers": "Headers",
   "servers.headers_hint": "Sent with every request to the server. Saved secret values are hidden and can only be replaced.",
   "servers.http_headers_hint": "Saved secret values are hidden and can only be replaced.",
+  "servers.telegram_sender_hint": "Chatballs fills this header itself — the customer's identifier from a private Telegram chat. The value above is not sent: a group chat has no identifier, and the tool is then not offered to the agent.",
   "servers.address_note": "server address",
   "servers.request_note": "request",
   "servers.header": "Header",

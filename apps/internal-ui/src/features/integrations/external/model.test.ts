@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { serverDraft, sourceFromKey, sourceKey, duplicateParameter, moveParameter } from "./model";
+import { serverDraft, sourceFromKey, sourceKey, duplicateParameter, moveParameter, isTelegramSenderHeader } from "./model";
 import { draftErrors, mergeErrors, parameterError } from "./validation";
 import type { ParameterSource, ToolParameter } from "./types";
 import type { Integration } from "../model";
@@ -56,6 +56,12 @@ describe("external server editor", () => {
   it("retains network errors beside unresolved placeholders without double counting", () => {
     expect(mergeErrors({ url: ["private address"] }, { url: ["unknown placeholder"] }, { url: ["private address"] }))
       .toEqual({ url: ["private address", "unknown placeholder"] });
+  });
+
+  it("recognises the sender header whatever separator the form uses", () => {
+    expect(isTelegramSenderHeader("X-Chatballs-Telegram-Sender")).toBe(true);
+    expect(isTelegramSenderHeader("x_chatballs_telegram_sender")).toBe(true);
+    expect(isTelegramSenderHeader(" Authorization ")).toBe(false);
   });
 
   it("treats URL substitutions as required path parameters when switching from POST to GET", () => {
