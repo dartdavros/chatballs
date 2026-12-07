@@ -7,6 +7,7 @@ from chatballs.conversations.email_inbound import ingest_email_continuation
 from chatballs.conversations.ingest import ingest_inbound
 from chatballs.i18n import customer_language, t
 from chatballs.integrations.models import Integration
+from chatballs.platform.selection_access import selected_ids
 from chatballs.platform.usage import IncomingUnavailable
 
 logger = logging.getLogger(__name__)
@@ -14,6 +15,7 @@ logger = logging.getLogger(__name__)
 
 def poll_all_messengers(context) -> int:
     """Poll bound messengers and agent-independent mailboxes; return ingested count."""
+    selected = selected_ids(context.organization_id, "integrations")
     # Сервисные боты уведомлений поллятся отдельно (notifications.binding).
     # Фильтр по config — в Python: JSON-lookup в .exclude() отбрасывает и строки
     # без ключа purpose (NULL в SQL), т.е. все клиентские боты.
@@ -30,6 +32,8 @@ def poll_all_messengers(context) -> int:
         if integration.config.get("purpose") != "notifications"
         # Демо-подключения из демо-набора: токены ненастоящие, опрашивать нечего.
         and not integration.config.get("demoSeed")
+        # Подключение вне выбора понижения сохраняется, но не используется.
+        and (selected is None or integration.id in selected)
     ]
     total = 0
     for integration in integrations:
