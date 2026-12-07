@@ -10,6 +10,7 @@ from chatballs.identity.employee_selectors import employees_for
 from chatballs.identity.employee_support import employee_payload, profile_for
 from chatballs.identity.models import OrganizationMembership
 from chatballs.identity.policy import can_administer_access, has_capability_any_scope
+from chatballs.identity.seat_access import seat_usage
 
 
 def list_employees(context, params):
@@ -22,6 +23,8 @@ def list_employees(context, params):
     payload = page_payload(page, lambda employee: employee_payload(employee, actor, active_manager=active_manager,
         availability=availability[employee.user_id]))
     payload["invitations"] = pending_invitations_payload(context.organization, params)
+    # Занятость операторских мест — тот же источник, что и проверка выдачи места.
+    payload["seats"] = seat_usage(context.organization_id)
     return payload
 
 

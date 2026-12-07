@@ -1,15 +1,21 @@
 """Сохраняемые ресурсы при понижении тарифа (Cloud) применяются локально."""
-from django.test import TestCase, override_settings
+from datetime import timedelta
 
+from django.test import TestCase, override_settings
+from django.utils import timezone
+
+from chatballs.identity.employee_queries import list_employees
 from chatballs.identity.models import (
     EmployeeRole,
     HumanUser,
     Organization,
+    OrganizationInvitation,
     OrganizationMembership,
 )
-from chatballs.identity.seat_access import seat_denial
+from chatballs.identity.seat_access import seat_denial, seat_usage
 from chatballs.platform.selection_access import resource_selected, selected_ids
 from chatballs.platform.terms_model import OrganizationTerms
+from chatballs.tenancy.context import TenantContext
 
 from .test_organization_terms import terms_snapshot
 
@@ -73,3 +79,71 @@ class SeatSelectionTests(TestCase):
         self.assertIsNone(seat_denial(self.organization.pk, EmployeeRole.EMPLOYEE))
         # Третий сотрудник сохраняется, но место больше не занимает.
         self.assertFalse(resource_selected(self.organization.pk, "memberships", third.pk))
+
+
+def membership_for(organization, email, role=EmployeeRole.EMPLOYEE, **values):
+    user = HumanUser.objects.create_user(email=email)
+    return OrganizationMembership.objects.create(
+        organization=organization, user=user, role=role, **values,
+    )
+
+
+@override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
+class SeatUsageTests(TestCase):
+    """Показ занятости операторских мест: оплачено, занято, зарезервировано, свободно."""
+
+    def setUp(self):
+        self.organization = Organization.objects.create(name="Cloud", slug="cloud-usage")
+        snapshot = terms_snapshot()
+        snapshot["limits"]["seats"] = 5
+        OrganizationTerms.objects.create(
+            organization=self.organization, version=1, snapshot=snapshot
+        )
+        self.admin = membership_for(self.organization, "admin@usage.test", EmployeeRole.ADMIN)
+        self.context = TenantContext.for_membership(self.admin)
+
+    def invite(self, email):
+        return OrganizationInvitation.objects.create(
+            organization=self.organization, email=email, role=EmployeeRole.EMPLOYEE,
+            token_hash=f"token-{email}", expires_at=timezone.now() + timedelta(days=3),
+        )
+
+    def usage(self):
+        return seat_usage(self.organization.pk)
+
+    def test_paid_occupied_reserved_and_free(self):
+        membership_for(self.organization, "operator@usage.test")
+        self.assertEqual(self.usage(), {"paid": 5, "occupied": 1, "reserved": 0, "free": 4})
+        self.invite("invited@usage.test")
+        self.assertEqual(self.usage(), {"paid": 5, "occupied": 1, "reserved": 1, "free": 3})
+
+    def test_owner_and_administrator_occupy_no_seat(self):
+        self.assertEqual(self.usage()["occupied"], 0)
+
+    def test_blocked_operator_keeps_the_seat(self):
+        membership_for(self.organization, "blocked@usage.test", blocked_at=timezone.now())
+        self.assertEqual(self.usage()["occupied"], 1)
+
+    def test_dismissal_frees_the_seat_and_expiry_releases_the_reserve(self):
+        # Увольнение закрывает доступ: dismissed_at несовместим с открытым доступом.
+        membership_for(self.organization, "gone@usage.test",
+                       dismissed_at=timezone.now(), blocked_at=timezone.now())
+        expired = self.invite("late@usage.test")
+        expired.expires_at = timezone.now() - timedelta(days=1)
+        expired.save()
+        self.assertEqual(self.usage(), {"paid": 5, "occupied": 0, "reserved": 0, "free": 5})
+
+    def test_supervisor_occupies_a_seat(self):
+        membership_for(self.organization, "super@usage.test", EmployeeRole.SUPERVISOR)
+        self.assertEqual(self.usage()["occupied"], 1)
+
+    @override_settings(CHATBALLS_DELIVERY_MODE="SELF_HOSTED")
+    def test_self_hosted_reports_no_seat_usage(self):
+        self.assertIsNone(self.usage())
+
+    def test_employee_list_carries_the_seat_block(self):
+        membership_for(self.organization, "operator@usage.test")
+        self.assertEqual(
+            list_employees(self.context, {})["seats"],
+            {"paid": 5, "occupied": 1, "reserved": 0, "free": 4},
+        )

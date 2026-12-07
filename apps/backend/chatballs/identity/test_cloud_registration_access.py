@@ -46,6 +46,7 @@ class CloudAccountTests(TestCase):
         client.force_login(account)
         url = f"/api/v1/organizations/{org.public_id}/management-session/"
         self.assertEqual(client.get(url).status_code, 200)
+        self.assertEqual(client.get(url).json()["account_name"], "manager@example.test")
         self.assertEqual(client.get(url.replace(str(org.public_id), str(other.public_id))).status_code, 403)
         membership.block()
         self.assertEqual(client.get(url).status_code, 404)

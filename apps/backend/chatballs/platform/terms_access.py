@@ -26,6 +26,11 @@ def locked_snapshot(organization_id):
     return OrganizationTerms.objects.filter(pk=organization_id).values_list("snapshot", flat=True).first()
 
 
+def applied_snapshot(organization_id):
+    """Условия организации без блокировки — только для чтения."""
+    return OrganizationTerms.objects.filter(pk=organization_id).values_list("snapshot", flat=True).first()
+
+
 def require_resource_capacity(organization_id, limit_key, resources):
     if settings.CHATBALLS_DELIVERY_MODE != "CLOUD":
         return
