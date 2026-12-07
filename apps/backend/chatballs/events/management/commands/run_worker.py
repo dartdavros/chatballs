@@ -27,6 +27,7 @@ from chatballs.integrations.scenarios.synchronization_runtime import (
     tick as synchronize_service_entities,
 )
 from chatballs.notifications.binding import poll_notifier_bots
+from chatballs.platform.history_retention import cleanup as cleanup_history_retention
 from chatballs.ratings.web_delivery import deliver_due_requests
 from chatballs.tenancy.context import TenantActorKind, TenantContext
 from chatballs.tenancy.database import tenant_atomic
@@ -181,6 +182,7 @@ class Command(BaseCommand):
                 self._for_each_tenant(close_stale_conversations, "Maintenance cycle failed")
                 self._for_each_tenant(cleanup_scenario_data, "Scenario retention cycle failed")
                 self._for_each_tenant(cleanup_external_agent_data, "External agent retention cycle failed")
+                self._for_each_tenant(cleanup_history_retention, "History retention cycle failed")
                 try:
                     # Просроченные сессии Django сам не удаляет, а их накопление
                     # утяжеляет карточку сотрудника: владельца сессии видно

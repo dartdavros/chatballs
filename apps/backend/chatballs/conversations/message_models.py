@@ -100,6 +100,14 @@ class Message(TenantRelationModel):
     attachment_size = models.PositiveBigIntegerField(default=0)
     external_id = models.CharField(max_length=128, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    # Cloud: момент, когда сообщение вышло за срок хранения тарифа. Видимость
+    # задаёт дата сообщения (chatballs.platform.history_access); это поле нужно
+    # только обратному отсчёту удаления содержимого после 30 дней скрытия.
+    hidden_since = models.DateTimeField(null=True, blank=True, db_index=True)
+    # Cloud: момент, когда содержимое (текст и файлы) удалено из рабочего
+    # хранилища. Такое сообщение больше не открывается даже при повышении
+    # тарифа — восстанавливать из копий нечего.
+    content_cleared_at = models.DateTimeField(null=True, blank=True)
 
     including_tests = models.Manager()
     objects = CustomerMessages()

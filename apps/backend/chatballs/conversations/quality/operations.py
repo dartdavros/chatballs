@@ -6,6 +6,7 @@ from chatballs.conversations.history_selectors import customer_visible_messages
 from chatballs.conversations.models import Message
 from chatballs.conversations.support_filters import parse_filters
 from chatballs.i18n import customer_language, t
+from chatballs.platform.history_access import visible_messages
 from chatballs.tenancy.database import tenant_atomic
 
 from .access import require_quality_conversation
@@ -84,10 +85,10 @@ def evidence(context, job_id, message_id):
     row = job_for_context(context, job_id)
     result = getattr(row, "result", None)
     ids = {pk for item in result.data.get("conclusions", []) for pk in item["messageIds"]} if result else set()
-    message = customer_visible_messages(Message.objects.filter(
+    message = visible_messages(customer_visible_messages(Message.objects.filter(
         pk=message_id, organization_id=context.organization_id,
         conversation_id=row.conversation_id, system_event="", author_type__in=("CONTACT", "OPERATOR", "AI"),
-    )).first() if message_id in ids else None
+    )), context.organization_id).first() if message_id in ids else None
     if message is None:
         raise NotFound(t("quality.not_found"))
     return {"messageId": message.pk, "conversationId": message.conversation_id,

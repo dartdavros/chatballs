@@ -29,6 +29,7 @@ from chatballs.conversations.services import (
 from chatballs.conversations.view_base import ConversationViewBase
 from chatballs.i18n import t
 from chatballs.identity.policy import can_administer_access
+from chatballs.platform.history_access import visible_messages
 
 # Окно инбокса и окно истории: размеры продуктовые, клиент может запросить
 # меньше, больше — только до потолка api.pagination.
@@ -100,7 +101,10 @@ class ConversationListView(ConversationViewBase):
             # «english» нельзя — та оставит без основы русские слова.
             search = SearchQuery(query, config="russian", search_type="websearch")
             message_match = (
-                Message.objects.filter(conversation=OuterRef("pk"))
+                visible_messages(
+                    Message.objects.filter(conversation=OuterRef("pk")),
+                    request.tenant_context.organization_id,
+                )
                 .annotate(fts=SearchVector("text", config="russian"))
                 .filter(fts=search)
             )
@@ -126,7 +130,7 @@ class ConversationListView(ConversationViewBase):
         # Превью и бейдж — на всю страницу разом: построчно это давало по два
         # запроса на диалог при обновлении списка раз в четыре секунды.
         conversation_ids = [conversation.id for conversation in page.items]
-        previews = last_messages_for(conversation_ids)
+        previews = last_messages_for(conversation_ids, request.tenant_context.organization_id)
         pending = pending_counts_for(conversation_ids, read_map)
         return Response(
             window_payload(

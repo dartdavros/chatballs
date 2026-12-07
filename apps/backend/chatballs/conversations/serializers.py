@@ -21,9 +21,10 @@ from chatballs.conversations.serializer_context import (
 from chatballs.conversations.site_fields import site_fields_payload
 from chatballs.identity.avatars import user_avatar_url_in
 from chatballs.integrations.features import features_payload
+from chatballs.platform.history_access import visible_messages
 
 
-def last_messages_for(conversation_ids: list[int]) -> dict[int, Message]:
+def last_messages_for(conversation_ids: list[int], organization_id: int) -> dict[int, Message]:
     """Последняя реплика каждого диалога страницы — одним запросом.
 
     Превью строки списка раньше спрашивалось на каждый диалог: тридцать строк
@@ -33,8 +34,11 @@ def last_messages_for(conversation_ids: list[int]) -> dict[int, Message]:
     if not conversation_ids:
         return {}
     rows = (
-        Message.objects.filter(conversation_id__in=conversation_ids)
-        .exclude(author_type=MessageAuthor.SYSTEM)
+        visible_messages(
+            Message.objects.filter(conversation_id__in=conversation_ids)
+            .exclude(author_type=MessageAuthor.SYSTEM),
+            organization_id,
+        )
         .select_related("author_user", "email_transport", "externalagentdeliveryitem__delivery__request")
         .order_by("conversation_id", "-created_at", "-id")
         .distinct("conversation_id")
@@ -199,8 +203,9 @@ def conversation_payload(
         payload["history"] = [_history_item(c) for c in history]
         # Запрос контакта мог уйти когда угодно — в загруженном окне истории его
         # может не быть, поэтому факт запроса считает сервер, а не лента.
-        payload["contactRequested"] = conversation.messages.filter(
-            kind=MessageKind.CONTACT_REQUEST
+        payload["contactRequested"] = visible_messages(
+            conversation.messages.filter(kind=MessageKind.CONTACT_REQUEST),
+            conversation.organization_id,
         ).exists()
         # Редактору ответа: включена ли помощь оператору у агента канала.
         # Право запроса сервер всё равно проверяет сам при каждом обращении.

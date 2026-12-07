@@ -9,9 +9,10 @@ from chatballs.ai.diagnostic_snapshot import diagnostic_context
 from chatballs.ai.diagnostic_storage import RETAINED_TURNS
 from chatballs.ai.turn import turn_pseudonymizer
 from chatballs.ai.turn_tools import plan_turn_tools
-from chatballs.conversations.models import AiTurnState, ContactFieldValue, MessageAuthor
+from chatballs.conversations.models import AiTurnState, ContactFieldValue, Message, MessageAuthor
 from chatballs.i18n import t
 from chatballs.integrations.models import Integration
+from chatballs.platform.history_access import visible_messages
 
 MAX_MESSAGES = 2000
 MAX_TRACES = RETAINED_TURNS
@@ -48,7 +49,10 @@ def conversation_diagnostic(conversation):
         plan_turn_tools(agent=agent, conversation=conversation, client=client,
                         decisions=snapshot["toolAvailability"])
         current = redactor.clean(snapshot)
-    latest = list(conversation.messages.order_by("-created_at", "-id")[:MAX_MESSAGES])
+    limited = visible_messages(
+        Message.objects.filter(conversation=conversation), conversation.organization_id
+    )
+    latest = list(limited.order_by("-created_at", "-id")[:MAX_MESSAGES])
     rows = list(reversed(latest))
     traces = list(TurnDiagnostic.objects.filter(
         organization_id=conversation.organization_id, message__conversation=conversation,
@@ -75,7 +79,7 @@ def conversation_diagnostic(conversation):
                          "connectionId": conversation.connection_id,
                          "lifecycle": conversation.lifecycle, "controlMode": conversation.control_mode},
         "limits": {"messages": MAX_MESSAGES, "turns": MAX_TRACES,
-                   "messagesTruncated": conversation.messages.count() > MAX_MESSAGES,
+                   "messagesTruncated": limited.count() > MAX_MESSAGES,
                    "textTruncated": redactor.truncated},
         "currentConfiguration": current,
         "messages": messages,
