@@ -19,7 +19,11 @@ PORTALS = "portals"
 
 
 def selected_ids(organization_id, kind):
-    """Набор id сохраняемых ресурсов этого вида; None — выбор не задан."""
+    """Набор id сохраняемых ресурсов этого вида.
+
+    `None` (в снимке — `null`) означает, что выбор не задан и ограничения нет;
+    пустой список означает, что не сохраняется ни один ресурс.
+    """
     if settings.CHATBALLS_DELIVERY_MODE != "CLOUD":
         return None
     ids = (
@@ -27,7 +31,7 @@ def selected_ids(organization_id, kind):
         .values_list(f"snapshot__selected__{kind}", flat=True)
         .first()
     )
-    if not ids:
+    if ids is None:
         return None
     return set(ids)
 

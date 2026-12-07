@@ -10,6 +10,13 @@ from chatballs.platform.terms_access import applied_snapshot, locked_snapshot
 SEATED_ROLES = (EmployeeRole.EMPLOYEE, EmployeeRole.SUPERVISOR)
 
 
+def _occupant_status(row):
+    """Состояние сотрудника, занимающего место: блокировка, ожидание входа или работа."""
+    if row["blocked_at"] is not None:
+        return "blocked"
+    return "invited" if row["user__must_change_password"] else "active"
+
+
 def seat_denial(organization_id, role, *, previous_role=None, invitation_email=None):
     if settings.CHATBALLS_DELIVERY_MODE != "CLOUD" or role not in SEATED_ROLES:
         return None
@@ -64,9 +71,18 @@ def seat_usage(organization_id):
         expires_at__gt=timezone.now(), role__in=SEATED_ROLES,
     ).count()
     occupied = memberships.count()
+    # Кто именно занимает место: по этому списку владелец выбирает сохраняемые
+    # места при понижении (кадр 22, «Кому сохранить места»).
+    occupants = [
+        {"membership_id": row["pk"], "name": row["user__full_name"] or row["user__email"],
+         "role": row["role"], "status": _occupant_status(row)}
+        for row in memberships.order_by("user__full_name", "pk").values(
+            "pk", "role", "blocked_at", "user__full_name", "user__email", "user__must_change_password")
+    ]
     return {
         "paid": paid,
         "occupied": occupied,
         "reserved": reserved,
         "free": max(0, paid - occupied - reserved),
+        "occupants": occupants,
     }

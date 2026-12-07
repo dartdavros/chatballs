@@ -96,6 +96,7 @@ class SeatUsageTests(TestCase):
         self.organization = Organization.objects.create(name="Cloud", slug="cloud-usage")
         snapshot = terms_snapshot()
         snapshot["limits"]["seats"] = 5
+        self.snapshot = snapshot
         OrganizationTerms.objects.create(
             organization=self.organization, version=1, snapshot=snapshot
         )
@@ -112,10 +113,14 @@ class SeatUsageTests(TestCase):
         return seat_usage(self.organization.pk)
 
     def test_paid_occupied_reserved_and_free(self):
-        membership_for(self.organization, "operator@usage.test")
-        self.assertEqual(self.usage(), {"paid": 5, "occupied": 1, "reserved": 0, "free": 4})
+        operator = membership_for(self.organization, "operator@usage.test")
+        occupants = [{"membership_id": operator.pk, "name": "operator@usage.test", "role": "EMPLOYEE",
+                      "status": "active"}]
+        self.assertEqual(self.usage(), {"paid": 5, "occupied": 1, "reserved": 0, "free": 4,
+                                        "occupants": occupants})
         self.invite("invited@usage.test")
-        self.assertEqual(self.usage(), {"paid": 5, "occupied": 1, "reserved": 1, "free": 3})
+        self.assertEqual(self.usage(), {"paid": 5, "occupied": 1, "reserved": 1, "free": 3,
+                                        "occupants": occupants})
 
     def test_owner_and_administrator_occupy_no_seat(self):
         self.assertEqual(self.usage()["occupied"], 0)
@@ -131,7 +136,7 @@ class SeatUsageTests(TestCase):
         expired = self.invite("late@usage.test")
         expired.expires_at = timezone.now() - timedelta(days=1)
         expired.save()
-        self.assertEqual(self.usage(), {"paid": 5, "occupied": 0, "reserved": 0, "free": 5})
+        self.assertEqual(self.usage(), {"paid": 5, "occupied": 0, "reserved": 0, "free": 5, "occupants": []})
 
     def test_supervisor_occupies_a_seat(self):
         membership_for(self.organization, "super@usage.test", EmployeeRole.SUPERVISOR)
@@ -145,5 +150,29 @@ class SeatUsageTests(TestCase):
         membership_for(self.organization, "operator@usage.test")
         self.assertEqual(
             list_employees(self.context, {})["seats"],
-            {"paid": 5, "occupied": 1, "reserved": 0, "free": 4},
+            {"paid": 5, "occupied": 1, "reserved": 0, "free": 4, "occupants": [{
+                "membership_id": OrganizationMembership.objects.get(user__email="operator@usage.test").pk,
+                "name": "operator@usage.test", "role": "EMPLOYEE", "status": "active",
+            }]},
         )
+
+    def test_occupants_list_who_holds_a_seat(self):
+        operator = membership_for(self.organization, "operator@usage.test")
+        blocked = membership_for(self.organization, "blocked@usage.test", blocked_at=timezone.now())
+        rows = {row["membership_id"]: row for row in self.usage()["occupants"]}
+        self.assertEqual(set(rows), {operator.pk, blocked.pk})
+        self.assertEqual(rows[operator.pk], {"membership_id": operator.pk, "name": "operator@usage.test",
+                                             "role": "EMPLOYEE", "status": "active"})
+        self.assertEqual(rows[blocked.pk]["status"], "blocked")
+
+    def test_empty_selection_means_nobody_keeps_a_seat(self):
+        membership = membership_for(self.organization, "operator@usage.test")
+        snapshot = {**self.snapshot, "selected": {**self.snapshot["selected"], "memberships": []}}
+        OrganizationTerms.objects.filter(pk=self.organization.pk).update(snapshot=snapshot)
+        self.assertEqual(selected_ids(self.organization.pk, "memberships"), set())
+        self.assertFalse(resource_selected(self.organization.pk, "memberships", membership.pk))
+
+    def test_absent_selection_places_no_restriction(self):
+        membership = membership_for(self.organization, "operator@usage.test")
+        self.assertIsNone(selected_ids(self.organization.pk, "memberships"))
+        self.assertTrue(resource_selected(self.organization.pk, "memberships", membership.pk))
