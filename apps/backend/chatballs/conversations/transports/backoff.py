@@ -8,15 +8,15 @@
 изменения состояния: первый сбой, выход на максимальную паузу и
 восстановление.
 
-Состояние живёт в памяти процесса: воркер один, а после перезапуска первая
-попытка всё равно нужна.
+Счётчик сбоев живёт на подключении (`Integration.poll_failures`), а срок
+следующей попытки назначает расписание опроса. Оба поля записываются одной
+транзакцией, поэтому пауза не теряется при перезапуске процесса и общая для
+всех обработчиков. Здесь остаётся только смена состояния в журнале.
 """
 
 from __future__ import annotations
 
 import logging
-import time
-from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
 
@@ -28,36 +28,24 @@ FIRST_DELAY_SECONDS = 6.0
 MAX_DELAY_SECONDS = 60.0
 
 
-@dataclass
-class _Failure:
-    failures: int
-    next_attempt_at: float
-    delay: float
-
-
-_failures: dict[int, _Failure] = {}
-
-
-def _now() -> float:
-    return time.monotonic()
-
-
-def should_skip(integration_id: int) -> bool:
-    state = _failures.get(integration_id)
-    return state is not None and _now() < state.next_attempt_at
+def delay_seconds(failures: int) -> float:
+    """Пауза до следующей попытки после стольких сбоев подряд."""
+    if failures <= 0:
+        return 0.0
+    return min(FIRST_DELAY_SECONDS * 2 ** (failures - 1), MAX_DELAY_SECONDS)
 
 
 def record_failure(integration, error: object) -> None:
-    previous = _failures.get(integration.id)
-    failures = (previous.failures if previous else 0) + 1
-    delay = min(FIRST_DELAY_SECONDS * 2 ** (failures - 1), MAX_DELAY_SECONDS)
-    _failures[integration.id] = _Failure(failures=failures, next_attempt_at=_now() + delay, delay=delay)
-    if failures == 1:
+    """Отметить сбой на подключении и записать смену состояния в журнал."""
+    previous = integration.poll_failures
+    integration.poll_failures = previous + 1
+    delay = delay_seconds(integration.poll_failures)
+    if previous == 0:
         logger.warning(
             "%s poll failed for integration %s: %s (next attempt in %.0fs)",
             integration.provider, integration.id, error, delay,
         )
-    elif delay >= MAX_DELAY_SECONDS and (previous is None or previous.delay < MAX_DELAY_SECONDS):
+    elif delay >= MAX_DELAY_SECONDS and delay_seconds(previous) < MAX_DELAY_SECONDS:
         logger.warning(
             "%s poll keeps failing for integration %s: %s (retrying every %.0fs)",
             integration.provider, integration.id, error, MAX_DELAY_SECONDS,
@@ -65,15 +53,12 @@ def record_failure(integration, error: object) -> None:
 
 
 def record_success(integration) -> None:
-    state = _failures.pop(integration.id, None)
-    if state is not None:
-        logger.info(
-            "%s poll recovered for integration %s after %s failure(s)",
-            integration.provider, integration.id, state.failures,
-        )
-
-
-def reset() -> None:
-    """Для тестов: забыть все сбои."""
-
-    _failures.clear()
+    """Сбросить счётчик сбоев; восстановление после паузы видно в журнале."""
+    previous = integration.poll_failures
+    if not previous:
+        return
+    integration.poll_failures = 0
+    logger.info(
+        "%s poll recovered for integration %s after %s failure(s)",
+        integration.provider, integration.id, previous,
+    )

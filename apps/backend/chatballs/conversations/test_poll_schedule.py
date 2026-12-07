@@ -52,16 +52,22 @@ class PollScheduleTests(EmailWorkflowTestBase):
         self.assertFalse(
             poll_schedule.advance(self.context, self.mailbox.pk, owner="worker-b", marker="stale")
         )
-        self.assertFalse(poll_schedule.release(self.context, self.mailbox.pk, owner="worker-b"))
+        self.assertFalse(
+            poll_schedule.advance(self.context, self.mailbox.pk, owner="worker-b", failures=1)
+        )
         self.mailbox.refresh_from_db()
         self.assertEqual(self.mailbox.poll_marker, "")
         self.assertIsNone(self.mailbox.poll_due_at)
+        self.assertEqual(self.mailbox.poll_failures, 0)
         self.assertEqual(self.mailbox.poll_lease_owner, "worker-a")
         # Владелец права закрывает цикл: курсор не тронут, следующий опрос назначен.
-        self.assertTrue(poll_schedule.release(self.context, self.mailbox.pk, owner="worker-a"))
+        self.assertTrue(
+            poll_schedule.advance(self.context, self.mailbox.pk, owner="worker-a", failures=1)
+        )
         self.mailbox.refresh_from_db()
         self.assertEqual(self.mailbox.poll_marker, "")
         self.assertIsNotNone(self.mailbox.poll_due_at)
+        self.assertEqual(self.mailbox.poll_failures, 1)
         self.assertEqual(self.mailbox.poll_lease_owner, "")
 
     def test_failed_poll_is_retried_later_and_does_not_hold_the_lease(self):

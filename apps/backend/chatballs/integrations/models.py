@@ -106,6 +106,10 @@ class Integration(models.Model):
     poll_due_at = models.DateTimeField(null=True, blank=True)
     poll_lease_until = models.DateTimeField(null=True, blank=True)
     poll_lease_owner = models.CharField(max_length=64, blank=True)
+    # Подряд идущие сбои опроса: по счётчику растёт пауза до следующей попытки.
+    # Счётчик живёт в базе, поэтому пауза не теряется при перезапуске процесса и
+    # общая для всех обработчиков.
+    poll_failures = models.PositiveIntegerField(default=0)
     last_checked_at = models.DateTimeField(null=True, blank=True)
     last_error = models.TextField(blank=True)
     # Код причины последней ошибки внешнего сервера: по нему интерфейс выбирает

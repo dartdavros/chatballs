@@ -35,11 +35,16 @@ def _poll_connection(context, integration, owner: str) -> int:
         messages, new_marker = transports.poll(integration)
     except Exception:  # pragma: no cover - сбой провайдера не должен ронять цикл
         logger.exception("Poll failed for integration %s", integration.id)
-        poll_schedule.release(context, integration.id, owner=owner)
+        poll_schedule.advance(
+            context, integration.id, owner=owner, failures=integration.poll_failures + 1
+        )
         return 0
     accepted, complete = _ingest_batch(integration, messages)
     marker = new_marker if complete and new_marker and new_marker != integration.poll_marker else None
-    if not poll_schedule.advance(context, integration.id, owner=owner, marker=marker):
+    # Счётчик сбоев транспорта пишется тем же обновлением, что и срок опроса.
+    if not poll_schedule.advance(
+        context, integration.id, owner=owner, marker=marker, failures=integration.poll_failures
+    ):
         # Право обработки потеряно: курсор по чужой пачке этот обработчик не двигает.
         logger.warning("Poll schedule taken over for integration %s", integration.id)
     return accepted

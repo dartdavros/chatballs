@@ -18,6 +18,7 @@ from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from chatballs.conversations import transports
+from chatballs.conversations.transports import backoff
 from chatballs.integrations.models import Integration
 from chatballs.tenancy.context import TenantContext
 from chatballs.tenancy.database import tenant_atomic
@@ -27,8 +28,6 @@ POLL_INTERVAL_SECONDS = 3
 # Право обработки с запасом покрывает сетевой запрос и приём пачки. Если
 # обработчик умер, подключение вернётся в работу по истечении срока.
 POLL_LEASE_SECONDS = 60
-# Подключение с ошибкой не должно занимать обработчик на каждом цикле.
-POLL_RETRY_SECONDS = 30
 
 
 def new_owner() -> str:
@@ -86,18 +85,20 @@ def advance(
     *,
     owner: str,
     marker: str | None = None,
-    retry: bool = False,
+    failures: int = 0,
 ) -> bool:
-    """Закрыть право обработки: записать курсор и назначить следующий опрос.
+    """Закрыть право обработки: записать курсор, счётчик сбоев и следующий опрос.
 
     Возвращает False, если право уже потеряно: тогда курсор не записывается,
     иначе обработчик сдвинул бы позицию по чужой пачке.
     """
     now = timezone.now()
+    pause = backoff.delay_seconds(failures) if failures else POLL_INTERVAL_SECONDS
     fields = {
-        "poll_due_at": now + timedelta(seconds=POLL_RETRY_SECONDS if retry else POLL_INTERVAL_SECONDS),
+        "poll_due_at": now + timedelta(seconds=pause),
         "poll_lease_owner": "",
         "poll_lease_until": None,
+        "poll_failures": failures,
         "last_checked_at": now,
         "updated_at": now,
     }
@@ -106,11 +107,6 @@ def advance(
     with tenant_atomic(context):
         updated = Integration.objects.filter(pk=integration_id).filter(held_by(owner, now)).update(**fields)
     return bool(updated)
-
-
-def release(context: TenantContext, integration_id: int, *, owner: str, retry: bool = True) -> bool:
-    """Отпустить подключение, ничего не приняв (право обработки не удержано)."""
-    return advance(context, integration_id, owner=owner, marker=None, retry=retry)
 
 
 def eligible_queryset(context: TenantContext, selected: set[int] | None) -> QuerySet:

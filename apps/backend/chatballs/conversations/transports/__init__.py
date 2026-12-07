@@ -63,14 +63,15 @@ SUPPORTED_PROVIDERS = tuple(_POLL.keys())
 
 
 def poll(integration):
-    """Опрос подключения с паузой после сбоя (transports.backoff).
+    """Опрос подключения.
 
     Сбой транспорта не роняет цикл и не пишется в журнал на каждой попытке:
-    подключение пропускается с растущей паузой, а журнал видит только смену
-    состояния. Курсор при сбое не двигается.
+    журнал видит только смену состояния. Пауза до следующей попытки считается
+    по счётчику сбоев и назначается расписанием опроса, поэтому подключение с
+    паузой до цикла просто не берётся. Курсор при сбое не двигается.
     """
 
-    if integration.config.get("demoSeed") or backoff.should_skip(integration.id):
+    if integration.config.get("demoSeed"):
         return [], integration.poll_marker
     try:
         result = _POLL[integration.provider](integration)
