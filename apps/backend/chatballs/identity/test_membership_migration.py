@@ -1,16 +1,11 @@
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TransactionTestCase
+
+from chatballs.migration_testing import MigrationTestCase
 
 
-class MembershipMigrationTests(TransactionTestCase):
-    """Перенос сотрудников на членства (identity/0012) не теряет идентификаторы.
-
-    Тест уводит базу к состоянию до переноса, поэтому обязан вернуть её обратно
-    за собой. Иначе всё, что запускается после него в той же сессии, работает
-    на схеме годичной давности: откат по identity утягивает и зависимые
-    миграции других приложений, и чем их больше, тем разрушительнее последствия.
-    """
+class MembershipMigrationTests(MigrationTestCase):
+    """Перенос сотрудников на членства (identity/0012) не теряет идентификаторы."""
 
     migrate_from = [("identity", "0011_enforce_capability_registry")]
     migrate_to = [("identity", "0012_membership_identity")]
@@ -61,11 +56,6 @@ class MembershipMigrationTests(TransactionTestCase):
         self.employee_user_id = employee_user.pk
         self.membership_id = employee.pk
         self.assignment_id = assignment.pk
-
-    def tearDown(self) -> None:
-        executor = MigrationExecutor(connection)
-        executor.migrate(executor.loader.graph.leaf_nodes())
-        super().tearDown()
 
     def test_forward_migration_preserves_identity_primary_keys_and_access(self) -> None:
         executor = MigrationExecutor(connection)

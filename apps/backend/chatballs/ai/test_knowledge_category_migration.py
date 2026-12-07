@@ -1,9 +1,10 @@
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TransactionTestCase
+
+from chatballs.migration_testing import MigrationTestCase
 
 
-class KnowledgeCategoryMigrationTests(TransactionTestCase):
+class KnowledgeCategoryMigrationTests(MigrationTestCase):
     migrate_from = [
         ("ai", "0009_knowledge_hierarchy_and_visibility"),
         ("channels", "0004_remove_channel_ai_fields"),
@@ -96,11 +97,6 @@ class KnowledgeCategoryMigrationTests(TransactionTestCase):
         self.attachment_id = attachment.pk
         self.fragment_id = fragment.pk
         self.agent_id = agent.pk
-
-    def tearDown(self) -> None:
-        executor = MigrationExecutor(connection)
-        executor.migrate(executor.loader.graph.leaf_nodes())
-        super().tearDown()
 
     def test_forward_and_reverse_preserve_runtime_data(self) -> None:
         executor = MigrationExecutor(connection)

@@ -2,36 +2,35 @@
 
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TransactionTestCase
+
+from chatballs.migration_testing import MigrationTestCase
 
 
-class ExternalMigrationTests(TransactionTestCase):
+class ExternalMigrationTests(MigrationTestCase):
     def test_additive_migration_preserves_builtin_agents(self):
         executor = MigrationExecutor(connection)
-        current = executor.loader.graph.leaf_nodes()
+        target = [("tenancy", "0081_external_agent_configuration_guards")]
         previous = [("ai", "0031_aiagent_synthesis"), ("identity", "0048_organization_operation_mode"),
                     ("tenancy", "0080_site_event_guards"), ("integrations", "0035_integration_openai_provider")]
         executor.migrate(previous)
-        try:
-            apps = executor.loader.project_state(previous).apps
-            organization = apps.get_model("identity", "Organization").objects.create(name="Existing", slug="external-migration")
-            channel = apps.get_model("channels", "Channel").objects.create(organization=organization, name="Existing", code="existing")
-            integration = apps.get_model("integrations", "Integration").objects.create(
-                organization=organization, name="Existing provider", kind="LLM_PROVIDER", provider="OPENAI",
-                secret="preserved-provider-secret", config={"default_model": "existing-model"},
-            )
-            agent = apps.get_model("ai", "AIAgent").objects.create(
-                organization=organization, channel=channel, name="Agent", provider_integration=integration,
-                model="explicit-model", allowed_tools=["existing-tool"], persona="Existing instructions",
-            )
-            contact = apps.get_model("conversations", "Contact").objects.create(organization=organization, name="Existing")
-            conversation = apps.get_model("conversations", "Conversation").objects.create(organization=organization, channel=channel, contact=contact)
-            message = apps.get_model("conversations", "Message").objects.create(
-                organization=organization, conversation=conversation, author_type="CONTACT", text="Existing history")
-            identifiers = organization.pk, agent.pk, integration.pk, conversation.pk, message.pk
-        finally:
-            MigrationExecutor(connection).migrate(current)
-        apps = MigrationExecutor(connection).loader.project_state(current).apps
+        apps = executor.loader.project_state(previous).apps
+        organization = apps.get_model("identity", "Organization").objects.create(name="Existing", slug="external-migration")
+        channel = apps.get_model("channels", "Channel").objects.create(organization=organization, name="Existing", code="existing")
+        integration = apps.get_model("integrations", "Integration").objects.create(
+            organization=organization, name="Existing provider", kind="LLM_PROVIDER", provider="OPENAI",
+            secret="preserved-provider-secret", config={"default_model": "existing-model"},
+        )
+        agent = apps.get_model("ai", "AIAgent").objects.create(
+            organization=organization, channel=channel, name="Agent", provider_integration=integration,
+            model="explicit-model", allowed_tools=["existing-tool"], persona="Existing instructions",
+        )
+        contact = apps.get_model("conversations", "Contact").objects.create(organization=organization, name="Existing")
+        conversation = apps.get_model("conversations", "Conversation").objects.create(organization=organization, channel=channel, contact=contact)
+        message = apps.get_model("conversations", "Message").objects.create(
+            organization=organization, conversation=conversation, author_type="CONTACT", text="Existing history")
+        identifiers = organization.pk, agent.pk, integration.pk, conversation.pk, message.pk
+        MigrationExecutor(connection).migrate(target)
+        apps = MigrationExecutor(connection).loader.project_state(target).apps
         organization_id, agent_id, integration_id, conversation_id, message_id = identifiers
         organization = apps.get_model("identity", "Organization").objects.get(pk=organization_id)
         agent = apps.get_model("ai", "AIAgent").objects.get(pk=agent_id)

@@ -1,15 +1,11 @@
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TransactionTestCase
 
-from chatballs.ai.models import AIAgent, AIAgentStatus
+from chatballs.ai.models import AIAgentStatus
+from chatballs.migration_testing import MigrationTestCase
 
 
-class AssistanceMigrationTests(TransactionTestCase):
-    def tearDown(self):
-        executor = MigrationExecutor(connection)
-        executor.migrate(executor.loader.graph.leaf_nodes())
-        super().tearDown()
+class AssistanceMigrationTests(MigrationTestCase):
 
     def test_existing_agent_keeps_configuration_and_help_defaults_off(self):
         executor = MigrationExecutor(connection)
@@ -28,8 +24,9 @@ class AssistanceMigrationTests(TransactionTestCase):
             history_limit=42, answer_language="en", lifecycle_version=7,
         )
         executor = MigrationExecutor(connection)
-        executor.migrate(executor.loader.graph.leaf_nodes())
-        migrated = AIAgent.objects.get(pk=agent.pk)
+        target = [("tenancy", "0041_reply_assistance_guards")]
+        executor.migrate(target)
+        migrated = executor.loader.project_state(target).apps.get_model("ai", "AIAgent").objects.get(pk=agent.pk)
         self.assertFalse(migrated.assistance_enabled)
         self.assertEqual(migrated.status, AIAgentStatus.ACTIVE)
         self.assertEqual(migrated.model, "existing-model")
