@@ -30,6 +30,12 @@ class EmailAgentIndependenceTests(EmailWorkflowTestBase):
 
     def poll(self, messages, mailbox=None):
         mailbox = mailbox or self.mailbox
+        # Каждый вызов помощника — отдельный цикл опроса: у подключения теперь
+        # есть срок следующего опроса, поэтому расписание сбрасывается, иначе
+        # повторный вызов просто не забрал бы подключение.
+        Integration.objects.filter(pk=mailbox.pk).update(
+            poll_due_at=None, poll_lease_until=None, poll_lease_owner=""
+        )
 
         def transport(connection):
             return (messages, "7:42") if connection.pk == mailbox.pk else ([], connection.poll_marker)

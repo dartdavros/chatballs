@@ -70,9 +70,10 @@ class Command(BaseCommand):
             choices=[ROLE_ALL, ROLE_POLLER, ROLE_EVENTS],
             default=os.environ.get("CHATBALLS_WORKER_ROLE", ROLE_ALL),
             help=(
-                "Что делает этот процесс. Опрос держат в одном экземпляре "
-                "(курсоры подключений и паузы после сбоя живут в его памяти), "
-                "роль событий масштабируется репликами."
+                "Что делает этот процесс. Опрос можно вести несколькими "
+                "процессами: срок следующего опроса и право обработки живут в "
+                "базе, поэтому одно подключение не берётся дважды, а сбойный "
+                "процесс не двигает курсор. Роль событий масштабируется репликами."
             ),
         )
 
@@ -88,6 +89,20 @@ class Command(BaseCommand):
             for context in self._tenant_contexts():
                 with tenant_atomic(context):
                     operation(context)
+        except Exception:  # pragma: no cover
+            logger.exception(failure)
+
+    def _poll_tenants(self, operation, failure: str) -> None:
+        """Опрос без общей транзакции на организацию.
+
+        Опрос сам берёт и снимает короткие транзакции вокруг права обработки, а
+        сетевой запрос выполняет между ними: в общей транзакции он держал бы её
+        открытой и блокировал бы соседние подключения.
+        """
+
+        try:
+            for context in self._tenant_contexts():
+                operation(context)
         except Exception:  # pragma: no cover
             logger.exception(failure)
 
@@ -156,7 +171,7 @@ class Command(BaseCommand):
                     logger.exception("Stale outbox sweep failed")
             if does_polling and now - last_poll >= MESSENGER_POLL_INTERVAL:
                 last_poll = now
-                self._for_each_tenant(poll_all_messengers, "Messenger polling cycle failed")
+                self._poll_tenants(poll_all_messengers, "Messenger polling cycle failed")
                 self._for_each_tenant(poll_notifier_bots, "Notifier polling cycle failed")
                 self._for_each_tenant(deliver_due_requests, "Rating delivery cycle failed")
                 self._for_each_tenant(schedule_scenarios, "Scenario scheduling cycle failed")

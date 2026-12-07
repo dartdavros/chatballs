@@ -99,6 +99,13 @@ class Integration(models.Model):
     channel = models.ForeignKey("channels.Channel", on_delete=models.SET_NULL, null=True, blank=True, related_name="connections")
     # Курсор Long Polling (marker MAX / offset Telegram).
     poll_marker = models.CharField(max_length=64, blank=True)
+    # Расписание опроса: срок следующего опроса, временное право обработки и его
+    # владелец. Пустой срок означает «опрашивать сразу». Право обработки не даёт
+    # второму обработчику взять то же подключение, а потерявшему право —
+    # записать курсор по чужой пачке.
+    poll_due_at = models.DateTimeField(null=True, blank=True)
+    poll_lease_until = models.DateTimeField(null=True, blank=True)
+    poll_lease_owner = models.CharField(max_length=64, blank=True)
     last_checked_at = models.DateTimeField(null=True, blank=True)
     last_error = models.TextField(blank=True)
     # Код причины последней ошибки внешнего сервера: по нему интерфейс выбирает
@@ -120,6 +127,9 @@ class Integration(models.Model):
         ordering = ["provider", "name"]
         constraints = [
             models.UniqueConstraint(fields=["organization", "provider", "name"], name="uniq_integration_org_provider_name"),
+        ]
+        indexes = [
+            models.Index(fields=["poll_due_at"], name="integration_poll_due_idx"),
         ]
 
     def __str__(self) -> str:
