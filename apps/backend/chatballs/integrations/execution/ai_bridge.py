@@ -20,6 +20,7 @@ from chatballs.integrations.execution.permissions import ExecutionDenied
 from chatballs.integrations.scenario_state.agent_grants import AgentActionGrant
 from chatballs.integrations.scenario_state.runs import ScenarioRun
 from chatballs.integrations.scenarios.types import read_type
+from chatballs.integrations.telegram_sender import TELEGRAM_SENDER_HEADER
 from chatballs.tenancy.context import TenantContext
 from chatballs.tenancy.database import tenant_atomic
 from chatballs.tenancy.lookup import load_organization
@@ -96,7 +97,7 @@ class AgentActionTool:
                                "steps": [{"state": step["state"], "arguments": step["arguments"], "result": step["result"]} for step in payload["steps"]]}, ensure_ascii=False)
 
 
-def plan_actions(agent, conversation, *, preview=False, registry=None, test_tenant=None, test_client=None, turn_id=None, reserved_names=(), site_event_launch_id=None):
+def plan_actions(agent, conversation, *, preview=False, registry=None, test_tenant=None, test_client=None, turn_id=None, reserved_names=(), site_event_launch_id=None, telegram_sender_id=""):
     if conversation is None and test_tenant is None or cached_tool_support(agent) is False:
         return []
     tenant = TenantContext.for_resource(agent.organization)
@@ -139,8 +140,14 @@ def plan_actions(agent, conversation, *, preview=False, registry=None, test_tena
                         if name != "conversation_id" or not child.required))
                 from chatballs.i18n import t
                 if integration is not None and is_bridged(integration):
-                    if bound_inputs(integration, conversation, binding.get("testContext", {}).get("contact")) is None:
+                    bound = bound_inputs(
+                        integration, conversation, binding.get("testContext", {}).get("contact"),
+                        telegram_sender_id=telegram_sender_id,
+                    )
+                    if bound is None:
                         continue
+                    if sender := bound.get(TELEGRAM_SENDER_HEADER):
+                        binding["telegramSenderId"] = sender
                     title = operation_title(operation)
                     description = operation_description(operation) or title
                 else:

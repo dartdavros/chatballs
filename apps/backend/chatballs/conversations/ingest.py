@@ -46,6 +46,7 @@ from chatballs.conversations.rules.planning import customer_message_received
 from chatballs.conversations.transports.base import InboundMessage
 from chatballs.i18n import customer_language, t
 from chatballs.identity.operation_modes import autonomous_allowed, lock_organization
+from chatballs.integrations.telegram_sender import private_telegram_sender
 from chatballs.notifications.models import NotificationAudience, NotificationType
 from chatballs.notifications.services import notify
 from chatballs.tenancy.context import TenantContext
@@ -289,6 +290,7 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
     # Ход AI — отдельная работа: обращение к модели ждёт ответа секунды и
     # десятки секунд, а приём входящих столько ждать не может. Здесь только
     # заявка; считает ход роль событий (chatballs.conversations.ai_turn).
+    sender_id = private_telegram_sender(integration.provider, inbound.user_id, inbound.chat_id)
     triggers = [message] if message is not None else []
     if external_files:
         triggers.extend(attachments)
@@ -298,4 +300,5 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
             user_id=inbound.user_id,
             context=context,
             is_new_conversation=is_new,
+            telegram_sender_id=sender_id,
         )

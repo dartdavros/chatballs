@@ -26,6 +26,12 @@ from chatballs.integrations.external_parameters import CONTACT_FIELDS
 from chatballs.integrations.external_server import template_probe_url
 from chatballs.integrations.http_methods import BODY_METHODS, READ_METHODS
 from chatballs.integrations.models import Integration
+from chatballs.integrations.telegram_sender import (
+    TELEGRAM_SENDER_HEADER,
+    is_telegram_sender_header,
+    requires_telegram_sender,
+    valid_telegram_sender,
+)
 from chatballs.integrations.tool_client import ToolResponse, fetch
 from chatballs.integrations.tool_network import ToolAddressRejected
 
@@ -44,6 +50,7 @@ class ClientData:
     # Свои поля: подключение → ключ → значение. В живом диалоге здесь только
     # веб-подключение самого диалога, вне веб-виджета — пусто.
     web_fields: Mapping[int, Mapping[str, object]] = field(default_factory=dict)
+    telegram_sender_id: str = ""
 
 
 class ToolArgumentsRejected(Exception):
@@ -129,6 +136,10 @@ def input_schema(config: dict) -> dict:
 def bound_arguments(config: dict, client: ClientData) -> dict[str, object] | None:
     """Значения привязанных параметров; None — обязательного нет, инструмент не предлагать."""
     values: dict[str, object] = {}
+    if requires_telegram_sender(config):
+        if not valid_telegram_sender(client.telegram_sender_id):
+            return None
+        values[TELEGRAM_SENDER_HEADER] = client.telegram_sender_id
     for parameter in _parameters(config):
         if not _is_bound(parameter):
             continue
@@ -191,6 +202,7 @@ def build_request(
     """
     config = integration.config
     values = {**_model_arguments(config, arguments), **bound}
+    values.pop(TELEGRAM_SENDER_HEADER, None)
     template = str(config.get("url", ""))
     method = str(config.get("method", "GET"))
     url = template
@@ -217,10 +229,17 @@ def build_request(
     if query:
         parts = parts._replace(query="&".join(filter(None, [parts.query, urlencode(query)])))
     with_body = method in BODY_METHODS and (method != "DELETE" or bool(body))
+    headers = _request_headers(integration, with_body=with_body)
+    if requires_telegram_sender(config):
+        sender = bound.get(TELEGRAM_SENDER_HEADER)
+        if not valid_telegram_sender(sender):
+            raise ToolArgumentsRejected(TELEGRAM_SENDER_HEADER)
+        headers = {name: value for name, value in headers.items() if not is_telegram_sender_header(name)}
+        headers[TELEGRAM_SENDER_HEADER] = sender
     return HttpToolRequest(
         method=method,
         url=parts._replace(fragment="").geturl(),
-        headers=_request_headers(integration, with_body=with_body),
+        headers=headers,
         body=json.dumps(body, ensure_ascii=False).encode() if with_body else None,
     )
 
@@ -241,5 +260,5 @@ def call_http_tool(
         method=request.method,
         headers=request.headers,
         body=request.body,
-        **({"same_origin_only": True} if not reads else {}),
+        **({"same_origin_only": True} if not reads or requires_telegram_sender(integration.config) else {}),
     )

@@ -53,6 +53,7 @@ def request_ai_turn(
     user_id: str,
     context: TenantContext,
     is_new_conversation: bool = False,
+    telegram_sender_id: str = "",
 ) -> None:
     """Шаг в транзакции приёма: пометить сообщение и поставить ход в очередь."""
 
@@ -85,6 +86,7 @@ def request_ai_turn(
             payload={
                 "messageId": message.id,
                 "userId": user_id,
+                **({"telegramSenderId": telegram_sender_id} if telegram_sender_id else {}),
                 # Про новый диалог операторов уже позвали при приёме: второй
                 # оклик из-за нерасшифрованного голосового был бы лишним.
                 "isNewConversation": is_new_conversation,

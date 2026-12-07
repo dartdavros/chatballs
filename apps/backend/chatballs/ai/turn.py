@@ -62,6 +62,7 @@ from chatballs.ai.turn_types import QueryEmbedding, TurnAnswer, TurnPlan
 from chatballs.conversations.models import Conversation
 from chatballs.i18n import customer_language
 from chatballs.integrations.http_tool import ClientData
+from chatballs.integrations.telegram_sender import conversation_telegram_sender
 
 FRAGMENT_LIMIT = 5
 
@@ -141,6 +142,7 @@ def plan_chat(
     test_tenant=None,
     action_preview: bool = True,
     action_turn_id=None,
+    telegram_sender_id: str = "",
     site_event_launch_id=None,
     assistance: bool = False,
 ) -> TurnPlan:
@@ -194,11 +196,13 @@ def plan_chat(
         ))
         job = replace(job, messages=messages)
     client, redactor, snapshot = diagnostic_context(agent, conversation, pseudonymizer, client)
+    client = replace(client, telegram_sender_id=conversation_telegram_sender(conversation, telegram_sender_id))
     tools = plan_turn_tools(agent=agent, conversation=conversation, client=client,
                            decisions=snapshot["toolAvailability"], site_event_launch_id=site_event_launch_id)
     from chatballs.integrations.execution.ai_bridge import plan_actions
     tools.extend(plan_actions(agent, conversation, preview=action_preview if test_tenant else False,
                               test_tenant=test_tenant, test_client=client, turn_id=action_turn_id,
+                              telegram_sender_id=client.telegram_sender_id,
                               reserved_names=[tool.spec.name for tool in tools], site_event_launch_id=site_event_launch_id))
     from chatballs.integrations.execution.ai_context import action_context
     action_data = action_context(agent, conversation, pseudonymizer)

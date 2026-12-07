@@ -248,6 +248,7 @@ def run_requested_turn(payload: dict, context: TenantContext) -> None:
                 embedding=embedding,
                 conversation=turn.conversation,
                 action_turn_id=turn.message.pk,
+                telegram_sender_id=payload.get("telegramSenderId", ""),
                 pseudonymizer=turn.pseudonymizer,
             )
             start_diagnostic(turn.message, plan)

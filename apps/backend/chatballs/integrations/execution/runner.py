@@ -94,7 +94,11 @@ def _prepare(tenant, token, registry):
         if integration is not None and row is None and handler == "execute":
             from chatballs.integrations.adapters.legacy import bound_inputs
 
-            bound = bound_inputs(integration, conversation, run.definition.get("ai", {}).get("testContext", {}).get("contact"))
+            ai = run.definition.get("ai", {})
+            bound = bound_inputs(
+                integration, conversation, ai.get("testContext", {}).get("contact"),
+                telegram_sender_id=ai.get("telegramSenderId", ""),
+            )
             if bound is None:
                 raise ExecutionDenied("arguments")
         return run, step, resolved, handler, arguments, bound
