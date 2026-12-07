@@ -904,6 +904,7 @@ export const en: Record<MessageKey, Message> = {
   "plural.events": { one: "{count} event", other: "{count} events" },
   "plural.knowledge": { one: "{count} knowledge item", other: "{count} knowledge items" },
   "plural.knowledge_noun": { one: "knowledge item", other: "knowledge items" },
+  "plural.months": { one: "{count} month", other: "{count} months" },
   "plural.nested": { one: "{count} nested", other: "{count} nested" },
   "plural.open_conversations": { one: "{count} open conversation", other: "{count} open conversations" },
   "plural.paragraphs": { one: "{count} paragraph", other: "{count} paragraphs" },

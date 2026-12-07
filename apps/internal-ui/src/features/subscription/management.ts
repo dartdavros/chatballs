@@ -9,6 +9,7 @@ export type CloudPlan = {
   incoming: number;
   incoming_basis: "organization" | "seat";
   seat_limit: number | null;
+  history_months: number;
 };
 
 export type ChangeOutcome = "upgrade" | "scheduled";
@@ -27,6 +28,12 @@ function base(organizationId: string): string {
 
 export function fetchPlans(organizationId: string): Promise<{ items: CloudPlan[] }> {
   return api<{ items: CloudPlan[] }>(`${base(organizationId)}/plans/`);
+}
+
+export function withdrawChange(organizationId: string): Promise<{ pending: boolean }> {
+  return api<{ pending: boolean }>(`${base(organizationId)}/change/withdraw/`, {
+    method: "POST", body: JSON.stringify({}),
+  });
 }
 
 export function changeSubscription(organizationId: string, change: ChangeConditions): Promise<ChangeResult> {

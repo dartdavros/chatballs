@@ -10,6 +10,7 @@ function plan(overrides: Partial<CloudPlan> = {}): CloudPlan {
     incoming: 1500,
     incoming_basis: "seat",
     seat_limit: null,
+    history_months: 3,
     ...overrides,
   };
 }

@@ -74,7 +74,8 @@ export function SubscriptionActions({ subscription, refundPayment, onRefundClose
       <span>{t("subscription.scheduled_by", { name: subscription.changed_by })}</span>
       {subscription.changed_at && <time dateTime={subscription.changed_at}>{fmt.shortDateTime(subscription.changed_at)}</time>}
     </p>}
-    <ChangePlanDialog open={opened === "plan"} subscription={subscription} onClose={() => setOpened(null)}
+    <ChangePlanDialog open={opened === "plan"} subscription={subscription} openCancellation={() => setOpened("renewal")}
+      onClose={() => setOpened(null)}
       onUpgrade={(orderId) => { setOpened(null); onUpgrade(orderId); }} onScheduled={() => { setOpened(null); onChanged(); }} />
     <ChangeSeatsDialog open={opened === "seats"} subscription={subscription} plan={currentPlan} occupants={occupants}
       onClose={() => setOpened(null)}

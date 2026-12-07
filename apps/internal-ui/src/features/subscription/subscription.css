@@ -228,6 +228,176 @@
   line-height: 1.6;
 }
 
+/* Стоимость и дата изменения — кадр 22 (seats.css макета). */
+.seats-quote {
+  margin-block-start: 22px;
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--n-8);
+}
+
+.seats-price-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.seats-price-line h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--n-1);
+}
+
+.seats-price-line p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--n-3);
+}
+
+.seats-due {
+  color: var(--n-1);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.seats-quote .billing-period {
+  margin-block-start: 18px;
+}
+
+.seats-quote .billing-period dt,
+.seats-quote .billing-period small {
+  font-size: 14px;
+  color: var(--n-3);
+}
+
+.seats-note,
+.seats-action-note,
+.seats-scheduled-note {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--n-3);
+}
+
+.seats-help-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.seats-help-row .management-help {
+  margin-block-start: 26px;
+}
+
+/* Заголовок и результат панели мест — кадры 20 и 22 (seats.css макета). */
+.seats-current h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--n-1);
+}
+
+.seats-current p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--n-3);
+}
+
+.seats-result-heading {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-block-start: 0;
+}
+
+.seats-result-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--n-1);
+}
+
+.seats-result-facts {
+  margin-block-start: 18px;
+}
+
+/* Смена тарифа — кадр 21 (plan.css макета). */
+.plan-change-current {
+  margin: 16px 0 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--n-8);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--n-3);
+}
+
+.plan-change-current strong {
+  color: var(--n-1);
+}
+
+.plan-change-summary {
+  margin-top: 22px;
+  padding-bottom: 18px;
+}
+
+.plan-change-summary .order-price-line p,
+.plan-change-summary .order-total span {
+  font-size: 14px;
+  color: var(--n-3);
+}
+
+.plan-change-summary .order-total {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.plan-change-facts dt,
+.plan-change-facts small {
+  font-size: 14px;
+  color: var(--n-3);
+}
+
+.plan-change-facts strong {
+  font-size: 22px;
+  letter-spacing: -0.025em;
+}
+
+.plan-change-pilot {
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--n-8);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Подтверждение отмены запланированного изменения (кадры 20 и 22). */
+.management-confirm {
+  margin-block-start: 22px;
+  padding-block-start: 18px;
+  border-block-start: 1px solid var(--n-8);
+}
+
+.management-confirm h3 {
+  margin: 0 0 7px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--n-1);
+}
+
+.management-confirm p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--n-3);
+}
+
 /* Занятость операторских мест — кадр 20 макета (management.css). */
 .management-seats {
   margin-top: 20px;

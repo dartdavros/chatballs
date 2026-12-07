@@ -1,0 +1,30 @@
+// Расчёты панелей управления подпиской. Повторяют правило закрытого модуля:
+// доплата и прибавка к объёму считаются пропорционально оставшейся части
+// оплаченного периода (кадры 20–22, «Доплата за оставшийся период»).
+
+/** Доля оплаченного периода, которая ещё не прошла. */
+export function remainingShare(periodStart: string, periodEnd: string, now: Date): number {
+  const start = Date.parse(periodStart);
+  const end = Date.parse(periodEnd);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
+  return Math.min(1, Math.max(0, (end - now.getTime()) / (end - start)));
+}
+
+/** Доплата сейчас: разница месячной стоимости за оставшуюся часть периода. */
+export function dueNow(currentMonthly: number, targetMonthly: number, share: number): number {
+  return Math.max(0, Math.round((targetMonthly - currentMonthly) * share));
+}
+
+/** Объём обращений текущего периода при добавлении мест или повышении тарифа. */
+export function periodicContacts(currentContacts: number, targetContacts: number, share: number): number {
+  return Math.round(currentContacts + (targetContacts - currentContacts) * share);
+}
+
+/** Дата границы доступной переписки: срок истории нового тарифа от границы периода. */
+export function historyFrom(periodEnd: string, months: number): string | null {
+  const end = Date.parse(periodEnd);
+  if (!Number.isFinite(end)) return null;
+  const date = new Date(end);
+  date.setMonth(date.getMonth() - months);
+  return date.toISOString();
+}

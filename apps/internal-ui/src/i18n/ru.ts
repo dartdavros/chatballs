@@ -905,6 +905,7 @@ export const ru = {
   "plural.events": { one: "{count} событие", few: "{count} события", many: "{count} событий", other: "{count} событий" },
   "plural.knowledge": { one: "{count} знание", few: "{count} знания", many: "{count} знаний", other: "{count} знаний" },
   "plural.knowledge_noun": { one: "знание", few: "знания", many: "знаний", other: "знаний" },
+  "plural.months": { one: "{count} месяц", few: "{count} месяца", many: "{count} месяцев", other: "{count} месяца" },
   "plural.nested": { one: "{count} вложенная", few: "{count} вложенные", many: "{count} вложенных", other: "{count} вложенных" },
   "plural.open_conversations": { one: "{count} открытый диалог", few: "{count} открытых диалога", many: "{count} открытых диалогов", other: "{count} открытых диалогов" },
   "plural.paragraphs": { one: "{count} абзац", few: "{count} абзаца", many: "{count} абзацев", other: "{count} абзацев" },
