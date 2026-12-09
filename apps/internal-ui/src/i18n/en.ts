@@ -41,6 +41,7 @@ import { agentAssistanceEn } from "./agent-assistance.en";
 import { replyTemplatesEn } from "./reply-templates.en";
 import { operationModesEn } from "./operation-modes.en";
 import { subscriptionEn } from "./subscription.en";
+import { cloudRegistrationEn } from "./cloud-registration.en";
 
 import { transferMessages } from "./transfers.en";
 
@@ -81,6 +82,7 @@ export const en: Record<MessageKey, Message> = {
   ...agentAssistanceEn,
   ...operationModesEn,
   ...subscriptionEn,
+  ...cloudRegistrationEn,
   "admin.30_days": "30 days",
   "admin.7_days": "7 days",
   "admin.90_days": "90 days",

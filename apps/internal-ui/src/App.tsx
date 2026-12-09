@@ -14,6 +14,9 @@ import { fetchAgentDirectory } from "./features/agents/model";
 import { canAccess, defaultRoute, hasCapability, isManager } from "./auth/access";
 import { activateOrganization, clearOrganizationPreference } from "./auth/session";
 import { AuthChangePassword, AuthChooseOrganization, AuthJoin, AuthJoinGuest, AuthLogin, AuthPasswordRecovery, AuthResetPassword, AuthSetup, AuthTotpCode, AuthTotpSetup } from "./features/auth/AuthScreens";
+import { CloudRegistration } from "./features/cloud-registration/CloudRegistration";
+import { CloudRegistrationContinue } from "./features/cloud-registration/CloudRegistrationContinue";
+import { registrationLink } from "./features/cloud-registration/model";
 import { RealtimeProvider } from "./features/realtime/RealtimeProvider";
 import { IncomingCall } from "./features/conversations/IncomingCall";
 import { QueueDockProvider } from "./features/call-queue/QueueDock";
@@ -59,6 +62,12 @@ export function App() {
   // До входа ссылка ведёт либо на форму создания пароля (учётной записи ещё
   // нет), либо на обычный вход — это решает предпросмотр приглашения.
   const [joinNeedsLogin, setJoinNeedsLogin] = useState(false);
+  // Ссылка из письма облачной регистрации (/cloud/register#<id>.<token>)
+  // продолжает регистрацию на этом хосте: выбор тарифа сделан на сайте, а здесь
+  // владелец задаёт пароль или входит и попадает в рабочее пространство.
+  const registration = useMemo(() => registrationLink(window.location.hash), []);
+  const [registrationNeedsLogin, setRegistrationNeedsLogin] = useState(false);
+  const [registrationConfirmed, setRegistrationConfirmed] = useState(false);
   // Мастер первого запуска: пока в инстансе нет организации, вместо входа — форма создания.
   const [needsSetup, setNeedsSetup] = useState(false);
   const [data, setData] = useState<AppData>({ groups: [], agents: [] });
@@ -183,6 +192,31 @@ export function App() {
 
   const joinUseLogin = useCallback(() => setJoinNeedsLogin(true), []);
 
+  // Продолжение облачной регистрации. После задания пароля сессия уже создана,
+  // поэтому дальше нужен только ожидающий экран: маршрут назначения вернёт
+  // служебный модуль, когда условия организации будут применены.
+  const registrationUseLogin = useCallback(() => setRegistrationNeedsLogin(true), []);
+  const registrationSignedIn = useCallback((nextIdentity: AuthenticatedUser) => {
+    useIdentity(nextIdentity, null);
+  }, [useIdentity]);
+  const registrationSignedUp = useCallback((nextPath: string | null) => {
+    if (nextPath) { window.location.assign(nextPath); return; }
+    setRegistrationConfirmed(true);
+  }, []);
+  const registrationSignIn = useCallback(() => { void registrationSignOut(); }, []);
+  // Чужая сессия регистрацию не подтверждает: владелец входит под своим адресом.
+  async function registrationSignOut() {
+    await api("/api/v1/auth/logout/", { method: "POST" }).catch(() => undefined);
+    setIdentity(null);
+    setUser(null);
+    setOrganizationPublicId(null);
+    setActiveOrganization(null);
+    clearOrganizationPreference();
+    setRegistrationConfirmed(false);
+    setRegistrationNeedsLogin(true);
+  }
+  const registrationFinished = useCallback((nextPath: string) => { window.location.assign(nextPath); }, []);
+
   const chooseOrganization = useCallback((organizationId: string) => {
     if (!organizationChoice) return;
     setOrganizationChoice(null);
@@ -226,6 +260,33 @@ export function App() {
     return (
       <ConfigProvider theme={antdTheme} locale={antdLocale}>
         <AuthResetPassword onDone={() => { setResetting(false); window.history.replaceState({}, "", pathFromRoute("chat")); }} />
+      </ConfigProvider>
+    );
+  }
+
+  // Ссылка из письма ведёт на этот хост и важнее обычного порядка входа: пока
+  // она открыта, приложение доводит регистрацию до рабочего пространства.
+  if (registration) {
+    return (
+      <ConfigProvider theme={antdTheme} locale={antdLocale}>
+        {sessionLoading ? (
+          <LoadingScreen />
+        ) : identity || registrationConfirmed ? (
+          <CloudRegistrationContinue
+            link={registration}
+            alreadyConfirmed={registrationConfirmed}
+            onSignIn={registrationSignIn}
+            onFinished={registrationFinished}
+          />
+        ) : !registrationNeedsLogin ? (
+          <CloudRegistration link={registration} onUseLogin={registrationUseLogin} onRegistered={registrationSignedUp} />
+        ) : recovering ? (
+          <AuthPasswordRecovery onBackToLogin={() => setRecovering(false)} />
+        ) : totpChallenge ? (
+          <AuthTotpCode challenge={totpChallenge} onVerified={(nextUser) => { setTotpChallenge(null); registrationSignedIn(nextUser); }} />
+        ) : (
+          <AuthLogin onLogin={registrationSignedIn} onTotpChallenge={setTotpChallenge} onRecover={() => setRecovering(true)} />
+        )}
       </ConfigProvider>
     );
   }

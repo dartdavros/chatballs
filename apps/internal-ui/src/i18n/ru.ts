@@ -42,6 +42,7 @@ import { agentAssistanceRu } from "./agent-assistance.ru";
 import { replyTemplatesRu } from "./reply-templates.ru";
 import { operationModesRu } from "./operation-modes.ru";
 import { subscriptionRu } from "./subscription.ru";
+import { cloudRegistrationRu } from "./cloud-registration.ru";
 
 import { transferMessages } from "./transfers.ru";
 
@@ -82,6 +83,7 @@ export const ru = {
   ...agentAssistanceRu,
   ...operationModesRu,
   ...subscriptionRu,
+  ...cloudRegistrationRu,
   "admin.30_days": "30 дней",
   "admin.7_days": "7 дней",
   "admin.90_days": "90 дней",
