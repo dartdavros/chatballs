@@ -66,11 +66,10 @@ export function AuthResetPassword({ onDone }: { onDone: () => void }) {
 
   if (status === "invalid") {
     return (
-      <AuthFrame title={t("admin.link_not_valid")} subtitle={t("admin.link_has_expired_or_has")} logo="shield" note={backLink}>
+      <AuthFrame title={t("admin.link_not_valid")} subtitle={t("admin.link_has_expired_or_has")} logo="shield">
         <div className="auth-card">
           <div className="auth-recovery-sent">
             <div className="auth-recovery-sent-icon warning"><Icon name="warning" size={26} /></div>
-            <h3>{t("admin.link_does_not_work")}</h3>
             <p>{t("admin.link_valid_30_minutes_one")}</p>
           </div>
           <Button className="auth-submit" variant="primary" onClick={onDone}>{t("common.back_sign")}</Button>
@@ -85,8 +84,6 @@ export function AuthResetPassword({ onDone }: { onDone: () => void }) {
         <div className="auth-card">
           <div className="auth-recovery-sent">
             <div className="auth-recovery-sent-icon success"><Icon name="check" size={26} /></div>
-            <h3>{t("common.done")}</h3>
-            <p>{t("admin.password_was_changed_sign_chatballs")}</p>
           </div>
           <Button className="auth-submit" variant="primary" onClick={onDone}>{t("admin.sign")}</Button>
         </div>

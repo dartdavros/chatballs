@@ -88,7 +88,6 @@ export function AuthJoinGuest({ token, onUseLogin, onRegistered }: {
         <div className="auth-card">
           <div className="auth-recovery-sent">
             <div className="auth-recovery-sent-icon warning"><Icon name="warning" size={26} /></div>
-            <h3>{t("admin.link_does_not_work")}</h3>
             <p>{t("auth.invitation_invalid")}</p>
           </div>
         </div>

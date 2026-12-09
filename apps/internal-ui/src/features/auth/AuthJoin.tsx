@@ -52,7 +52,6 @@ export function AuthJoin({ token, onAccepted, onBack }: {
       <div className="auth-card">
         <div className="auth-recovery-sent">
           <div className="auth-recovery-sent-icon warning"><Icon name="warning" size={26} /></div>
-          <h3>{t("auth.invitation_not_accepted")}</h3>
           {detail && <p>{detail}</p>}
         </div>
       </div>

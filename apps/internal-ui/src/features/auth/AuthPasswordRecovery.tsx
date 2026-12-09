@@ -81,8 +81,7 @@ export function AuthPasswordRecovery({ onBackToLogin }: { onBackToLogin: () => v
         <div className="auth-card">
           <div className="auth-recovery-sent">
             <div className="auth-recovery-sent-icon"><Icon name="mail" size={26} /></div>
-            <h3>{t("admin.check_email")}</h3>
-            <p>{t("admin.if")}<b>{sentEmail}</b>{t("admin.registered_with_chatballs_email_with")}</p>
+            <p>{t("admin.if")} <b>{sentEmail}</b> {t("admin.registered_with_chatballs_email_with")}</p>
           </div>
           <div className="auth-recovery-info">
             <Icon name="clock" size={15} />

@@ -17,7 +17,7 @@ import { AuthFrame } from "../auth/AuthFrame";
 export function RegistrationChecking() {
   return (
     <AuthFrame title={t("cloud_registration.checking_title")} subtitle={t("cloud_registration.subtitle")} logo="shield" width={420}>
-      <div className="auth-card invalid-card">
+      <div className="auth-card">
         <div className="auth-recovery-sent" role="status">
           <div className="auth-recovery-sent-icon" aria-hidden="true"><LogoSpinner size={26} /></div>
           <p>{t("admin.one_moment")}</p>
@@ -48,7 +48,7 @@ export function RegistrationRefusal({ kind, onRetry, onSignIn }: {
       logo="shield"
       width={420}
     >
-      <div className="auth-card invalid-card">
+      <div className="auth-card">
         <div className="auth-recovery-sent">
           <div className="auth-recovery-sent-icon warning" aria-hidden="true"><Icon name="warning" size={26} /></div>
           {unavailable ? (
