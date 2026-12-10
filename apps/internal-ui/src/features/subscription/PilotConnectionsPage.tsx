@@ -75,7 +75,7 @@ export function PilotConnectionsPage({ subscription, organizationName, step, mod
         </> : mode === "grace" ? <GraceRenewalStatus subscription={subscription} selection={selection}
           openChoice={() => navigate("choose")} openOrder={openOrder} refresh={refresh} />
           : mode === "pilot" ? <PilotAfterGraceStatus subscription={subscription} selection={selection}
-            openChoice={() => navigate("choose")} />
+            openChoice={() => navigate("choose")} onOperatorsSaved={retry} />
           : <PilotConnectionStatus subscription={subscription} selection={selection} onEdit={() => navigate("choose")}
           onClose={() => navigate(null)} onWithdrawn={async () => { await refresh(); navigate(null); }} />}
     </article>

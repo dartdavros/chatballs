@@ -1,0 +1,13 @@
+.pilot-operators { margin-block-start: 18px; padding-block-start: 16px; border-block-start: 1px solid var(--n-8); }
+.pilot-operators h2 { margin: 0; color: var(--n-1); font-size: 15px; line-height: 1.45; }
+.pilot-operators p { margin-block-start: 6px; }
+.pilot-operators .order-actions { margin-block-start: 14px; }
+.pilot-seat-result { list-style: none; padding: 0; margin: 6px 0 0; color: var(--n-2); font-size: 14px; line-height: 1.55; }
+.pilot-operators h2:focus { outline: none; }
+.pilot-seat-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 4px 12px; margin-block-start: 8px; }
+.pilot-seat-choices .ant-checkbox-wrapper { padding-block: 5px; }
+.pilot-seat-choices small { display: block; color: var(--n-4); font-size: 13px; }
+
+@media (max-width: 900px) {
+  .pilot-seat-choices .ant-checkbox-wrapper { min-block-size: 44px; }
+}

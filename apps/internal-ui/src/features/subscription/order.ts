@@ -36,6 +36,7 @@ export type Order = {
   paid_at: string | null;
   applied_at: string | null;
   provider: string | null;
+  resume_payment_url?: string | null;
   payments: OrderPayment[];
   invoices: OrderInvoice[];
 };
@@ -56,9 +57,9 @@ export function fetchOrder(organizationId: string, orderId: string): Promise<Ord
   return api<Order>(`${base(organizationId, orderId)}/`);
 }
 
-export function startCheckout(organizationId: string, orderId: string): Promise<{ confirmation_url: string }> {
+export function startCheckout(organizationId: string, orderId: string, renewMonthly = false): Promise<{ confirmation_url: string }> {
   return api<{ confirmation_url: string }>(`${base(organizationId, orderId)}/checkout/`, {
-    method: "POST", body: JSON.stringify({}),
+    method: "POST", body: JSON.stringify({ renewMonthly }),
   });
 }
 

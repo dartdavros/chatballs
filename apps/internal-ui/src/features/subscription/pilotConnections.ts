@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import type { Subscription } from "./model";
+import type { PilotOperatorSelection } from "./pilotOperatorApi";
 
 export type ConnectionProvider = "TELEGRAM" | "MAX" | "VK" | "EMAIL" | "WEB";
 type Choice = { id: number; name: string };
@@ -8,6 +9,7 @@ export type ConnectionGroup = { provider: ConnectionProvider; options: Choice[];
 export type ConnectionSelection = {
   groups: ConnectionGroup[]; email_continues: boolean; applying: boolean;
   portal_names?: string[]; hidden_portals?: number;
+  operators?: PilotOperatorSelection | null;
 };
 export type ConnectionStep = "status" | "choose";
 export type ConnectionMode = "cancel" | "grace" | "pilot";

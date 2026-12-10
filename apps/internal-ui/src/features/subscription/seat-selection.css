@@ -1,0 +1,177 @@
+/* Выбор сохраняемых мест при понижении — кадр 22 (seats.css макета). */
+.seats-people {
+  margin-block-start: 24px;
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--n-8);
+}
+
+.seats-people-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.seats-people-heading h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--n-1);
+}
+
+.seats-people-heading > span {
+  font-size: 14px;
+  color: var(--n-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.seats-people-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 8px 16px;
+  margin-block-start: 14px;
+}
+
+.seats-people-list .ant-checkbox-wrapper {
+  display: flex;
+  align-items: flex-start;
+  min-block-size: 44px;
+  margin: 0;
+  padding-block: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.seats-people-list .ant-checkbox {
+  margin-block-start: 3px;
+}
+
+.seats-people-list small {
+  display: block;
+  color: var(--n-3);
+  font-size: 13px;
+}
+
+.seats-selection-effect,
+.seats-selection-detail {
+  margin: 12px 0 0;
+  color: var(--n-3);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Стоимость и дата изменения — кадр 22 (seats.css макета). */
+.seats-quote {
+  margin-block-start: 22px;
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--n-8);
+}
+
+.seats-price-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.seats-price-line h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--n-1);
+}
+
+.seats-price-line p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--n-3);
+}
+
+.seats-due {
+  color: var(--n-1);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.seats-quote .billing-period {
+  margin-block-start: 18px;
+}
+
+.seats-quote .billing-period dt,
+.seats-quote .billing-period small {
+  font-size: 14px;
+  color: var(--n-3);
+}
+
+.seats-note,
+.seats-action-note,
+.seats-scheduled-note {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--n-3);
+}
+
+.seats-help-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.seats-help-row .management-help {
+  margin-block-start: 26px;
+}
+
+/* Заголовок и результат панели мест — кадры 20 и 22 (seats.css макета). */
+.seats-current h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--n-1);
+}
+
+.seats-current p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--n-3);
+}
+
+.seats-result-heading {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-block-start: 0;
+}
+
+.seats-result-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--n-1);
+}
+
+.seats-result-facts {
+  margin-block-start: 18px;
+}
+
+
+.seats-count-field {flex:0 1 auto;min-inline-size:0;margin:0}
+.seats-count-field > label {display:block;margin-block-end:6px;color:var(--n-3);font-size:14px;font-weight:600;line-height:1.4}
+.seats-stepper {display:flex;align-items:center;inline-size:176px;max-inline-size:100%;block-size:36px;box-sizing:border-box;border:1px solid var(--n-7);border-radius:8px;background:var(--n-10)}
+.seats-stepper:focus-within {border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-bg)}
+.seats-count-field.is-invalid .seats-stepper {border-color:var(--error)}
+.seats-count-field .seats-stepper input {flex:1;inline-size:0;min-inline-size:0;block-size:100%;padding:0 6px;border:0;border-radius:0;background:transparent;text-align:center;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield}
+.seats-stepper input::-webkit-inner-spin-button,.seats-stepper input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
+.seats-stepper .ui-icon-button {inline-size:36px;block-size:36px;margin-block:-1px;color:var(--n-3)}
+.seats-stepper .ui-icon-button:first-child {margin-inline-start:-1px}
+.seats-stepper .ui-icon-button:last-child {margin-inline-end:-1px}
+.seats-stepper .ui-icon-button:hover:not(:disabled) {color:var(--primary-text);background:var(--n-9)}
+.seats-stepper .ui-icon-button:focus-visible {outline:2px solid var(--primary-focus);outline-offset:-4px}
+.seats-stepper .ui-icon-button:disabled {color:var(--n-6);background:transparent;cursor:not-allowed}
+.seats-count-field .form-field-error {display:block;margin-block-start:6px}

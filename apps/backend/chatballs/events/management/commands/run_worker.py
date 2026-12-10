@@ -4,7 +4,6 @@ import time
 
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
-from django.utils import timezone
 
 from chatballs.ai.external_agents.retention import cleanup as cleanup_external_agent_data
 from chatballs.calls.maintenance import expire_stale_calls
@@ -12,9 +11,8 @@ from chatballs.conversations.escalation import sweep_waiting_conversations
 from chatballs.conversations.maintenance import close_stale_conversations
 from chatballs.conversations.poller import poll_all_messengers
 from chatballs.events.handlers import dispatch
-from chatballs.events.models import OutboxStatus
 from chatballs.events.services import (
-    OUTBOX_DB,
+    mark_processed,
     claim_next_outbox_event,
     mark_retry,
     release_stale_processing,
@@ -123,12 +121,7 @@ class Command(BaseCommand):
         try:
             logger.info("Processing outbox event %s", event.id)
             dispatch(event)
-            event.status = OutboxStatus.PROCESSED
-            event.processed_at = timezone.now()
-            event.save(
-                using=OUTBOX_DB,
-                update_fields=["status", "processed_at"],
-            )
+            mark_processed(event)
         except Exception as exc:  # pragma: no cover
             logger.exception("Outbox event failed: %s", event.id)
             mark_retry(event, str(exc))

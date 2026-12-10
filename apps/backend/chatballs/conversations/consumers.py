@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 import uuid
 
+from django.conf import settings
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
@@ -35,6 +36,7 @@ from chatballs.conversations.realtime import (
     inbox_group,
 )
 from chatballs.identity.models import OrganizationMembership
+from chatballs.platform.membership_selection import can_use_workspace
 from chatballs.identity.work_status_access import may_read_directory, may_receive_change
 from chatballs.identity.work_status_realtime import WORK_STATUS_EVENT, work_status_group
 from chatballs.notifications.realtime import user_group
@@ -104,6 +106,9 @@ class ConversationEventsConsumer(AsyncJsonWebsocketConsumer):
         """
         if self.organization_id is None:
             return
+        if settings.CHATBALLS_DELIVERY_MODE == "CLOUD" and not await self._workspace_access():
+            await self.close(code=NOT_A_MEMBER_CLOSE)
+            return
         if content.get("type") == "ping":
             await self._touch_presence()
             return
@@ -126,6 +131,10 @@ class ConversationEventsConsumer(AsyncJsonWebsocketConsumer):
         await self.send_json({"type": "watching", "conversationId": conversation_id})
 
     async def fanout(self, event: dict) -> None:
+        if (settings.CHATBALLS_DELIVERY_MODE == "CLOUD" and self.organization_id is not None
+                and not await self._workspace_access()):
+            await self.close(code=NOT_A_MEMBER_CLOSE)
+            return
         payload = event["payload"]
         kind = payload.get("type")
         if kind == "announcements.changed":
@@ -148,6 +157,13 @@ class ConversationEventsConsumer(AsyncJsonWebsocketConsumer):
             allowed = False
         if allowed:
             await self.send_json(payload)
+
+    @database_sync_to_async
+    def _workspace_access(self):
+        with tenant_atomic(self.organization_id):
+            member = OrganizationMembership.objects.filter(pk=self.membership_id, blocked_at__isnull=True,
+                                                          dismissed_at__isnull=True, user__is_active=True).first()
+            return member is not None and can_use_workspace(member)
 
     @database_sync_to_async
     def _may_manage_platform(self):
@@ -213,8 +229,8 @@ class ConversationEventsConsumer(AsyncJsonWebsocketConsumer):
                 )
                 .first()
             )
-        if membership is None:
-            return None
+            if membership is None or not can_use_workspace(membership):
+                return None
         return organization.pk, membership.pk, may_read_directory(membership)
 
     @database_sync_to_async

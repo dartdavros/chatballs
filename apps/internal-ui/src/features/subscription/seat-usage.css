@@ -1,0 +1,70 @@
+/* Занятость операторских мест — кадр 20 макета (management.css). */
+.management-seats {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--n-8);
+}
+
+.management-seats h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--n-1);
+}
+
+.management-help {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--n-3);
+  cursor: help;
+}
+
+.management-help:hover {
+  color: var(--primary-text);
+  background: var(--primary-bg);
+}
+
+.management-seat-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 14px 0 0;
+}
+
+.management-seat-counts dt {
+  font-size: 14px;
+  color: var(--n-3);
+  line-height: 1.45;
+}
+
+.management-seat-counts dd {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--n-1);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .management-seat-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
+  }
+}
+
+@media (max-width: 900px) {
+  .subscription-terms,
+  .subscription-ledger { padding: 18px; }
+}

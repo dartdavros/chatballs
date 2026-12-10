@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dueNow, historyFrom, periodicContacts, remainingShare } from "./quote";
+import { dueNow, historyFrom, nextMonthlyBoundary, periodicContacts, remainingShare } from "./quote";
 
 const PERIOD = { start: "2026-12-03T12:00:00Z", end: "2027-01-03T12:00:00Z" };
 
@@ -37,4 +37,9 @@ describe("historyFrom", () => {
     expect(historyFrom(PERIOD.end, 3)).toBe("2026-10-03T12:00:00.000Z");
     expect(historyFrom("not a date", 3)).toBeNull();
   });
+});
+
+it("quotes subsequent changes from credited volume and clamps the Moscow renewal date", () => {
+  expect(periodicContacts(9000, 10500, 0.25, 8250)).toBe(8625);
+  expect(nextMonthlyBoundary(new Date("2026-01-30T21:15:00Z"))).toBe("2026-02-27T21:15:00.000Z");
 });

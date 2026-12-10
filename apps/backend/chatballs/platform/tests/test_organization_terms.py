@@ -43,6 +43,27 @@ class TermsTestBase(InvitationTestBase):
 
 @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
 class ManagedTermsTests(TermsTestBase):
+    def test_downgrade_suspends_existing_omitted_members_but_new_seats_can_be_used(self):
+        from chatballs.identity.models import EmployeeRole, HumanUser, OrganizationMembership
+        from chatballs.platform.membership_selection import can_use_workspace
+
+        def employee(name):
+            account = HumanUser.objects.create_user(email=f"{name}@seat.test")
+            return OrganizationMembership.objects.create(organization=self.second, user=account,
+                                                         role=EmployeeRole.EMPLOYEE)
+
+        retained, removed = employee("retained"), employee("removed")
+        self.snapshot["selected"]["memberships"] = [retained.pk]
+        self.snapshot["limits"]["seats"] = 2
+        self.assertEqual(self.deliver().status_code, 200)
+        admitted = employee("admitted")
+        self.assertTrue(can_use_workspace(retained))
+        self.assertFalse(can_use_workspace(removed))
+        self.assertTrue(can_use_workspace(admitted))
+        self.snapshot["limits"]["seats"] = 3
+        self.assertEqual(self.deliver(2).status_code, 200)
+        self.assertTrue(can_use_workspace(admitted))
+
     def test_atomic_versioned_delivery(self):
         self.assertEqual(self.deliver(2).data["appliedVersion"], 2)
         self.assertEqual(self.deliver(2).status_code, 200)

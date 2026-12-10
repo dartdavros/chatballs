@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from chatballs.events.models import EventOwnership, OutboxEvent, OutboxStatus
-from chatballs.events.services import claim_next_outbox_event, release_stale_processing
+from chatballs.events.services import claim_next_outbox_event, mark_processed, mark_retry, release_stale_processing
 from chatballs.identity.bootstrap import bootstrap_owner
 from chatballs.identity.models import Organization
 from chatballs.tenancy.context import TenantActorKind
@@ -73,3 +73,14 @@ class OutboxClaimTests(TestCase):
         event.refresh_from_db()
         self.assertEqual(event.status, OutboxStatus.PENDING)
         self.assertIsNotNone(claim_next_outbox_event())
+
+    def test_expired_worker_cannot_acknowledge_or_fail_the_new_claim(self):
+        self._event("7")
+        old = claim_next_outbox_event(lease_seconds=-1)
+        self.assertEqual(release_stale_processing(), 1)
+        current = claim_next_outbox_event()
+        self.assertFalse(mark_processed(old))
+        self.assertFalse(mark_retry(old, "late failure"))
+        self.assertTrue(mark_processed(current))
+        current.refresh_from_db()
+        self.assertEqual(current.status, OutboxStatus.PROCESSED)

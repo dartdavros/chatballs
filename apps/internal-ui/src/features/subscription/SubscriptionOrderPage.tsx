@@ -38,7 +38,7 @@ export function SubscriptionOrderPage({ user, orderId, openSubscription }: {
   if (view.kind === "loading") {
     return <div className="subscription-page">
       <header className="settings-head"><div><h2>{t("subscription.order_title")}</h2></div></header>
-      <div className="administration-card subscription-state" role="status"><LoadingState variant="inline" /></div>
+      <div className="administration-card order-card subscription-state" role="status"><LoadingState variant="inline" /></div>
     </div>;
   }
 
@@ -48,7 +48,7 @@ export function SubscriptionOrderPage({ user, orderId, openSubscription }: {
       : t("subscription.order_load_failed");
     return <div className="subscription-page">
       <header className="settings-head"><div><h2>{t("subscription.order_title")}</h2></div></header>
-      <div className="administration-card subscription-state">
+      <div className="administration-card order-card subscription-state">
         <EmptyState title={title} />
         {view.kind !== "denied" && <Button variant="secondary" onClick={() => load()}>{t("common.try_again")}</Button>}
       </div>
@@ -69,8 +69,14 @@ export function SubscriptionOrderPage({ user, orderId, openSubscription }: {
           hint={t("subscription.order_received_hint")} action={openSubscription} actionLabel={t("subscription.order_to_subscription")} />
           : order.invoices.length > 0 ? <InvoiceIssued order={order} openSubscription={openSubscription} />
             : hasPendingPayment(order) ? <OrderStatus status="pending" title={t("subscription.order_pending")}
-              hint={t("subscription.order_pending_hint")} action={() => load()} actionLabel={t("subscription.order_check")} />
+              hint={t("subscription.order_pending_hint")} action={() => {
+                if (order.resume_payment_url) window.location.assign(order.resume_payment_url); else load();
+              }} actionLabel={t(order.resume_payment_url ? "subscription.order_resume" : "subscription.order_check")} />
               : <PaymentChoice order={order} onChanged={() => load()} openSubscription={openSubscription} />}
+      {paid && order.invoices.map(invoice => <div className="order-actions" key={invoice.id}>
+        <span className="order-invoice-number">{t("subscription.invoice_number", { number: invoice.number })}</span>
+        <InvoiceDownload order={order} id={invoice.id} />
+      </div>)}
     </article>
   </div>;
 }
@@ -92,10 +98,14 @@ function InvoiceIssued({ order, openSubscription }: { order: Order; openSubscrip
     <p className="order-invoice-number">{t("subscription.invoice_number", { number: invoice.number })}</p>
     <p className="order-hint">{t("subscription.order_pending_hint")}</p>
     <div className="order-actions">
-      <a className="secondary-button order-download" href={invoicePdfUrl(order.organization_id, order.order_id, invoice.id)}>
-        {t("subscription.invoice_download")}
-      </a>
+      <InvoiceDownload order={order} id={invoice.id} />
       <Button variant="secondary" onClick={openSubscription}>{t("subscription.order_to_subscription")}</Button>
     </div>
   </section>;
+}
+
+function InvoiceDownload({ order, id }: { order: Order; id: string }) {
+  return <a className="secondary-button order-download" href={invoicePdfUrl(order.organization_id, order.order_id, id)}>
+    {t("subscription.invoice_download")}
+  </a>;
 }

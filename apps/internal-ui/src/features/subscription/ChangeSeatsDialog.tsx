@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Modal } from "antd";
 import { fmt, t } from "../../i18n";
 import { Button } from "../../shared/ui-controls";
-import { FormField } from "../../shared/form-controls";
+import { seatCount, SeatCountField } from "./SeatCountField";
 import type { SeatOccupant } from "../../types";
 import { keptIds, toggleSeat } from "./keptSeats";
 import { changeSubscription, withdrawChange, type CloudPlan } from "./management";
@@ -32,16 +32,16 @@ export function ChangeSeatsDialog({ open, subscription, plan, occupants, onClose
 
   const scheduled = subscription.pending_plan !== null || subscription.pending_seats !== null;
   useEffect(() => {
-    if (!open) return;
+    if (!open) { setResult(false); return; }
+    if (result) return;
     setValue(String(subscription.seats));
     setChosen(subscription.pending_memberships ?? (occupants ?? []).map((occupant) => occupant.membership_id));
-    setResult(false);
     setConfirm(false);
     setError("");
-  }, [open, subscription.seats, subscription.pending_memberships, occupants]);
+  }, [open, subscription.seats, subscription.pending_memberships, occupants, result]);
 
   const seats = Number(value);
-  const valid = Number.isSafeInteger(seats) && seats >= 1;
+  const valid = seatCount(value) !== null;
   const changed = valid && seats !== subscription.seats;
   const increase = valid && seats > subscription.seats;
   const decrease = valid && seats < subscription.seats;
@@ -69,6 +69,7 @@ export function ChangeSeatsDialog({ open, subscription, plan, occupants, onClose
     try {
       await withdrawChange(subscription.organization_id);
       setConfirm(false);
+      setResult(false);
       setValue(String(subscription.seats));
       onScheduled();
     } catch {
@@ -89,7 +90,7 @@ export function ChangeSeatsDialog({ open, subscription, plan, occupants, onClose
           })}</p>
         </header>
         <div className="seats-help-row">
-          <FormField label={t("subscription.seats_label")} value={value} onChange={setValue} type="number" />
+          <SeatCountField value={value} onChange={setValue} error={valid ? undefined : t("subscription.seats_invalid")} />
           <button type="button" className="ui-icon-button is-bare management-help"
             aria-label={t("subscription.seats_panel_help_label")} data-tip={t("subscription.seats_panel_help")}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
@@ -107,7 +108,6 @@ export function ChangeSeatsDialog({ open, subscription, plan, occupants, onClose
             seats: seatsLabel(subscription.pending_seats ?? subscription.seats),
           })}</p>}
         {valid && changed && plan && <SeatQuote subscription={subscription} plan={plan} seats={seats} />}
-        {!valid && <p className="order-error" role="alert">{t("subscription.seats_invalid")}</p>}
         {decrease && occupants !== null && <SeatSelection occupants={occupants} seats={seats} chosen={kept}
           effectiveOn={subscription.period_end}
           onToggle={(membershipId) => setChosen((current) => toggleSeat(occupants, seats, current, membershipId))} />}

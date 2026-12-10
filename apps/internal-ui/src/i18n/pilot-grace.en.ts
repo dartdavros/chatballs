@@ -1,6 +1,16 @@
 import type { pilotGraceRu } from "./pilot-grace.ru";
 
 export const pilotGraceEn: Record<keyof typeof pilotGraceRu, string> = {
+  "pilot_operators.choose_title": "Choose operators",
+  "pilot_operators.saved": "Seats retained",
+  "pilot_operators.paused": "Operator access is suspended",
+  "pilot_operators.count": "{chosen} of {limit} seats selected.",
+  "pilot_operators.four_staff": "Choose up to two of the four staff members with seats. The owner and administrators retain access.",
+  "pilot_operators.staff": "Choose up to {limit} of the {count} staff members with seats. The owner and administrators retain access.",
+  "pilot_operators.invited": "Invitation sent",
+  "pilot_operators.save": "Save selection",
+  "pilot_operators.edit": "Change selection",
+  "pilot_operators.choose": "Choose operators",
   "pilot_grace.base_title": "Renew Base",
   "pilot_grace.renewal_title": "Renew subscription",
   "pilot_grace.pilot_title": "Organization on Pilot",

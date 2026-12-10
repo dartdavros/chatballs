@@ -64,7 +64,7 @@ def claim(context: TenantContext, *, owner: str, eligible: QuerySet) -> Integrat
         integration = (
             # Блокируем только свою строку: фильтр по каналу добавляет LEFT JOIN,
             # а FOR UPDATE на nullable-стороне outer join Postgres запрещает.
-            eligible.select_for_update(of=("self",), skip_locked=True)
+            eligible.select_related("organization", "channel").select_for_update(of=("self",), skip_locked=True)
             .filter(available(now))
             .order_by("poll_due_at", "id")
             .first()

@@ -1,13 +1,11 @@
 """Reserve paid roles within the transaction that creates the membership or invitation."""
 
 from django.conf import settings
-from django.utils import timezone
-
-from chatballs.identity.models import EmployeeRole, OrganizationInvitation, OrganizationMembership
-from chatballs.platform.selection_access import selected_ids
+from chatballs.identity.models import EmployeeRole
+from chatballs.platform.membership_selection import (
+    SEATED_ROLES, eligible_memberships, operator_invitations, operator_memberships, suspended_invitations,
+)
 from chatballs.platform.terms_access import applied_snapshot, locked_snapshot
-
-SEATED_ROLES = (EmployeeRole.EMPLOYEE, EmployeeRole.SUPERVISOR)
 
 
 def _occupant_status(row):
@@ -17,7 +15,7 @@ def _occupant_status(row):
     return "invited" if row["user__must_change_password"] else "active"
 
 
-def seat_denial(organization_id, role, *, previous_role=None, invitation_email=None):
+def seat_denial(organization_id, role, *, previous_role=None, invitation_email=None, invitation_id=None):
     if settings.CHATBALLS_DELIVERY_MODE != "CLOUD" or role not in SEATED_ROLES:
         return None
     # Serializes the last seat with concurrent admissions and terms delivery.
@@ -28,17 +26,11 @@ def seat_denial(organization_id, role, *, previous_role=None, invitation_email=N
         return "identity.cloud_supervisor_unavailable"
     if previous_role in SEATED_ROLES:
         return None
-    memberships = OrganizationMembership.objects.filter(
-        organization_id=organization_id, dismissed_at__isnull=True, role__in=SEATED_ROLES
-    )
-    # Сохраняемые места: членство вне выбора понижения место не занимает.
-    selected = selected_ids(organization_id, "memberships")
-    if selected is not None:
-        memberships = memberships.filter(pk__in=selected)
-    invitations = OrganizationInvitation.objects.filter(
-        organization_id=organization_id, accepted_at__isnull=True, revoked_at__isnull=True,
-        expires_at__gt=timezone.now(), role__in=SEATED_ROLES,
-    )
+    paused = suspended_invitations(organization_id)
+    if invitation_id in paused:
+        return "identity.cloud_seats_exhausted"
+    memberships = operator_memberships(organization_id).filter(eligible_memberships(organization_id))
+    invitations = operator_invitations(organization_id).exclude(pk__in=paused)
     if invitation_email:
         invitations = invitations.exclude(email__iexact=invitation_email)
     if memberships.count() + invitations.count() >= snapshot["limits"]["seats"]:
@@ -60,16 +52,8 @@ def seat_usage(organization_id):
     paid = snapshot["limits"]["seats"]
     if paid is None:
         return None
-    memberships = OrganizationMembership.objects.filter(
-        organization_id=organization_id, dismissed_at__isnull=True, role__in=SEATED_ROLES
-    )
-    selected = selected_ids(organization_id, "memberships")
-    if selected is not None:
-        memberships = memberships.filter(pk__in=selected)
-    reserved = OrganizationInvitation.objects.filter(
-        organization_id=organization_id, accepted_at__isnull=True, revoked_at__isnull=True,
-        expires_at__gt=timezone.now(), role__in=SEATED_ROLES,
-    ).count()
+    memberships = operator_memberships(organization_id).filter(eligible_memberships(organization_id))
+    reserved = operator_invitations(organization_id).exclude(pk__in=suspended_invitations(organization_id)).count()
     occupied = memberships.count()
     # Кто именно занимает место: по этому списку владелец выбирает сохраняемые
     # места при понижении (кадр 22, «Кому сохранить места»).

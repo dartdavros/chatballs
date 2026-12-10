@@ -15,7 +15,7 @@ export function SeatQuote({ subscription, plan, seats }: {
   const currentMonthly = monthlyPrice(plan, subscription.seats);
   const targetMonthly = monthlyPrice(plan, seats);
   const monthlyContacts = incomingFor(plan, seats);
-  const periodContacts = periodicContacts(incomingFor(plan, subscription.seats), monthlyContacts, share);
+  const periodContacts = periodicContacts(incomingFor(plan, subscription.seats), monthlyContacts, share, subscription.incoming_volume ?? undefined);
   return <section className="seats-quote" aria-label={t("subscription.quote_label")} aria-live="polite">
     <div className="seats-price-line">
       <div>

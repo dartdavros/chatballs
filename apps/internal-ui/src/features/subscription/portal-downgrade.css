@@ -1,0 +1,31 @@
+@import "./subscription-transition.css";
+.portal-downgrade .downgrade-card { min-block-size: 34.625rem; }
+.portal-downgrade .keep-portal-card { min-block-size: 25rem; }
+.portal-downgrade .scheduled-card { min-block-size: 28.75rem; }
+.portal-downgrade .base-active-card { min-block-size: 28.125rem; }
+.keep-portal-effects { min-block-size: clamp(3em, calc(10.5rem - 21vw), 7.5em); }
+.portal-downgrade .keep-portal-actions,
+.portal-downgrade :is(.scheduled-card, .base-active-card) .order-actions { margin-block-start: 18px; }
+.downgrade-footer { margin-block-start: 18px; padding-block-start: 16px; border-block-start: 1px solid var(--n-8); }
+.downgrade-footer .order-actions { margin-block-start: 12px; }
+.portal-downgrade .scheduled-terms { padding-block: 18px; border-block-end: 1px solid var(--n-8); }
+.portal-downgrade .scheduled-terms h2 { margin: 0; color: var(--n-1); font-size: 15px; line-height: 1.45; }
+.portal-downgrade .scheduled-terms h2 + .billing-period { margin-block-start: 12px; }
+.portal-downgrade .base-active-card .scheduled-terms { padding-block: 0; border-block-end: 0; }
+.portal-downgrade .base-active-card .order-actions { padding-block-start: 18px; border-block-start: 1px solid var(--n-8); }
+@media (max-width: 900px) {
+  .portal-downgrade .downgrade-card { min-block-size: clamp(33.375rem, calc(53.75rem - 42vw), 37.125rem); }
+  .portal-downgrade .keep-portal-card { min-block-size: clamp(27rem, calc(65rem - 103vw), 43rem); }
+}
+@media (max-width: 575px) {
+  .portal-downgrade .downgrade-card { min-block-size: clamp(41rem, calc(52.75rem - 32vw), 42.375rem); }
+  .portal-downgrade .scheduled-card { min-block-size: clamp(33.25rem, calc(50.25rem - 45vw), 41rem); }
+  .portal-downgrade .base-active-card { min-block-size: 35.125rem; }
+}
+@media (max-width: 451px) {
+  .portal-downgrade .downgrade-card { min-block-size: clamp(45.25rem, calc(105rem - 212vw), 49rem); }
+  .portal-downgrade .base-active-card { min-block-size: 37.5rem; }
+}
+@media (max-width: 419px) {
+  .portal-downgrade .downgrade-card { min-block-size: clamp(52.5rem, calc(103rem - 212vw), 59rem); }
+}

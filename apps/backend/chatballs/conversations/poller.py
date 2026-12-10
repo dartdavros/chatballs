@@ -5,6 +5,7 @@ from chatballs.conversations.email_inbound import ingest_email_continuation
 from chatballs.conversations.ingest import ingest_inbound
 from chatballs.i18n import customer_language, t
 from chatballs.platform.usage import IncomingUnavailable
+from chatballs.tenancy.database import tenant_atomic
 
 logger = logging.getLogger(__name__)
 
@@ -50,17 +51,18 @@ def _poll_connection(context, integration, owner: str) -> int:
 def _ingest_batch(integration, messages) -> tuple[int, bool]:
     """Принять пачку. Второе значение — пачка принята целиком."""
     accepted = 0
-    notified = False
+    notified = set()
     for inbound in messages:
         try:
-            if _ingest_polled(integration, inbound):
-                accepted += 1
+            with tenant_atomic(integration.organization_id):
+                if _ingest_polled(integration, inbound):
+                    accepted += 1
         except IncomingUnavailable as error:
             if error.get_codes() == "incoming_limit":
-                # Одно уведомление на цикл: пакет отклонённых сообщений не
-                # должен превращаться в поток одинаковых ответов отправителю.
-                if not notified:
-                    notified = _notify_incoming_limit(integration, inbound)
+                recipient = (inbound.chat_id, inbound.user_id)
+                if recipient not in notified:
+                    _notify_incoming_limit(integration, inbound)
+                    notified.add(recipient)
                 continue
             return accepted, False
         except Exception:  # pragma: no cover

@@ -6,22 +6,20 @@ import type { SeatOccupant } from "../../types";
 import { ChangePlanDialog } from "./ChangePlanDialog";
 import { ChangeSeatsDialog } from "./ChangeSeatsDialog";
 import { RenewalDialog } from "./RenewalDialog";
-import { RefundDialog } from "./RefundDialog";
 import { keptNames } from "./keptSeats";
 import { fetchPlans, type CloudPlan } from "./management";
 import { fetchSeatUsage } from "./seats";
-import type { Subscription, SubscriptionPayment } from "./model";
+import type { Subscription } from "./model";
 
 type Opened = "plan" | "seats" | "renewal" | null;
 
 // Действия управления подпиской на текущем экране. Пока есть незавершённая
 // оплата или запланированная отмена, смена условий недоступна.
-export function SubscriptionActions({ subscription, refundPayment, onRefundClosed, onChanged, onUpgrade, onPilotConnections, pilotConnectionsLabel }: {
+export function SubscriptionActions({ subscription, onChanged, onUpgrade, onPortalDowngrade, onPilotConnections, pilotConnectionsLabel }: {
   subscription: Subscription;
-  refundPayment: SubscriptionPayment | null;
-  onRefundClosed: () => void;
   onChanged: () => void;
   onUpgrade: (orderId: string) => void;
+  onPortalDowngrade?: () => void;
   onPilotConnections?: () => void;
   pilotConnectionsLabel?: string;
 }) {
@@ -80,14 +78,13 @@ export function SubscriptionActions({ subscription, refundPayment, onRefundClose
       {subscription.changed_at && <time dateTime={subscription.changed_at}>{fmt.shortDateTime(subscription.changed_at)}</time>}
     </p>}
     <ChangePlanDialog open={opened === "plan"} subscription={subscription} openCancellation={() => setOpened("renewal")}
+      onPortalDowngrade={onPortalDowngrade}
       onClose={() => setOpened(null)}
       onUpgrade={(orderId) => { setOpened(null); onUpgrade(orderId); }} onScheduled={() => { setOpened(null); onChanged(); }} />
     <ChangeSeatsDialog open={opened === "seats"} subscription={subscription} plan={currentPlan} occupants={occupants}
       onClose={() => setOpened(null)}
-      onUpgrade={(orderId) => { setOpened(null); onUpgrade(orderId); }} onScheduled={() => { setOpened(null); onChanged(); }} />
+      onUpgrade={(orderId) => { setOpened(null); onUpgrade(orderId); }} onScheduled={onChanged} />
     <RenewalDialog open={opened === "renewal"} subscription={subscription} onClose={() => setOpened(null)}
       onChanged={() => { setOpened(null); onChanged(); }} />
-    <RefundDialog open={refundPayment !== null} subscription={subscription} payment={refundPayment}
-      onClose={onRefundClosed} onChanged={() => { onRefundClosed(); onChanged(); }} />
   </>;
 }

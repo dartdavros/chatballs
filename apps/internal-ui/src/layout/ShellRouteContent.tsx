@@ -70,7 +70,7 @@ export function ShellRouteContent({ settingsSection, openSettings, chatScope, se
       {route === "supportReports" && <SupportReportsPage onDialogs={() => setRoute("chat")} />}
       {route === "qualityAnalysis" && selectedConversationId !== null && <QualityAnalysisPage key={selectedConversationId} id={selectedConversationId} user={user} back={() => openConversation(selectedConversationId)} />}
       {route === "organizationCreate" && <OrganizationCreatePage user={user} onCreated={onOrganizationCreated} onBack={() => setRoute("chat")} />}
-      {route === "subscription" && <SubscriptionPage user={user} openOrder={(orderId) => openSubscriptionOrder(orderId)} />}
+      {route === "subscription" && <SubscriptionPage user={user} openOrder={openSubscriptionOrder} openDialogs={() => setRoute("chat")} />}
       {route === "subscriptionOrder" && selectedOrderId && <SubscriptionOrderPage user={user} orderId={selectedOrderId} openSubscription={() => setRoute("subscription")} />}
       {route === "salesClients" && <SalesClientsPage openClient={openClient} openChannels={setRoute} />}
       {route === "salesClientDetail" && <SalesClientDetailPage contactId={selectedClientId} canEdit={hasCapability(user, "customers.manage")} canMerge={hasCapability(user, "customers.manage")} openConversation={openConversation} openClient={openClient} openClients={() => setRoute("salesClients")} />}

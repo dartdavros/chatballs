@@ -47,6 +47,9 @@ function payment(overrides: Partial<SubscriptionPayment> = {}): SubscriptionPaym
     plan_name: "Команда",
     seats: 5,
     refund_status: null,
+    refund: null,
+    period_start: null,
+    period_end: null,
     confirmed_by: "",
     confirmed_at: null,
     ...overrides,
@@ -82,7 +85,7 @@ describe("автор запланированного изменения", () =>
     const markup = renderToStaticMarkup(<SubscriptionActions subscription={subscription({
       pending_plan: "base", pending_plan_name: "База", pending_seats: 3, pending_price: 2970,
       changed_by: "Ольга Титова", changed_at: "2026-12-04T09:30:00Z",
-    })} refundPayment={null} onRefundClosed={noop} onChanged={noop} onUpgrade={noop} />);
+    })} onChanged={noop} onUpgrade={noop} />);
     expect(markup).toContain("Запланировал");
     expect(markup).toContain("Ольга Титова");
   });
@@ -90,7 +93,7 @@ describe("автор запланированного изменения", () =>
   it("показывает, кто отменил подписку", () => {
     const markup = renderToStaticMarkup(<SubscriptionActions subscription={subscription({
       cancel_scheduled: true, changed_by: "Сергей Крылов", changed_at: "2026-12-05T10:00:00Z",
-    })} refundPayment={null} onRefundClosed={noop} onChanged={noop} onUpgrade={noop} />);
+    })} onChanged={noop} onUpgrade={noop} />);
     expect(markup).toContain("Отменил");
     expect(markup).toContain("Сергей Крылов");
   });

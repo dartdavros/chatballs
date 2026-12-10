@@ -13,7 +13,9 @@ export function SubscriptionTerms({ subscription }: { subscription: Subscription
   return <article className="administration-card subscription-terms" aria-labelledby="subscription-plan-heading">
     <div className="subscription-card-heading">
       <h2 id="subscription-plan-heading">{t("subscription.plan_heading", { plan: subscription.plan_name })}</h2>
-      <StatusPill status="healthy" label={t("subscription.status_active")} />
+      <StatusPill status={subscription.terms_applied && !subscription.grace_until ? "healthy" : "pending"}
+        label={subscription.grace_until ? t("subscription.grace", {date: fmt.fullDate(subscription.grace_until)})
+          : t(subscription.terms_applied ? "subscription.status_active" : "subscription.applying")} />
     </div>
     <div className="subscription-price">
       <strong>{money(subscription.monthly_price)}</strong>
@@ -37,7 +39,7 @@ export function SubscriptionTerms({ subscription }: { subscription: Subscription
             ? <small>{t("subscription.cancelled_note")}</small>
             : <>
               {next.scheduled && <small>{t("subscription.scheduled_note", { plan: next.planName, seats: seatsLabel(next.seats) })}</small>}
-              <small>{t("subscription.manual_renewal")}</small>
+              <small>{t(subscription.autopay?.enabled ? "subscription.autopay_enabled" : "subscription.manual_renewal")}</small>
             </>}
         </dd>
       </div>

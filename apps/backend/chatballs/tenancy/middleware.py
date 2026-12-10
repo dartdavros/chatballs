@@ -9,6 +9,7 @@ from django.urls import Resolver404, resolve
 
 from chatballs.events.context import get_correlation_id
 from chatballs.identity.models import OrganizationMembership
+from chatballs.platform.membership_selection import can_use_workspace
 from chatballs.tenancy.context import TenantContext
 from chatballs.tenancy.database import tenant_atomic
 from chatballs.tenancy.lookup import organization_by_public_id
@@ -70,6 +71,8 @@ class TenantContextMiddleware:
                 )
             except OrganizationMembership.DoesNotExist as error:
                 raise Http404 from error
+            if not can_use_workspace(membership):
+                raise Http404
             if membership.totp_required and not request.user.totp_enabled:
                 raise Http404
             request.tenant_context = TenantContext.for_membership(

@@ -7,6 +7,7 @@ from chatballs.identity.models import Organization
 from chatballs.integrations.subscription_selection import apply_connection_selection
 from chatballs.platform.authentication import PlatformTokenAuthentication
 from chatballs.platform.permissions import HasPlatformCapability
+from chatballs.platform.pilot_operator_seats import applied_operator_seats
 from chatballs.platform.terms_contract import TermsCommand
 from chatballs.platform.terms_model import OrganizationTerms
 from chatballs.tenancy.database import tenant_atomic
@@ -44,7 +45,9 @@ class OrganizationTermsView(APIView):
                                  "organizationPublicId": str(public_id)}, status=409)
             if current is None or version > current.version:
                 apply_connection_selection(organization_id, snapshot)
+                suspended, operator_state = applied_operator_seats(organization_id, current, snapshot)
                 current, _ = OrganizationTerms.objects.update_or_create(
-                    organization_id=organization_id, defaults={"snapshot": snapshot, "version": version}
+                    organization_id=organization_id, defaults={"snapshot": snapshot, "version": version,
+                        "suspended_memberships": suspended, "pilot_operator_state": operator_state}
                 )
         return Response({"organizationPublicId": str(public_id), "appliedVersion": current.version})

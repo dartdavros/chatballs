@@ -98,15 +98,23 @@ def tenant_context_for_event(event: OutboxEvent) -> TenantContext | None:
 MAX_OUTBOX_ATTEMPTS = 5
 
 
-def mark_retry(event: OutboxEvent, error: str, max_attempts: int = MAX_OUTBOX_ATTEMPTS) -> None:
-    event.attempts += 1
-    event.last_error = error
-    event.status = OutboxStatus.DEAD_LETTER if event.attempts >= max_attempts else OutboxStatus.FAILED
-    event.next_attempt_at = timezone.now() + timedelta(seconds=min(300, 2**event.attempts))
-    event.save(
-        using=OUTBOX_DB,
-        update_fields=["attempts", "last_error", "status", "next_attempt_at"],
+def _owned_claim(event):
+    return OutboxEvent.objects.using(OUTBOX_DB).filter(
+        pk=event.pk, status=OutboxStatus.PROCESSING, next_attempt_at=event.next_attempt_at,
     )
+
+
+def mark_processed(event: OutboxEvent) -> bool:
+    return bool(_owned_claim(event).update(status=OutboxStatus.PROCESSED, processed_at=timezone.now()))
+
+
+def mark_retry(event: OutboxEvent, error: str, max_attempts: int = MAX_OUTBOX_ATTEMPTS) -> bool:
+    attempts = event.attempts + 1
+    return bool(_owned_claim(event).update(
+        attempts=attempts, last_error=error,
+        status=OutboxStatus.DEAD_LETTER if attempts >= max_attempts else OutboxStatus.FAILED,
+        next_attempt_at=timezone.now() + timedelta(seconds=min(300, 2**attempts)),
+    ))
 
 
 # Сколько событию отведено на обработку. Роль событий работает в нескольких

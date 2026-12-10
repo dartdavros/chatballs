@@ -1,0 +1,7 @@
+.refund-result-section {padding-block-start:16px}
+.refund-result-section + .refund-result-section,.refund-content .order-actions.refund-result-actions {margin-block-start:16px;border-block-start:1px solid var(--border-default)}
+.refund-result-section h3 {margin:0;color:var(--text-heading);font-size:14px;line-height:1.5;font-weight:600}
+.refund-content .refund-result-section .billing-period {margin:10px 0 0;padding:0;border:0;gap:10px}
+.refund-result-section .billing-period dd {min-inline-size:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.refund-content .refund-result-actions {padding-block-start:16px}
+.refund-result-section .billing-period time {white-space:normal}

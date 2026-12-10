@@ -9,7 +9,7 @@ import { dueNow, historyFrom, periodicContacts, remainingShare } from "./quote";
 
 // Смена тарифа (кадр 21): повышение даёт доплату сейчас, понижение планируется
 // на следующий период. Дата продления и доступ к переписке видны до подтверждения.
-export function ChangePlanDialog({ open, subscription, openCancellation, onClose, onUpgrade, onScheduled }: {
+export function ChangePlanDialog({ open, subscription, openCancellation, onClose, onUpgrade, onScheduled, onPortalDowngrade }: {
   open: boolean;
   subscription: Subscription;
   /** Переход на бесплатный «Пилот» — экран отмены (кадр 21). */
@@ -17,6 +17,7 @@ export function ChangePlanDialog({ open, subscription, openCancellation, onClose
   onClose: () => void;
   onUpgrade: (orderId: string) => void;
   onScheduled: () => void;
+  onPortalDowngrade?: () => void;
 }) {
   const seats = subscription.seats;
   const [plans, setPlans] = useState<CloudPlan[]>([]);
@@ -36,12 +37,13 @@ export function ChangePlanDialog({ open, subscription, openCancellation, onClose
   const target = plans.find((plan) => plan.code === code);
   const changed = Boolean(target) && code !== subscription.plan;
   const upgrade = Boolean(current && target && monthlyPrice(target, seats) > monthlyPrice(current, seats));
-  const share = remainingShare(subscription.period_start, subscription.period_end, new Date());
+  const first = subscription.plan === "pilot";
+  const share = first ? 1 : remainingShare(subscription.period_start, subscription.period_end, new Date());
   const targetMonthly = target ? monthlyPrice(target, seats) : 0;
   const topUp = current && target ? dueNow(monthlyPrice(current, seats), targetMonthly, share) : 0;
   const targetContacts = target ? incomingFor(target, seats) : 0;
   const periodConversations = current && target
-    ? periodicContacts(incomingFor(current, seats), targetContacts, share) : 0;
+    ? first ? targetContacts : periodicContacts(incomingFor(current, seats), targetContacts, share, subscription.incoming_volume ?? undefined) : 0;
   const history = target ? historyFrom(subscription.period_end, target.history_months) : null;
 
   async function submit() {
@@ -65,7 +67,10 @@ export function ChangePlanDialog({ open, subscription, openCancellation, onClose
       })}</p>
       <SelectField label={t("subscription.change_plan")} value={code}
         options={plans.map((plan) => [plan.code, `${plan.name} · ${money(monthlyPrice(plan, seats))}`])}
-        onChange={setCode} />
+        onChange={(plan) => {
+          if (plan === "base" && subscription.plan === "team" && onPortalDowngrade) onPortalDowngrade();
+          else setCode(plan);
+        }} />
       {target && changed && <>
         <header className="order-summary plan-change-summary">
           <div className="order-price-line">
@@ -83,14 +88,14 @@ export function ChangePlanDialog({ open, subscription, openCancellation, onClose
           <div>
             <dt>{upgrade ? t("subscription.plan_due_now") : t("subscription.plan_due_none")}</dt>
             <dd><strong>{money(upgrade ? topUp : 0)}</strong>
-              <small>{upgrade ? t("subscription.plan_due_now_note")
+              <small>{first ? t("subscription.plan_summary_total") : upgrade ? t("subscription.plan_due_now_note")
                 : t("subscription.plan_due_none_note")}</small></dd>
           </div>
           <div>
             <dt>{upgrade ? t("subscription.plan_date_paid") : t("subscription.plan_date_scheduled")}</dt>
             <dd>{upgrade ? t("subscription.plan_date_paid_value")
               : <time dateTime={subscription.period_end}>{fmt.fullDate(subscription.period_end)}</time>}
-              <small>{upgrade
+              <small>{first ? t("subscription.plan_date_paid_value") : upgrade
                 ? t("subscription.plan_date_paid_note", { date: fmt.fullDate(subscription.period_end) })
                 : t("subscription.plan_date_scheduled_note", {
                   plan: subscription.plan_name, seats: seatsLabel(seats),

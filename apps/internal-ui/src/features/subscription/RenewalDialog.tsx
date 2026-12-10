@@ -3,7 +3,7 @@ import { Modal } from "antd";
 import { fmt, t } from "../../i18n";
 import { Button } from "../../shared/ui-controls";
 import { StatusPill } from "../../shared/ui";
-import { cancelSubscription, withdrawCancel } from "./management";
+import { cancelSubscription, setAutopay, withdrawCancel } from "./management";
 import type { Subscription } from "./model";
 
 // Продление и отмена (кадры 14–16): отключение автопродления здесь не
@@ -23,6 +23,7 @@ export function RenewalDialog({ open, subscription, onClose, onChanged }: {
       onChanged();
     } catch {
       setError(t("subscription.manage_failed"));
+    } finally {
       setBusy(false);
     }
   }
@@ -37,6 +38,9 @@ export function RenewalDialog({ open, subscription, onClose, onChanged }: {
         <StatusPill status="healthy" label={t("subscription.renewal_active")} />
         <p className="order-hint">{t("subscription.renewal_cancel_hint", { date: fmt.fullDate(subscription.period_end) })}</p>
       </>}
+      {subscription.autopay?.enabled && <Button variant="secondary" disabled={busy}
+        onClick={() => void run(() => setAutopay(subscription.organization_id, false))}>
+        {t("subscription.autopay_disable")}</Button>}
       {error && <p className="order-error" role="alert">{error}</p>}
       <div className="order-actions">
         {subscription.cancel_scheduled

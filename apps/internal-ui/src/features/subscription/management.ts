@@ -20,6 +20,7 @@ export type ChangeConditions = {
   plan?: string;
   seats?: number;
   memberships?: number[];
+  portal_id?: number;
 };
 
 function base(organizationId: string): string {
@@ -42,6 +43,10 @@ export function changeSubscription(organizationId: string, change: ChangeConditi
   });
 }
 
+export function setAutopay(organizationId: string, enabled: boolean) {
+  return api(`${base(organizationId)}/subscription/autopay/`, { method: "POST", body: JSON.stringify({enabled}) });
+}
+
 export function cancelSubscription(organizationId: string): Promise<{ cancel_scheduled: boolean }> {
   return api<{ cancel_scheduled: boolean }>(`${base(organizationId)}/cancel/`, {
     method: "POST", body: JSON.stringify({}),
@@ -52,15 +57,6 @@ export function withdrawCancel(organizationId: string): Promise<{ cancel_schedul
   return api<{ cancel_scheduled: boolean }>(`${base(organizationId)}/cancel/withdraw/`, {
     method: "POST", body: JSON.stringify({}),
   });
-}
-
-export function requestRefund(
-  organizationId: string, paymentId: number, amount: number, reason: string,
-): Promise<{ refund_id: string; status: string }> {
-  return api<{ refund_id: string; status: string }>(
-    `${base(organizationId)}/payments/${paymentId}/refund-request/`,
-    { method: "POST", body: JSON.stringify({ amount, reason }) },
-  );
 }
 
 /** Месячная цена набора мест по опубликованному тарифу. */

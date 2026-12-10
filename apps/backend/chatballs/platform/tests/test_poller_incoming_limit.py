@@ -1,6 +1,6 @@
 """Опрос внешних каналов: при исчерпании лимита новых обращений отправитель
 получает уведомление, что обращение не принято (см. Chatballs-Cloud-Tariffs →
-«Пилот»). Отклонённые обращения не накапливаются, уведомление — одно на цикл.
+«Пилот»). В одной пачке каждый отправитель получает одно уведомление.
 """
 
 from unittest.mock import patch
@@ -30,8 +30,8 @@ class PollerIncomingLimitTests(TermsTestBase):
                 data=IntegrationInput(provider="TELEGRAM", name="Channel", secret="token"),
             )
         messages = tuple(
-            InboundMessage(str(index), str(index), str(index), "Question", "Customer")
-            for index in range(3)
+            InboundMessage(str(index), sender, sender, "Question", "Customer")
+            for index, sender in enumerate(("0", "1", "0"))
         )
         sent = []
 
@@ -41,9 +41,8 @@ class PollerIncomingLimitTests(TermsTestBase):
 
         with patch("chatballs.conversations.transports.poll", return_value=(messages, "marker")), \
                 patch("chatballs.conversations.transports.send_reply", side_effect=capture):
-            with tenant_atomic(context):
-                self.assertEqual(poll_all_messengers(context), 0)
+            self.assertEqual(poll_all_messengers(context), 0)
 
         expected = t("conversations.incoming_limit_notice", language=customer_language(self.second))
-        self.assertEqual(sent, [("0", expected)])
+        self.assertEqual(sent, [("0", expected), ("1", expected)])
         self.assertEqual(Conversation.objects.filter(organization=self.second).count(), 0)

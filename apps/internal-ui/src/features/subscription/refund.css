@@ -1,0 +1,91 @@
+/* DecisionDialog geometry: design-system/tokens/source-css/3-design-components-1.css. */
+.subscription-modal-root .ant-modal-mask {background:var(--scrim)}
+.subscription-modal.ant-modal {max-width:calc(100vw - 48px);padding-bottom:0}
+.decision-dialog.subscription-modal .ant-modal-content {
+  display:flex;
+  flex-direction:column;
+  max-height:calc(100vh - 48px);
+  max-height:calc(100dvh - 48px);
+  padding:0;
+  overflow:hidden;
+  border-radius:var(--radius-4xl);
+  background:var(--surface-card);
+  box-shadow:var(--modal-shadow);
+}
+.subscription-modal.ant-modal .ant-modal-header {
+  flex:none;
+  margin:0;
+  padding:20px 22px 16px;
+  border-bottom:1px solid var(--border-default);
+  background:transparent;
+}
+.subscription-modal-title {
+  margin:0;
+  padding-right:32px;
+  color:var(--text-heading);
+  font-size:16px;
+  font-weight:600;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.subscription-modal.ant-modal .ant-modal-body {
+  flex:1 1 auto;
+  min-height:0;
+  padding:16px 24px 24px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  color:var(--text-body);
+}
+.subscription-modal.ant-modal .ant-modal-close {
+  top:16px;
+  right:16px;
+  width:32px;
+  height:32px;
+  border-radius:var(--radius-md);
+  color:var(--text-secondary);
+}
+.subscription-modal.ant-modal .ant-modal-close:hover {background:var(--n-9);color:var(--text-heading)}
+.subscription-modal.ant-modal .ant-modal-close:focus-visible {outline:2px solid var(--primary-focus);outline-offset:2px}
+.subscription-modal.ant-modal .ant-modal-close-x {display:flex;align-items:center;justify-content:center}
+@media(max-width:575px){
+  .subscription-modal.ant-modal {max-width:calc(100vw - 24px)}
+  .decision-dialog.subscription-modal .ant-modal-content {max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
+  .subscription-modal.ant-modal .ant-modal-header {padding:16px 18px 14px}
+  .subscription-modal.ant-modal .ant-modal-body {padding:16px 18px 18px}
+  .subscription-modal.ant-modal .ant-modal-close {top:12px;right:12px}
+}
+
+.refund-original-payment {padding-block-end:18px;border-bottom:1px solid var(--n-8)}
+.refund-content .order-price-line {gap:12px}
+.refund-payment-description {flex:1 1 15rem;min-width:0;overflow-wrap:anywhere}
+.refund-original-payment .refund-payment-description p,.refund-content .order-hint {font-size:14px}
+.refund-original-payment .refund-payment-meta {margin-block-start:10px}
+.refund-original-payment .order-total strong {letter-spacing:-.035em}
+.refund-content .order-payment {border:0}
+.refund-content .order-payment > .wide {grid-column:1/-1}
+.refund-content .order-actions {gap:8px;margin-top:0}
+.refund-content .order-actions>button {max-width:100%;white-space:normal}
+.refund-content .refund-actions {margin-top:18px;padding-top:16px;border-top:1px solid var(--n-8)}
+.refund-content .refund-actions>.order-hint {margin-bottom:12px}
+.refund-content .refund-comment {white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.refund-unavailable h3 {margin:0 0 8px;color:var(--n-1);font-size:16px}
+.refund-unavailable .order-actions {margin-top:20px}
+.subscription-ledger h2 {font-size:16px}
+.subscription-ledger .billing-payment {padding-top:14px;margin-top:14px;border-top:1px solid var(--n-8)}
+.subscription-ledger .billing-payment>div {min-width:0;flex:1 1 230px}
+.subscription-ledger .paid-amount {font-size:16px}
+.subscription-ledger .billing-payment small {font-size:14px;color:var(--n-3)}
+.subscription-ledger .billing-refund-status {display:block;margin-top:5px;font-size:14px;line-height:1.5;color:var(--n-2)}
+@media(max-width:900px){
+  .refund-content .order-price-line {gap:8px}
+  .refund-content .select-box {height:auto;min-height:44px;padding-block:6px}
+  .subscription-modal .app-dropdown.is-field button {white-space:normal}
+  .subscription-ledger button {min-height:44px}
+}
+@media(max-width:575px){
+  .refund-content .billing-period>div {flex-direction:column;align-items:flex-start;gap:4px}
+  .refund-content .billing-period :is(dt,dd) {flex-basis:auto;width:100%}
+  .refund-content .order-actions>button {min-height:44px;flex:1 1 100%}
+  .subscription-ledger .billing-payment>div {flex-basis:100%}
+  .subscription-ledger .billing-payment button {margin-left:auto}
+}

@@ -124,12 +124,12 @@ export function SelectField({ adornment, disabled = false, invalid = false, labe
 }
 
 /** `inputRef` — для вставки в позицию курсора (переменные шаблона ответа). */
-export function TextAreaField({ disabled = false, label, value, onChange, inputRef }: { disabled?: boolean; label: string; value: string; onChange: (value: string) => void; inputRef?: RefObject<HTMLTextAreaElement | null> }) {
+export function TextAreaField({ disabled = false, label, value, onChange, inputRef, maxLength }: { disabled?: boolean; label: string; value: string; onChange: (value: string) => void; inputRef?: RefObject<HTMLTextAreaElement | null>; maxLength?: number }) {
   const className = ["readonly-field", "form-field", "wide", disabled ? "is-readonly is-disabled" : "is-editable"].join(" ");
   return (
     <label className={className}>
       <span>{label}</span>
-      <textarea ref={inputRef} value={value} disabled={disabled} readOnly={disabled} onChange={(event) => onChange(event.target.value)} />
+      <textarea ref={inputRef} value={value} maxLength={maxLength} disabled={disabled} readOnly={disabled} onChange={(event) => onChange(event.target.value)} />
     </label>
   );
 }

@@ -174,7 +174,8 @@ def accept_invitation(*, token: str, user: HumanUser) -> AcceptedInvitation:
                 return previous
         if not invitation.is_pending:
             raise InvitationError(t("identity.invitation_invalid"), code="invitation_invalid")
-        refusal = seat_denial(organization.pk, invitation.role, invitation_email=invitation.email)
+        refusal = seat_denial(organization.pk, invitation.role, invitation_email=invitation.email,
+                              invitation_id=invitation.pk)
         if refusal:
             raise InvitationError(t(refusal), code=refusal.split(".")[-1])
         membership = _ensure_membership(organization, user, invitation)

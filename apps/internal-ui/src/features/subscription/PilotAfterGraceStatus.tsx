@@ -4,9 +4,10 @@ import { money, type Subscription } from "./model";
 import { billingDate } from "./TransitionSummary";
 import { historyFrom } from "./quote";
 import type { ConnectionSelection } from "./pilotConnections";
+import { PilotOperators } from "./PilotOperators";
 
-export function PilotAfterGraceStatus({ subscription, selection, openChoice }: {
-  subscription: Subscription; selection: ConnectionSelection; openChoice: () => void;
+export function PilotAfterGraceStatus({ subscription, selection, openChoice, onOperatorsSaved }: {
+  subscription: Subscription; selection: ConnectionSelection; openChoice: () => void; onOperatorsSaved: () => void;
 }) {
   const transition = subscription.pilot_transition;
   const at = transition?.at ?? subscription.period_start;
@@ -54,5 +55,8 @@ export function PilotAfterGraceStatus({ subscription, selection, openChoice }: {
             {subscription.history_months === 3 && <small>{t("pilot_grace.history_at_transition")}</small>}</dd></div>}
       </dl>
     </div>
+    {transition?.reason === "grace" && selection.operators && selection.operators.items.length > 0 &&
+      <PilotOperators organizationId={subscription.organization_id} selection={selection.operators}
+        onSaved={onOperatorsSaved} />}
   </>;
 }

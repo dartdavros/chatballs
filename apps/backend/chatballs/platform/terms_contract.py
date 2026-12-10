@@ -9,7 +9,7 @@ class StrictObject(serializers.Serializer):
         if not isinstance(data, Mapping):
             raise serializers.ValidationError("Expected an object.")
         unknown = data.keys() - self.fields.keys()
-        missing = self.fields.keys() - data.keys()
+        missing = {key for key, field in self.fields.items() if field.required} - data.keys()
         if unknown or missing:
             raise serializers.ValidationError({
                 **{key: "Unknown parameter." for key in unknown},
@@ -54,12 +54,28 @@ class Selection(StrictObject):
         return {key: sorted(set(ids)) if ids is not None else None for key, ids in data.items()}
 
 
+class PilotOperators(StrictObject):
+    revision = serializers.IntegerField(min_value=1)
+    memberships = serializers.ListField(child=serializers.IntegerField(min_value=1))
+    invitations = serializers.ListField(child=serializers.IntegerField(min_value=1))
+
+    def validate(self, data):
+        return {**data, "memberships": sorted(set(data["memberships"])), "invitations": sorted(set(data["invitations"]))}
+
+
 class TermsSnapshot(StrictObject):
     schema = serializers.ChoiceField(choices=[1])
     period = Period()
     limits = Limits()
     features = Features()
     selected = Selection()
+    pilot_operators = PilotOperators(required=False)
+
+    def validate(self, data):
+        operators = data.get("pilot_operators")
+        if operators is not None and len(operators["memberships"]) + len(operators["invitations"]) > data["limits"]["seats"]:
+            raise serializers.ValidationError({"pilot_operators": "The number of choices exceeds the seat limit."})
+        return data
 
 
 class TermsCommand(StrictObject):

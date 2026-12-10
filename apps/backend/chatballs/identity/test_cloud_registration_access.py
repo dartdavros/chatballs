@@ -7,6 +7,8 @@ from rest_framework.test import APIClient
 from chatballs.identity.auth.registration import create_verified_account
 from chatballs.identity.models import HumanUser, Organization, OrganizationMembership
 from chatballs.identity.registration_provider import RegistrationRejected
+from chatballs.support_portals.models import SupportPortal
+from chatballs.support_portals.statuses import PortalStatus
 
 
 @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
@@ -48,5 +50,18 @@ class CloudAccountTests(TestCase):
         self.assertEqual(client.get(url).status_code, 200)
         self.assertEqual(client.get(url).json()["account_name"], "manager@example.test")
         self.assertEqual(client.get(url.replace(str(org.public_id), str(other.public_id))).status_code, 403)
+        published = SupportPortal.objects.create(
+            organization=org, name="Help", slug="first-help", hosted_domain="first-help.localhost",
+            status=PortalStatus.PUBLISHED,
+        )
+        SupportPortal.objects.create(
+            organization=org, name="Draft", slug="first-draft", hosted_domain="first-draft.localhost",
+        )
+        SupportPortal.objects.create(
+            organization=other, name="Other", slug="other-help", hosted_domain="other-help.localhost",
+            status=PortalStatus.PUBLISHED,
+        )
+        self.assertEqual(client.get(url + "portals/").json(), {"items": [{"id": published.pk, "name": "Help"}]})
+        self.assertEqual(client.get(url.replace(str(org.public_id), str(other.public_id)) + "portals/").status_code, 403)
         membership.block()
         self.assertEqual(client.get(url).status_code, 404)

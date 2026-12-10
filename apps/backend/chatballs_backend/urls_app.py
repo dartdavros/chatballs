@@ -22,6 +22,8 @@ urlpatterns = [
          OrganizationManagementSession.as_view(), {"portals": True}),
     path("api/v1/organizations/<uuid:organization_public_id>/management-session/connections/",
          OrganizationManagementSession.as_view(), {"connections": True}),
+    path("api/v1/organizations/<uuid:organization_public_id>/management-session/operators/",
+         OrganizationManagementSession.as_view(), {"operators": True}),
     path("api/v1/demo-local/executor/<slug:stage>/", DemoExecutorAccessView.as_view(), name="demo-local-executor"),
     path("api/v1/demo-local/storefront/exchange/<slug:operation>/", DemoExchangeVisitView.as_view(), name="demo-local-exchange"),
     path("api/v1/demo-local/storefront/proposal/<slug:operation>/", DemoProposalVisitView.as_view(), name="demo-local-proposal"),

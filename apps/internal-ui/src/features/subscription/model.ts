@@ -2,6 +2,7 @@
 // Backoffice по клиентскому маршруту рабочего пространства; продукт показывает
 // их владельцу и администраторам организации.
 import { fmt, t, tn } from "../../i18n";
+import type { PaymentRefund } from "./refund";
 
 export type SubscriptionPayment = {
   id: number;
@@ -14,7 +15,12 @@ export type SubscriptionPayment = {
   plan: string;
   plan_name: string;
   seats: number;
-  refund_status: "requested" | "confirmed" | null;
+  period_start: string | null;
+  period_end: string | null;
+  previous_terms?: { plan_name: string; seats: number } | null;
+  refund: PaymentRefund | null;
+  refunds?: PaymentRefund[];
+  refund_status: PaymentRefund["status"] | null;
   /** Кто и когда подтвердил изменение, из которого вырос этот платёж. */
   confirmed_by: string;
   confirmed_at: string | null;
@@ -37,6 +43,8 @@ export type Subscription = {
   monthly_price: number;
   pending_plan: string | null;
   pending_plan_name: string | null;
+  pending_portal_id?: number | null;
+  applied_portal_id?: number | null;
   pending_seats: number | null;
   /** Места, сохраняемые у выбранных сотрудников при понижении; null — выбор не задан. */
   pending_memberships: number[] | null;
@@ -48,12 +56,12 @@ export type Subscription = {
   period_start: string;
   period_end: string;
   terms_applied: boolean;
+  incoming_volume?: number | null;
+  autopay?: {enabled: boolean; card_saved: boolean; next_charge_at: string | null; next_charge_rub: number};
   grace_until: string | null;
   grace_order_id?: string | null;
-  autopay?: {enabled: boolean; card_saved: boolean; next_charge_at: string | null; next_charge_rub: number};
   pilot_transition?: { reason: "cancel" | "grace"; at: string; previous_plan?: string } | null;
   history_months?: number | null;
-  incoming_volume?: number | null;
   order_id: string | null;
   payments: SubscriptionPayment[];
   invoices: SubscriptionInvoice[];
