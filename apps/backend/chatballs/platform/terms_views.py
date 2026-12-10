@@ -4,6 +4,7 @@ from rest_framework.views import APIView
 
 from chatballs.api.permissions import CloudDeliveryOnly
 from chatballs.identity.models import Organization
+from chatballs.integrations.subscription_selection import apply_connection_selection
 from chatballs.platform.authentication import PlatformTokenAuthentication
 from chatballs.platform.permissions import HasPlatformCapability
 from chatballs.platform.terms_contract import TermsCommand
@@ -42,6 +43,7 @@ class OrganizationTermsView(APIView):
                 return Response({"code": "version_conflict", "appliedVersion": current.version,
                                  "organizationPublicId": str(public_id)}, status=409)
             if current is None or version > current.version:
+                apply_connection_selection(organization_id, snapshot)
                 current, _ = OrganizationTerms.objects.update_or_create(
                     organization_id=organization_id, defaults={"snapshot": snapshot, "version": version}
                 )

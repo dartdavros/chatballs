@@ -1,0 +1,34 @@
+main.hub-scroll.workspace-background:has(.subscription-transition) { background-image: none; }
+.subscription-page.subscription-transition { gap: 0; padding-block-start: 28px; }
+.subscription-transition .settings-head h2 { font-size: 20px; }
+.subscription-transition .settings-head p { display: block; }
+.subscription-transition .order-price-line { gap: 12px; }
+.subscription-transition .order-price-line h2 { margin: 0; color: var(--n-1); font-size: 17px; font-weight: 650; }
+.subscription-transition .order-price-line p { margin-block-start: 5px; line-height: 1.5; }
+.subscription-transition .order-total strong { letter-spacing: -.035em; }
+.subscription-transition .order-actions { gap: 8px; }
+.subscription-transition .order-actions :is(.primary-button, .secondary-button) {
+  height: 34px;
+  min-height: 34px;
+}
+.subscription-transition .order-actions .primary-button {
+  --primary: var(--portal-action-fill);
+  --primary-hover: var(--portal-action-hover);
+  --primary-active: var(--portal-action-hover);
+  --primary-focus: var(--portal-action-fill);
+}
+:root[data-theme="dark"] .subscription-transition .order-actions .primary-button {
+  --primary-focus: var(--portal-action-focus-dark);
+}
+.subscription-transition .order-summary {
+  padding-block-end: 18px;
+  border-block-end: 1px solid var(--n-8);
+}
+.portal-current-note { margin: 14px 0 0; color: var(--n-4); font-size: 13px; line-height: 1.5; }
+.subscription-transition .order-payment { border-block-start: 0; }
+@media (max-width: 900px) {
+  .subscription-page.subscription-transition { padding-block-start: 20px; }
+  .subscription-transition .order-price-line { gap: 8px; }
+  .subscription-transition .administration-card { padding: 18px; }
+  .subscription-transition .order-actions :is(.primary-button, .secondary-button) { height: auto; min-height: 44px; }
+}

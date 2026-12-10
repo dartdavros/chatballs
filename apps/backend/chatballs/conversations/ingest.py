@@ -44,6 +44,7 @@ from chatballs.conversations.rules.planning import customer_message_received
 from chatballs.conversations.transports.base import InboundMessage
 from chatballs.i18n import customer_language, t
 from chatballs.identity.operation_modes import autonomous_allowed, lock_organization
+from chatballs.integrations.subscription_selection import connection_suspended
 from chatballs.notifications.models import NotificationAudience, NotificationType
 from chatballs.notifications.services import notify
 from chatballs.platform.usage import record_first_incoming
@@ -59,6 +60,8 @@ class InvalidInboundReply(ValueError):
 @transaction.atomic
 def ingest_inbound(integration, inbound: InboundMessage) -> None:
     organization = lock_organization(integration.organization_id)
+    if connection_suspended(integration):
+        return
     from chatballs.conversations.email_inbound import ingest_email_continuation
 
     if ingest_email_continuation(integration, inbound):

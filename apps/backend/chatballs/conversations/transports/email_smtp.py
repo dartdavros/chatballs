@@ -7,6 +7,7 @@ from email.message import EmailMessage
 from django.conf import settings
 
 from chatballs.ai.execution_policy import transport_handoff
+from chatballs.integrations.subscription_selection import connection_suspended
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,8 @@ def failure_outcome(error, *, sending):
 
 
 def deliver_message(integration, outgoing):
+    if connection_suspended(integration):
+        return MailOutcome("FAILED", "CONNECTION_UNAVAILABLE")
     config = integration.config
     if config.get("demoSeed"):
         from chatballs.identity.demo_seed.north_wind.mock_channels import deliver

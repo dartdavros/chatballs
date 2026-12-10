@@ -13,6 +13,7 @@ from chatballs.conversations.models import Conversation, Message
 from chatballs.conversations.queue import enter_queue
 from chatballs.conversations.transports.email_headers import message_ids
 from chatballs.identity.operation_modes import lock_organization
+from chatballs.integrations.subscription_selection import connection_suspended
 from chatballs.platform.usage import record_first_incoming
 from chatballs.tenancy.context import TenantContext
 
@@ -70,6 +71,8 @@ def ingest_email_continuation(integration, inbound):
         return True
     operation_id = operation_key(f"email:{integration.pk}", inbound.external_id)
     lock_organization(integration.organization_id)
+    if connection_suspended(integration):
+        return False
     thread, conversation, created = open_thread(match.thread, operation_id=operation_id)
     record_first_incoming(conversation)
     # Do not feed an EMAIL reply to an autonomous WEB sender. The human mail

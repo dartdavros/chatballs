@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { t } from "../../i18n";
 import { SelectField } from "../../shared/form-controls";
 import { Button } from "../../shared/ui-controls";
@@ -9,8 +9,9 @@ type Method = "yookassa" | "invoice";
 
 // Выбор способа оплаты (кадры 08–09): карта или СБП с переходом в ЮKassa либо
 // счёт для юрлиц. Ровно два варианта, как утвердил владелец.
-export function PaymentChoice({ order, onChanged, openSubscription }: {
+export function PaymentChoice({ order, onChanged, openSubscription, grace }: {
   order: Order; onChanged: () => void; openSubscription: () => void;
+  grace?: { secondary: ReactNode; autopayEnabled: boolean };
 }) {
   const [method, setMethod] = useState<Method>("yookassa");
   const [invoice, setInvoice] = useState(false);
@@ -39,15 +40,17 @@ export function PaymentChoice({ order, onChanged, openSubscription }: {
 
   return <section className="order-payment" aria-label={t("subscription.order_method")}>
     <SelectField label={t("subscription.order_method")} value={method}
-      options={[["yookassa", t("subscription.method_yookassa")], ["invoice", t("subscription.method_invoice")]]}
+      options={[["yookassa", t(grace ? "pilot_grace.bank_card" : "subscription.method_yookassa")], ["invoice", t("subscription.method_invoice")]]}
       onChange={(value) => setMethod(value as Method)} />
-    <p className="order-hint">{method === "invoice" ? t("subscription.order_invoice_hint") : t("subscription.order_card_hint")}</p>
+    <p className="order-hint">{method === "invoice" ? t("subscription.order_invoice_hint")
+      : grace && !grace.autopayEnabled ? t("pilot_grace.payment_card_once")
+        : t("subscription.order_card_hint")}</p>
     {error && <p className="order-error" role="alert">{error}</p>}
     <div className="order-actions">
       <Button variant="primary" disabled={busy} onClick={proceed}>
-        {method === "invoice" ? t("subscription.order_pay_invoice") : t("subscription.order_pay_card")}
+        {t(method === "invoice" ? "subscription.order_pay_invoice" : grace ? "pilot_grace.pay_by_card" : "subscription.order_pay_card")}
       </Button>
-      <Button variant="secondary" disabled={busy} onClick={openSubscription}>{t("subscription.order_pay_later")}</Button>
+      {grace ? grace.secondary : <Button variant="secondary" disabled={busy} onClick={openSubscription}>{t("subscription.order_pay_later")}</Button>}
     </div>
   </section>;
 }

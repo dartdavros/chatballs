@@ -16,12 +16,14 @@ type Opened = "plan" | "seats" | "renewal" | null;
 
 // Действия управления подпиской на текущем экране. Пока есть незавершённая
 // оплата или запланированная отмена, смена условий недоступна.
-export function SubscriptionActions({ subscription, refundPayment, onRefundClosed, onChanged, onUpgrade }: {
+export function SubscriptionActions({ subscription, refundPayment, onRefundClosed, onChanged, onUpgrade, onPilotConnections, pilotConnectionsLabel }: {
   subscription: Subscription;
   refundPayment: SubscriptionPayment | null;
   onRefundClosed: () => void;
   onChanged: () => void;
   onUpgrade: (orderId: string) => void;
+  onPilotConnections?: () => void;
+  pilotConnectionsLabel?: string;
 }) {
   const [opened, setOpened] = useState<Opened>(null);
   const [plans, setPlans] = useState<CloudPlan[]>([]);
@@ -55,6 +57,9 @@ export function SubscriptionActions({ subscription, refundPayment, onRefundClose
       <Button variant="primary" disabled={blocked} onClick={() => setOpened("plan")}>{t("subscription.change_plan")}</Button>
       <Button variant="secondary" disabled={blocked} onClick={() => setOpened("seats")}>{t("subscription.change_seats")}</Button>
       <Button variant="secondary" onClick={() => setOpened("renewal")}>{t("subscription.renewal")}</Button>
+      {onPilotConnections && <Button variant="secondary" onClick={onPilotConnections}>
+        {pilotConnectionsLabel ?? t("pilot_connections.choose")}
+      </Button>}
     </div>
     {subscription.order_id && <p className="order-hint">{t("subscription.manage_blocked_payment")}</p>}
     {subscription.cancel_scheduled && <p className="order-hint">{t("subscription.manage_blocked_cancel")}</p>}

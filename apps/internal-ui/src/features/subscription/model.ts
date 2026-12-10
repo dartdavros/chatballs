@@ -49,6 +49,11 @@ export type Subscription = {
   period_end: string;
   terms_applied: boolean;
   grace_until: string | null;
+  grace_order_id?: string | null;
+  autopay?: {enabled: boolean; card_saved: boolean; next_charge_at: string | null; next_charge_rub: number};
+  pilot_transition?: { reason: "cancel" | "grace"; at: string; previous_plan?: string } | null;
+  history_months?: number | null;
+  incoming_volume?: number | null;
   order_id: string | null;
   payments: SubscriptionPayment[];
   invoices: SubscriptionInvoice[];

@@ -1,0 +1,21 @@
+.pilot-connections .pilot-connections-card { min-block-size: 21.75rem; box-shadow: none; }
+.pilot-connections #pilot-connections-heading:focus { outline: none; }
+.pilot-connections .pilot-connection-fields,
+.pilot-connection-field { display: grid; gap: 13px; }
+.pilot-connections .pilot-connection-fields { padding-block-start: 17px; }
+.pilot-connection-field .select-like > span:first-child { font-size: 13px; line-height: 1.5; }
+.pilot-connection-effects { min-block-size: 3.375rem; }
+.pilot-connections .pilot-connection-actions { margin-block-start: 18px; }
+.pilot-period { padding-block: 17px; border-block-end: 1px solid var(--n-8); }
+.pilot-resources { padding-block-start: 17px; }
+.pilot-resources h2 { margin: 0 0 7px; color: var(--n-1); font-size: 15px; }
+.pilot-resources .order-hint + .order-hint { margin-block-start: 6px; }
+.pilot-status-footer { border-block-start: 1px solid var(--n-8); padding-block-start: 17px; }
+
+@media (max-width: 650px) {
+  .pilot-connections .pilot-connections-card { min-block-size: 32.75rem; }
+  .pilot-connections .order-price-line { align-items: flex-start; flex-direction: column; }
+  .pilot-connections .pilot-connection-actions { display: grid; }
+  .pilot-connections .pilot-connection-actions > button { width: 100%; }
+  .pilot-connection-effects { min-block-size: 5.375rem; }
+}

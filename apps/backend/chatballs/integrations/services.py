@@ -1,10 +1,12 @@
 from dataclasses import dataclass, field
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from chatballs.i18n import t
 from chatballs.identity.models import Organization
+from chatballs.identity.operation_modes import lock_organization
 from chatballs.integrations.checking import test_integration as test_integration
 from chatballs.integrations.connection_limits import check_connection_limit
 from chatballs.integrations.external_server import apply_external_settings, is_external_server
@@ -230,6 +232,8 @@ def update_integration(
         raise ValidationError({"integration": t("settings.integration_other_organization")})
     if integration.provider == IntegrationProvider.ADAPTER:
         raise ValidationError({"provider": t("settings.unknown_provider")})
+    if integration.kind == IntegrationKind.MESSENGER and settings.CHATBALLS_DELIVERY_MODE == "CLOUD":
+        lock_organization(context.organization_id)
     if integration.kind == IntegrationKind.MESSENGER or integration.provider == IntegrationProvider.CHATROUTER:
         # Сверяемся с последней конфигурацией и балансом под той же блокировкой, что проверка.
         integration = Integration.objects.select_for_update().get(
@@ -255,6 +259,8 @@ def update_integration(
     ) or new_operator_route(context, data)
     update_operator_group(context, integration, data.group_id)
     if data.is_active is not None:
+        if integration.suspended_by_subscription and data.is_active:
+            raise ValidationError(t("identity.cloud_resource_limit"))
         integration.is_active = data.is_active
     # Пустой/отсутствующий секрет при обновлении не затирает существующий.
     if data.secret:

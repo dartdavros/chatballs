@@ -4,7 +4,6 @@ from chatballs.conversations import poll_schedule, transports
 from chatballs.conversations.email_inbound import ingest_email_continuation
 from chatballs.conversations.ingest import ingest_inbound
 from chatballs.i18n import customer_language, t
-from chatballs.platform.selection_access import selected_ids
 from chatballs.platform.usage import IncomingUnavailable
 
 logger = logging.getLogger(__name__)
@@ -19,9 +18,7 @@ def poll_all_messengers(context, *, owner: str | None = None) -> int:
     принятой пачке, поэтому сбой в середине не уводит позицию вперёд.
     """
     owner = owner or poll_schedule.new_owner()
-    eligible = poll_schedule.eligible_queryset(
-        context, selected_ids(context.organization_id, "integrations")
-    )
+    eligible = poll_schedule.eligible_queryset(context, None)
     total = 0
     while True:
         integration = poll_schedule.claim(context, owner=owner, eligible=eligible)

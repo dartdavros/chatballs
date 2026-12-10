@@ -1,0 +1,12 @@
+.pilot-grace-terms { padding-block: 18px; border-block-end: 1px solid var(--n-8); }
+.pilot-grace-terms .billing-period { margin: 0; }
+.pilot-after-grace-terms { padding-block-end: 0; border-block-end: 0; }
+.pilot-grace-terms + .order-payment { padding-block-start: 17px; }
+.pilot-grace-terms .pilot-grace-selection { margin-block-start: 7px; }
+.pilot-connections .pilot-inline-choice { margin-block-start: 5px; }
+.pilot-connections .renewal-grace-card .order-actions { margin-block-start: 4px; }
+
+@media (max-width: 650px) {
+  .pilot-connections .renewal-grace-card .order-actions { display: grid; }
+  .pilot-connections .pilot-inline-choice > button { width: 100%; }
+}

@@ -8,6 +8,7 @@ from chatballs.conversations.access import (
 from chatballs.conversations.models import ControlMode, Conversation
 from chatballs.i18n import t
 from chatballs.identity.policy import can_administer_access
+from chatballs.integrations.subscription_selection import connection_suspended
 
 
 def lock_for_reply(*, context, conversation_id):
@@ -25,6 +26,8 @@ def require_human_reply(*, context, conversation, allow_unclaimed=False):
 
     require_conversation_action(context, conversation, "conversations.operate")
     _require_open(conversation)
+    if conversation.connection_id and connection_suspended(conversation.connection):
+        raise ClaimError(t("identity.cloud_resource_limit"))
     manager = can_administer_access(context.membership)
     if allow_unclaimed and conversation.control_mode != ControlMode.HUMAN and (
         manager or has_independent_work_access(context.membership, conversation)

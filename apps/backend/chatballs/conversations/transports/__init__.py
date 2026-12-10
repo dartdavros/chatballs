@@ -1,3 +1,5 @@
+from functools import wraps
+
 from chatballs.conversations.delivery_observation import observed_send
 from chatballs.conversations.transports import backoff
 from chatballs.conversations.transports import email as _email
@@ -8,6 +10,7 @@ from chatballs.conversations.transports import vk_send as _vk_send
 from chatballs.conversations.transports.errors import PollFailed
 from chatballs.i18n import t
 from chatballs.integrations.models import IntegrationProvider
+from chatballs.integrations.subscription_selection import connection_suspended
 
 _POLL = {
     IntegrationProvider.MAX: _max.poll_updates,
@@ -62,6 +65,16 @@ _CALL_INVITE = {
 SUPPORTED_PROVIDERS = tuple(_POLL.keys())
 
 
+def _when_connection_available(send):
+    @wraps(send)
+    def checked(integration, **kwargs):
+        if connection_suspended(integration):
+            return False
+        return send(integration, **kwargs)
+
+    return checked
+
+
 def poll(integration):
     """Опрос подключения.
 
@@ -82,24 +95,28 @@ def poll(integration):
     return result
 
 
+@_when_connection_available
 def send_reply(integration, *, chat_id: str, user_id: str, text: str) -> bool:
     if _local_demo(integration):
         return _mock_send(integration, "text", chat_id, text)
     return observed_send(_SEND[integration.provider], integration, chat_id=chat_id, user_id=user_id, text=text)
 
 
+@_when_connection_available
 def send_contact_request(integration, *, chat_id: str, user_id: str, text: str) -> bool:
     if _local_demo(integration):
         return _mock_send(integration, "contact_request", chat_id, text)
     return observed_send(_CONTACT_REQUEST[integration.provider], integration, chat_id=chat_id, user_id=user_id, text=text)
 
 
+@_when_connection_available
 def send_contact_ack(integration, *, chat_id: str, user_id: str, text: str) -> bool:
     if _local_demo(integration):
         return _mock_send(integration, "contact_ack", chat_id, text)
     return _CONTACT_ACK[integration.provider](integration, chat_id=chat_id, user_id=user_id, text=text)
 
 
+@_when_connection_available
 def send_call_invite(integration, *, chat_id: str, user_id: str, text: str, url: str) -> bool:
     if _local_demo(integration):
         return _mock_send(integration, "call", chat_id, text, url=url)
@@ -163,6 +180,7 @@ def supports_file_send(integration) -> bool:
     return integration.provider in _FILE_SEND
 
 
+@_when_connection_available
 def send_file(integration, *, chat_id: str, user_id: str, content: bytes, filename: str, content_type: str, caption: str = "") -> bool:
     if _local_demo(integration):
         return _mock_send(integration, "attachment", chat_id, caption, filename=filename, size=len(content))
@@ -233,6 +251,7 @@ def supports_voice_send(integration) -> bool:
     return integration.provider in _VOICE_SEND
 
 
+@_when_connection_available
 def send_voice(integration, *, chat_id: str, user_id: str, content: bytes, content_type: str, duration: int) -> bool:
     if _local_demo(integration):
         return _mock_send(integration, "voice", chat_id, "", duration=duration, size=len(content))

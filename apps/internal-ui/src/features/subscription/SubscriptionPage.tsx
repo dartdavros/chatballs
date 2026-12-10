@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { t } from "../../i18n";
 import { Button } from "../../shared/ui-controls";
 import { EmptyState, LoadingState, StatusPill } from "../../shared/ui";
@@ -9,6 +9,8 @@ import { PaymentHistory } from "./PaymentHistory";
 import { orderPath } from "./order";
 import { SubscriptionActions } from "./SubscriptionActions";
 import { SubscriptionTerms } from "./SubscriptionTerms";
+import { PilotConnectionsPage } from "./PilotConnectionsPage";
+import { connectionMode, usePilotConnectionNavigation, usePilotConnections } from "./pilotConnections";
 import "./subscription.css";
 import "./order.css";
 
@@ -26,16 +28,35 @@ export function SubscriptionPage({ user, openOrder }: { user: SessionUser; openO
   const [view, setView] = useState<View>({ kind: "loading" });
   const [refundPayment, setRefundPayment] = useState<SubscriptionPayment | null>(null);
 
-  const load = useCallback(() => {
-    setView({ kind: "loading" });
-    let cancelled = false;
-    fetchSubscription(user.organizationPublicId)
-      .then((subscription) => { if (!cancelled) setView({ kind: "ready", subscription }); })
-      .catch((error) => { if (!cancelled) setView({ kind: failureOf(error) }); });
-    return () => { cancelled = true; };
-  }, [user.organizationPublicId]);
+  const pilot = usePilotConnectionNavigation();
+  const mode = view.kind === "ready" ? connectionMode(view.subscription) : null;
+  const connections = usePilotConnections(view.kind === "ready" ? view.subscription.organization_id : null, mode);
 
-  useEffect(() => load(), [load]);
+  const generation = useRef(0);
+  const load = useCallback((refresh = false) => {
+    const current = ++generation.current;
+    if (!refresh) setView({ kind: "loading" });
+    return fetchSubscription(user.organizationPublicId)
+      .then(subscription => { if (current === generation.current) setView({ kind: "ready", subscription }); })
+      .catch(error => {
+        const kind = failureOf(error);
+        if (current === generation.current && (!refresh || kind !== "error")) setView({ kind });
+      });
+  }, [user.organizationPublicId]);
+  const refresh = useCallback(() => load(true), [load]);
+
+  useEffect(() => {
+    if (mode !== "grace" || !pilot.step) return;
+    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 5000);
+    return () => window.clearInterval(timer);
+  }, [mode, pilot.step, refresh]);
+
+  useEffect(() => {
+    void load();
+    const restored = (event: PageTransitionEvent) => { if (event.persisted) void load(true); };
+    window.addEventListener("pageshow", restored);
+    return () => { ++generation.current; window.removeEventListener("pageshow", restored); };
+  }, [load]);
 
   if (view.kind === "loading") {
     return <div className="subscription-page">
@@ -58,12 +79,19 @@ export function SubscriptionPage({ user, openOrder }: { user: SessionUser; openO
   }
 
   const { subscription } = view;
+  if (pilot.step && mode) return <PilotConnectionsPage key={subscription.organization_id + mode}
+    subscription={subscription} organizationName={user.organizationName} step={pilot.step} mode={mode} data={connections.result}
+    navigate={pilot.navigate} retry={connections.retry} receive={connections.receive} refresh={refresh} openOrder={openOrder} />;
   return <div className="subscription-page">
     <header className="settings-head"><div><h2>{t("subscription.title")}</h2></div></header>
     <SubscriptionTerms subscription={subscription} />
     <section className="administration-card">
       <SubscriptionActions subscription={subscription} refundPayment={refundPayment}
-        onRefundClosed={() => setRefundPayment(null)} onChanged={() => load()} onUpgrade={openOrder} />
+        onRefundClosed={() => setRefundPayment(null)} onChanged={() => void load(true)} onUpgrade={openOrder}
+        onPilotConnections={mode === "grace" || mode === "pilot" || connections.result?.selection?.groups.length
+          ? () => pilot.navigate("status") : undefined}
+        pilotConnectionsLabel={mode === "pilot" ? t("pilot_grace.pilot_title")
+          : mode === "grace" ? t(subscription.plan === "base" ? "pilot_grace.base_title" : "pilot_grace.renewal_title") : undefined} />
     </section>
     {subscription.order_id && <section className="administration-card order-pending" aria-label={t("subscription.order_pending")}>
       <div className="subscription-card-heading">

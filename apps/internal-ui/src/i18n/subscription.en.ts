@@ -1,7 +1,14 @@
 // English catalogue for the Subscription section.
 //
 // Typed against the Russian one: a missing key fails `tsc`.
+import { pilotConnectionsEn } from "./pilot-connections.en";
+import { pilotGraceEn } from "./pilot-grace.en";
+import { subscriptionTransitionEn } from "./subscription-transition.en";
+
 export const subscriptionEn = {
+  ...pilotConnectionsEn,
+  ...pilotGraceEn,
+  ...subscriptionTransitionEn,
   "plural.seats": { one: "{count} seat", other: "{count} seats" },
   "subscription.title": "Subscription",
   "subscription.order_title": "Subscription payment",
