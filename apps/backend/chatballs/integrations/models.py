@@ -90,7 +90,7 @@ class Integration(models.Model):
     # Операционное состояние подключения. В отличие от status (результата
     # последней проверки), is_active явно разрешает или запрещает runtime.
     is_active = models.BooleanField(default=True)
-    suspended_by_subscription = models.BooleanField(default=False, editable=False)
+    suspended_by_subscription = models.BooleanField(default=False, db_default=False, editable=False)
     # Что разрешено в этой точке входа (админ, «Настройки → Голосовые и звонки»):
     # голосовые сообщения (запись в композере/виджете) и онлайн-звонки.
     voice_messages_enabled = models.BooleanField(default=True)

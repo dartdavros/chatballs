@@ -14,6 +14,7 @@ from chatballs.conversations.maintenance import close_stale_conversations
 from chatballs.conversations.poller import poll_all_messengers
 from chatballs.events.cloud_poller import PollerElection
 from chatballs.events.handlers import dispatch
+from chatballs.events.outbox_admission import admission_denied
 from chatballs.events.services import (
     mark_processed,
     claim_next_outbox_event,
@@ -81,7 +82,9 @@ class Command(BaseCommand):
 
         try:
             event = claim_next_outbox_event()
-        except Exception:  # pragma: no cover
+        except Exception as error:  # pragma: no cover
+            if admission_denied(error):
+                return False
             # Отравленное событие не должно ронять процесс: иначе воркер
             # уходит в краш-петлю и вместе с outbox встают поллинг
             # мессенджеров и таймауты звонков.
@@ -144,8 +147,9 @@ class Command(BaseCommand):
                     released = release_stale_processing()
                     if released:
                         logger.warning("Released %s stale outbox event(s)", released)
-                except Exception:  # pragma: no cover
-                    logger.exception("Stale outbox sweep failed")
+                except Exception as error:  # pragma: no cover
+                    if not admission_denied(error):
+                        logger.exception("Stale outbox sweep failed")
             if does_polling and now - last_poll >= MESSENGER_POLL_INTERVAL:
                 last_poll = now
                 for_each_tenant(poll_all_messengers, "Messenger polling cycle failed", transactional=False)

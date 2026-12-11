@@ -2,12 +2,12 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from chatballs.events.context import get_correlation_id
 from chatballs.events.models import EventOwnership, OutboxEvent, OutboxStatus
+from chatballs.events.outbox_admission import consumer_transaction
 from chatballs.identity.models import OrganizationMembership
 from chatballs.tenancy.context import TenantActorKind, TenantContext
 from chatballs.tenancy.lookup import load_organization
@@ -105,16 +105,18 @@ def _owned_claim(event):
 
 
 def mark_processed(event: OutboxEvent) -> bool:
-    return bool(_owned_claim(event).update(status=OutboxStatus.PROCESSED, processed_at=timezone.now()))
+    with consumer_transaction(OUTBOX_DB):
+        return bool(_owned_claim(event).update(status=OutboxStatus.PROCESSED, processed_at=timezone.now()))
 
 
 def mark_retry(event: OutboxEvent, error: str, max_attempts: int = MAX_OUTBOX_ATTEMPTS) -> bool:
     attempts = event.attempts + 1
-    return bool(_owned_claim(event).update(
-        attempts=attempts, last_error=error,
-        status=OutboxStatus.DEAD_LETTER if attempts >= max_attempts else OutboxStatus.FAILED,
-        next_attempt_at=timezone.now() + timedelta(seconds=min(300, 2**attempts)),
-    ))
+    with consumer_transaction(OUTBOX_DB):
+        return bool(_owned_claim(event).update(
+            attempts=attempts, last_error=error,
+            status=OutboxStatus.DEAD_LETTER if attempts >= max_attempts else OutboxStatus.FAILED,
+            next_attempt_at=timezone.now() + timedelta(seconds=min(300, 2**attempts)),
+        ))
 
 
 # Сколько событию отведено на обработку. Роль событий работает в нескольких
@@ -146,7 +148,7 @@ def claim_next_outbox_event(*, lease_seconds: int = PROCESSING_LEASE_SECONDS) ->
         | (earlier & (Q(status=OutboxStatus.FAILED)
                       | Q(status=OutboxStatus.PENDING, next_attempt_at__lte=now)))
     )
-    with transaction.atomic(using=OUTBOX_DB):
+    with consumer_transaction(OUTBOX_DB):
         event = (
             OutboxEvent.objects.using(OUTBOX_DB).select_for_update(skip_locked=True)
             .filter(
@@ -173,8 +175,9 @@ def release_stale_processing() -> int:
     вместе с ним встаёт и весь агрегат, потому что следующие события того же
     объекта ждут его.
     """
-    return (
-        OutboxEvent.objects.using(OUTBOX_DB)
-        .filter(status=OutboxStatus.PROCESSING, next_attempt_at__lte=timezone.now())
-        .update(status=OutboxStatus.PENDING)
-    )
+    with consumer_transaction(OUTBOX_DB):
+        return (
+            OutboxEvent.objects.using(OUTBOX_DB)
+            .filter(status=OutboxStatus.PROCESSING, next_attempt_at__lte=timezone.now())
+            .update(status=OutboxStatus.PENDING)
+        )
