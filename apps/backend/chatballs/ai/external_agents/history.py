@@ -7,13 +7,12 @@ from django.utils import timezone
 
 from chatballs.ai.external_agents.auth import authorize_session
 from chatballs.ai.external_agents.file_access import issue
+from chatballs.ai.external_agents.history_access import permitted_items
 from chatballs.ai.external_agents.history_payloads import CURSOR_SALT, page
 from chatballs.ai.external_agents.ingress import Conflict
 from chatballs.ai.external_agents.json_payloads import size
 from chatballs.ai.external_agents.payloads import open_payload
 from chatballs.ai.external_agents.request_models import ExternalAgentRequest
-from chatballs.conversations.audience_managers import without_suppressed
-from chatballs.conversations.models import Message
 
 
 def read(context, connection, conversation_id, query):
@@ -47,10 +46,10 @@ def read(context, connection, conversation_id, query):
                 raise ValueError
     except (ValueError, TypeError, signing.BadSignature) as error:
         raise ValueError("invalid_request") from error
-    existing = set(without_suppressed(Message.including_tests.filter(conversation_id=conversation_id)).values_list("pk", flat=True))
     start = max(0, end - page_size)
+    allowed = {item["id"]: item for item in permitted_items(row, history[start:end])}
     while True:
-        items = [item for item in history[start:end] if int(item["id"]) in existing]
+        items = [allowed[item["id"]] for item in history[start:end] if item["id"] in allowed]
         result = page(row, items, start)
         if size(result) <= 262144:
             issue(row, [item["content"] for item in items])

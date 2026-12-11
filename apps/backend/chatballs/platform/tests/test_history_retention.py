@@ -3,6 +3,10 @@
 См. Chatballs-Cloud-Tariffs → «История и вложения»."""
 
 from datetime import timedelta
+from tempfile import TemporaryDirectory
+
+from django.core.files.base import ContentFile
+from django.db import transaction
 
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -27,6 +31,8 @@ from chatballs.integrations.models import (
 )
 from chatballs.platform.history_access import message_is_visible, visible_messages
 from chatballs.platform.history_retention import cleanup
+from chatballs.conversations.retention_models import RetainedMediaDeletion
+from chatballs.tenancy.database import tenant_atomic
 from chatballs.platform.terms_model import OrganizationTerms
 from chatballs.tenancy.context import TenantContext
 
@@ -84,6 +90,19 @@ class HistoryRetentionTests(TestCase):
         self.assertTrue(message_is_visible(fresh))
         self.assertFalse(message_is_visible(old))
 
+    def test_missing_cloud_terms_hide_history_without_erasing_it(self):
+        old = self.message(days_ago=200)
+        Message.including_tests.filter(pk=old.pk).update(hidden_since=timezone.now() - timedelta(days=40))
+        OrganizationTerms.objects.filter(pk=self.organization.pk).delete()
+        self.assertFalse(message_is_visible(old))
+        self.assertFalse(visible_messages(Message.objects.all(), self.organization.pk).exists())
+        self.assertEqual(cleanup(self.context), 0)
+        old.refresh_from_db()
+        self.assertTrue(old.text)
+        self.assertIsNone(old.content_cleared_at)
+        with override_settings(CHATBALLS_DELIVERY_MODE="SELF_HOSTED"):
+            self.assertTrue(message_is_visible(old))
+
     def test_content_is_cleared_after_thirty_days_hidden(self):
         old = self.message(days_ago=200, text="Секрет")
         self.assertEqual(cleanup(self.context), 0)
@@ -110,3 +129,22 @@ class HistoryRetentionTests(TestCase):
         old.refresh_from_db()
         self.assertIsNone(old.hidden_since)
         self.assertTrue(message_is_visible(old))
+
+    def test_media_survives_rollback_and_is_deleted_after_committed_purge(self):
+        with TemporaryDirectory() as root, override_settings(MEDIA_ROOT=root, DEBUG=True), tenant_atomic(self.context):
+            old = self.message(days_ago=200)
+            old.attachment.save("attachment.txt", ContentFile(b"retention"))
+            key = old.attachment.name
+            storage = old.attachment.storage
+            Message.including_tests.filter(pk=old.pk).update(hidden_since=timezone.now() - timedelta(days=31))
+            with transaction.atomic():
+                self.assertEqual(cleanup(self.context), 1)
+                self.assertTrue(RetainedMediaDeletion.objects.filter(object_key=key).exists())
+                self.assertTrue(storage.exists(key))
+                transaction.set_rollback(True)
+            self.assertFalse(RetainedMediaDeletion.objects.filter(object_key=key).exists())
+            self.assertTrue(storage.exists(key))
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual(cleanup(self.context), 1)
+            self.assertFalse(storage.exists(key))
+            self.assertFalse(RetainedMediaDeletion.objects.filter(object_key=key).exists())

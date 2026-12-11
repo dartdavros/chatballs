@@ -2,15 +2,39 @@
 
 from datetime import timedelta
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from chatballs.ai.external_agents.context_testing import ContextData
 from chatballs.ai.external_agents.history_payloads import cursor
+from chatballs.ai.external_agents.send_guards import request_current
+from chatballs.conversations.message_replies import quoted_content, reply_payload
 from chatballs.conversations.models import Message
+from chatballs.platform.terms_model import OrganizationTerms
+from chatballs.platform.tests.test_organization_terms import terms_snapshot
 
 
 class ContextHistoryTests(ContextData, TestCase):
+    def test_cloud_window_revokes_frozen_history_quotes_and_pending_send(self):
+        old = Message.objects.create(conversation=self.conversation, author_type="OPERATOR", text="restricted")
+        recent = Message.objects.create(conversation=self.conversation, author_type="CONTACT",
+                                        text="recent reply", reply_to=old)
+        row = self.request()
+        work = self.claim()
+        self.assertIsNotNone(work)
+        self.assertIn("restricted", quoted_content(recent, recent.text))
+        Message.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=120))
+        OrganizationTerms.objects.create(organization=self.organization, version=1, snapshot=terms_snapshot())
+        with override_settings(CHATBALLS_DELIVERY_MODE="CLOUD"):
+            recent = Message.objects.select_related("reply_to").get(pk=recent.pk)
+            self.assertEqual(reply_payload(recent), {})
+            self.assertEqual(quoted_content(recent, recent.text), recent.text)
+            self.assertFalse(request_current(work, self.context))
+            page = self.get_page(row)
+            self.assertEqual(page.status_code, 200)
+            self.assertNotIn(b"restricted", page.content)
+            self.assertIn(b"recent reply", page.content)
+
     def get_page(self, row, query=None, *, conversation_id=None):
         return self.client.get(
             f"/api/v1/external-agent/connections/{self.connection.pk}/conversations/{conversation_id or self.conversation.pk}/history/",

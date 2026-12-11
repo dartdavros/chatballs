@@ -11,7 +11,7 @@ from asgiref.sync import async_to_sync
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import connection, transaction
-from django.test import AsyncClient
+from django.test import AsyncClient, override_settings
 from django.utils import timezone
 
 from chatballs.ai.external_agents.file_access import grant_message
@@ -20,6 +20,8 @@ from chatballs.ai.external_agents.file_models import ExternalAgentFile
 from chatballs.ai.external_agents.media_testing import MediaCase
 from chatballs.ai.external_agents.payloads import open_payload
 from chatballs.conversations.models import Message
+from chatballs.platform.terms_model import OrganizationTerms
+from chatballs.platform.tests.test_organization_terms import terms_snapshot
 from chatballs.tenancy.database import tenant_atomic
 from chatballs.tenancy.models import OrganizationStorageUsage
 
@@ -177,6 +179,11 @@ class FileTests(MediaCase):
             unissued_future = grant_message(row, future)
         self.assertEqual(self.download(row, unissued_future["fileId"]).status_code, 404)
         self.assertEqual(self.download(row, record.public_id).status_code, 200)
+        OrganizationTerms.objects.create(organization=self.organization, version=1, snapshot=terms_snapshot())
+        with override_settings(CHATBALLS_DELIVERY_MODE="CLOUD"):
+            self.assertEqual(self.download(row, record.public_id).status_code, 200)
+            Message.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=120))
+            self.assertEqual(self.download(row, record.public_id).status_code, 404)
         old.delete()
         self.assertEqual(self.download(row, record.public_id).status_code, 404)
 

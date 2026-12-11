@@ -11,21 +11,36 @@
 
 from datetime import timedelta
 
+from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 
 from chatballs.conversations.models import Message
-from chatballs.platform.history_access import history_window_start
+from chatballs.conversations.retention_models import RetainedMediaDeletion
+from chatballs.platform.history_access import HistoryTermsPending, history_window_start
+from chatballs.platform.media_retention import drain
+from chatballs.platform.terms_model import OrganizationTerms
 
 # Сколько скрытая переписка остаётся в рабочем хранилище.
 RETENTION_AFTER_HIDING = timedelta(days=30)
 
 
+@transaction.atomic
 def cleanup(context, *, limit=200):
-    start = history_window_start(context.organization_id)
-    if start is None:
+    if settings.CHATBALLS_DELIVERY_MODE != "CLOUD":
+        return 0
+    transaction.on_commit(lambda: drain(context, limit * 2), robust=True)
+    terms = OrganizationTerms.objects.select_for_update().filter(pk=context.organization_id).first()
+    if terms is None:
         return 0
     now = timezone.now()
+    try:
+        start = history_window_start(context.organization_id, now)
+    except HistoryTermsPending:
+        return 0
     messages = Message.including_tests.filter(organization_id=context.organization_id)
+    if start is None:
+        return 0
     # Вернувшиеся в срок (повышение тарифа) открываются сразу и получают срок
     # заново: скрытие перестаёт быть непрерывным.
     messages.filter(
@@ -34,15 +49,14 @@ def cleanup(context, *, limit=200):
     # Вышедшие за срок начинают обратный отсчёт.
     messages.filter(hidden_since__isnull=True, created_at__lt=start).update(hidden_since=now)
     expired = list(
-        messages.filter(
+        messages.select_for_update().filter(
             content_cleared_at__isnull=True, hidden_since__lte=now - RETENTION_AFTER_HIDING,
         ).order_by("hidden_since")[:limit]
     )
-    for message in expired:
-        # Физические файлы удаляем отдельно: storage.delete идемпотентен, а
-        # пустое поле всё равно означало бы «файла нет».
-        message.audio.delete(save=False)
-        message.attachment.delete(save=False)
+    RetainedMediaDeletion.objects.bulk_create([
+        RetainedMediaDeletion(organization_id=context.organization_id, object_key=field.name)
+        for message in expired for field in (message.audio, message.attachment) if field.name
+    ])
     Message.including_tests.filter(pk__in=[message.pk for message in expired]).update(
         text="", content_html="", transcript="", presentation={}, template_snapshot={},
         system_params={}, attachment="", attachment_name="", attachment_content_type="",

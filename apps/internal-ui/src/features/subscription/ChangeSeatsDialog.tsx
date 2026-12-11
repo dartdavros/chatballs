@@ -8,6 +8,8 @@ import { keptIds, toggleSeat } from "./keptSeats";
 import { changeSubscription, withdrawChange, type CloudPlan } from "./management";
 import { money, seatsLabel, type Subscription } from "./model";
 import { SeatQuote } from "./SeatQuote";
+import { QuotePending } from "./QuotePending";
+import { useChangeQuote } from "./useChangeQuote";
 import { SeatSelection } from "./SeatSelection";
 import { SeatsScheduledResult } from "./SeatsScheduledResult";
 
@@ -24,7 +26,7 @@ export function ChangeSeatsDialog({ open, subscription, plan, occupants, onClose
   onScheduled: () => void;
 }) {
   const [value, setValue] = useState(String(subscription.seats));
-  const [chosen, setChosen] = useState<number[]>([]);
+  const [selection, setSelection] = useState<number[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(false);
@@ -35,30 +37,35 @@ export function ChangeSeatsDialog({ open, subscription, plan, occupants, onClose
     if (!open) { setResult(false); return; }
     if (result) return;
     setValue(String(subscription.seats));
-    setChosen(subscription.pending_memberships ?? (occupants ?? []).map((occupant) => occupant.membership_id));
+    setSelection(null);
     setConfirm(false);
     setError("");
-  }, [open, subscription.seats, subscription.pending_memberships, occupants, result]);
+  }, [open, subscription.seats, result]);
 
   const seats = Number(value);
   const valid = seatCount(value) !== null;
   const changed = valid && seats !== subscription.seats;
   const increase = valid && seats > subscription.seats;
   const decrease = valid && seats < subscription.seats;
+  const chosen = selection ?? subscription.pending_memberships ?? (occupants ?? []).map(person => person.membership_id);
   const kept = keptIds(occupants ?? [], chosen);
   const tooMany = decrease && kept.length > seats;
   const unknownPeople = decrease && occupants === null;
 
+  const preview = useChangeQuote(subscription.organization_id,
+    open && !result && valid && changed ? new URLSearchParams({seats: String(seats)}) : undefined);
   async function submit() {
+    if (!preview.quote) return;
     setBusy(true);
     setError("");
     try {
       const outcome = await changeSubscription(subscription.organization_id,
-        decrease ? { seats, memberships: kept } : { seats });
+        { seats, quote_revision: preview.quote.revision, ...(decrease ? {memberships: kept} : {}) });
       if (outcome.outcome === "upgrade" && outcome.order_id) onUpgrade(outcome.order_id);
       else { setResult(true); onScheduled(); }
     } catch {
       setError(t("subscription.manage_failed"));
+      preview.refresh();
     }
     setBusy(false);
   }
@@ -107,10 +114,12 @@ export function ChangeSeatsDialog({ open, subscription, plan, occupants, onClose
             date: fmt.fullDate(subscription.period_end),
             seats: seatsLabel(subscription.pending_seats ?? subscription.seats),
           })}</p>}
-        {valid && changed && plan && <SeatQuote subscription={subscription} plan={plan} seats={seats} />}
+        {valid && changed && plan && (preview.quote
+          ? <SeatQuote subscription={subscription} quote={preview.quote} seats={seats} />
+          : <QuotePending failed={preview.failed} forSeats />)}
         {decrease && occupants !== null && <SeatSelection occupants={occupants} seats={seats} chosen={kept}
           effectiveOn={subscription.period_end}
-          onToggle={(membershipId) => setChosen((current) => toggleSeat(occupants, seats, current, membershipId))} />}
+          onToggle={(membershipId) => setSelection(toggleSeat(occupants, seats, chosen, membershipId))} />}
         {tooMany && <p className="order-error" role="alert">
           {t("subscription.seats_keep_too_many", { seats: fmt.number(seats), chosen: fmt.number(kept.length) })}</p>}
         {unknownPeople && <p className="order-error" role="alert">{t("subscription.seats_people_failed")}</p>}
@@ -142,7 +151,7 @@ export function ChangeSeatsDialog({ open, subscription, plan, occupants, onClose
                 {t("subscription.seats_result_edit")}
               </Button>
             </>
-            : <Button variant="primary" disabled={busy || !changed || tooMany || unknownPeople}
+            : <Button variant="primary" disabled={busy || !changed || tooMany || unknownPeople || !preview.quote}
               onClick={() => void submit()}>
               {increase ? t("subscription.manage_submit_upgrade") : t("subscription.manage_submit_schedule")}
             </Button>}

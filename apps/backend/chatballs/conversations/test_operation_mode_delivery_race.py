@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 from unittest.mock import patch
 
-from django.db import close_old_connections, transaction
+from django.db import close_old_connections, connection as database, transaction
 from django.test import TransactionTestCase
 
 from chatballs.ai.models import AIAgent
@@ -12,7 +12,7 @@ from chatballs.channels.models import Channel
 from chatballs.conversations.ai_reply_delivery import deliver_saved
 from chatballs.conversations.models import Contact, Conversation, Message
 from chatballs.identity.models import HumanUser, Organization, OrganizationMembership
-from chatballs.identity.operation_modes import change_operation_mode, lock_organization
+from chatballs.identity.operation_modes import change_operation_mode, lock_organization, organization_for_delivery
 from chatballs.integrations.models import Integration
 from chatballs.testing import tenant_context_for
 
@@ -33,6 +33,22 @@ class OperationModeDeliveryRaceTests(TransactionTestCase):
         source = Message.objects.create(conversation=conversation, author_type="CONTACT", text="Hi")
         self.organization, self.context = organization, context
         self.conversation, self.source, self.connection = conversation, source, connection
+
+    def test_independent_handoffs_can_read_the_same_organization_concurrently(self):
+        pk = self.organization.pk
+
+        def acquire():
+            try:
+                with transaction.atomic():
+                    with database.cursor() as cursor:
+                        cursor.execute("SET LOCAL lock_timeout = '2s'")
+                    return organization_for_delivery(pk).pk
+            finally:
+                close_old_connections()
+
+        with ThreadPoolExecutor(max_workers=1) as pool, transaction.atomic():
+            organization_for_delivery(pk)
+            self.assertEqual(pool.submit(acquire).result(timeout=5), pk)
 
     def test_switch_waits_for_handoff_and_no_old_retry_starts_after_it(self):
         organization, context = self.organization, self.context

@@ -165,7 +165,8 @@ def plan_chat(
             results=embedding.results,
             latency_ms=embedding.latency_ms,
         )
-    fragments = merge_hits(agent, message, embedding.vector, limit=FRAGMENT_LIMIT)
+    effective_model = embedding.results[0].model if embedding.results else embedding.model
+    fragments = merge_hits(agent, message, embedding.vector, model=effective_model, limit=FRAGMENT_LIMIT)
     job = prepare_chat(
         channel=agent.channel,
         messages=build_turn_messages(

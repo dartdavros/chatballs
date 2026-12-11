@@ -1,21 +1,15 @@
 import { fmt, t } from "../../i18n";
 import { money, seatsLabel, type Subscription } from "./model";
-import { incomingFor, monthlyPrice, type CloudPlan } from "./management";
-import { dueNow, periodicContacts, remainingShare } from "./quote";
+import type { ChangeQuote } from "./useChangeQuote";
 
 // «Стоимость и дата изменения» кадра 22: доплата за оставшуюся часть периода,
 // стоимость полного месяца, дата продления и объём обращений.
-export function SeatQuote({ subscription, plan, seats }: {
+export function SeatQuote({ subscription, quote, seats }: {
   subscription: Subscription;
-  plan: CloudPlan;
+  quote: ChangeQuote;
   seats: number;
 }) {
   const increase = seats > subscription.seats;
-  const share = remainingShare(subscription.period_start, subscription.period_end, new Date());
-  const currentMonthly = monthlyPrice(plan, subscription.seats);
-  const targetMonthly = monthlyPrice(plan, seats);
-  const monthlyContacts = incomingFor(plan, seats);
-  const periodContacts = periodicContacts(incomingFor(plan, subscription.seats), monthlyContacts, share, subscription.incoming_volume ?? undefined);
   return <section className="seats-quote" aria-label={t("subscription.quote_label")} aria-live="polite">
     <div className="seats-price-line">
       <div>
@@ -24,14 +18,14 @@ export function SeatQuote({ subscription, plan, seats }: {
           ? t("subscription.quote_due_text", { seats: seatsLabel(seats - subscription.seats) })
           : t("subscription.quote_scheduled_text", { date: fmt.fullDate(subscription.period_end) })}</p>
       </div>
-      {increase && <strong className="seats-due">{money(dueNow(currentMonthly, targetMonthly, share))}</strong>}
+      {increase && <strong className="seats-due">{money(quote.due_now)}</strong>}
     </div>
     <dl className="billing-period">
       <div>
         <dt>{increase ? t("subscription.quote_full_month") : t("subscription.quote_next_payment")}</dt>
-        <dd><strong>{t("subscription.per_month_amount", { amount: money(targetMonthly) })}</strong>
+        <dd><strong>{t("subscription.per_month_amount", { amount: money(quote.monthly_price) })}</strong>
           <small>{t("subscription.quote_seats_price", {
-            seats: seatsLabel(seats), price: money(plan.seat_price),
+            seats: seatsLabel(seats), price: money(quote.seat_price),
           })}</small></dd>
       </div>
       <div>
@@ -40,15 +34,15 @@ export function SeatQuote({ subscription, plan, seats }: {
           <small>{increase ? t("subscription.quote_date_kept")
             : t("subscription.quote_date_current", { seats: seatsLabel(subscription.seats) })}</small></dd>
       </div>
-      {plan.incoming_basis === "seat" && (increase
+      {quote.incoming_basis === "seat" && (increase
         ? <div>
           <dt>{t("subscription.quote_period_volume")}</dt>
-          <dd>{t("subscription.quote_period_volume_text", { count: fmt.number(periodContacts) })}
-            <small>{t("subscription.quote_period_volume_note", { count: fmt.number(monthlyContacts) })}</small></dd>
+          <dd>{t("subscription.quote_period_volume_text", { count: fmt.number(quote.period_contacts) })}
+            <small>{t("subscription.quote_period_volume_note", { count: fmt.number(quote.monthly_contacts) })}</small></dd>
         </div>
         : <div>
           <dt>{t("subscription.quote_next_volume")}</dt>
-          <dd>{fmt.number(monthlyContacts)}<small>{t("subscription.quote_next_volume_note")}</small></dd>
+          <dd>{fmt.number(quote.monthly_contacts)}<small>{t("subscription.quote_next_volume_note")}</small></dd>
         </div>)}
     </dl>
   </section>;

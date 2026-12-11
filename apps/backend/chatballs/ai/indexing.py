@@ -19,18 +19,21 @@ def _store_fragments(*, organization, chunks: list[str], **source) -> list[Knowl
             model=settings.CHATBALLS_AI_EMBEDDING_MODEL,
             purpose="knowledge_index",
         )
-        vectors = [result.vector for result in embeddings]
     except ProviderError:
-        vectors = [None] * len(chunks)
+        embeddings = []
+    # A partial response cannot be associated reliably with the input batch.
+    # Keep every text chunk available for lexical retrieval.
+    results = embeddings if len(embeddings) == len(chunks) else [None] * len(chunks)
     fragments = [
         KnowledgeFragment(
             organization=organization,
             chunk_index=index,
             content=chunk,
-            embedding=vector,
+            embedding=result.vector if result else None,
+            embedding_model=result.model if result else "",
             **source,
         )
-        for index, (chunk, vector) in enumerate(zip(chunks, vectors, strict=False))
+        for index, (chunk, result) in enumerate(zip(chunks, results, strict=True))
     ]
     return KnowledgeFragment.objects.bulk_create(fragments)
 

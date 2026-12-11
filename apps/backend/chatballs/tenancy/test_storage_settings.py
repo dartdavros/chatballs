@@ -5,6 +5,7 @@ from __future__ import annotations
 from tempfile import TemporaryDirectory
 from unittest import mock
 
+from django.core.exceptions import ImproperlyConfigured
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage, storages
 from django.test import TestCase, override_settings
@@ -70,6 +71,22 @@ class StorageSettingsTests(TestCase):
         with tenant_atomic(self.organization.id):
             storages["default"].save(self.key, ContentFile(b"local"))
         self.assertTrue((__import__("pathlib").Path(self.media.name) / self.key).exists())
+
+    @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD", DEBUG=False)
+    def test_cloud_refuses_local_media_writes_without_losing_legacy_read_access(self):
+        from pathlib import Path
+
+        with tenant_atomic(self.organization.id):
+            storage = storages["default"]
+            with self.assertRaises(ImproperlyConfigured):
+                storage.save(self.key, ContentFile(b"new"))
+            self.assertFalse((Path(self.media.name) / self.key).exists())
+            with override_settings(DEBUG=True):
+                storage.save(self.key, ContentFile(b"existing"))
+            with self.assertRaises(ImproperlyConfigured):
+                storage.open(self.key, "wb")
+            with storage.open(self.key, "rb") as media:
+                self.assertEqual(media.read(), b"existing")
 
     def test_s3_from_settings_and_reads_legacy_local_files(self) -> None:
         with tenant_atomic(self.organization.id):

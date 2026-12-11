@@ -15,7 +15,7 @@ from __future__ import annotations
 import logging
 
 from django.conf import settings
-from django.core.exceptions import SuspiciousFileOperation
+from django.core.exceptions import ImproperlyConfigured, SuspiciousFileOperation
 from django.core.files.storage import FileSystemStorage, Storage
 from django.utils.deconstruct import deconstructible
 
@@ -53,6 +53,10 @@ def local_storage() -> FileSystemStorage:
     return FileSystemStorage(location=settings.MEDIA_ROOT)
 
 
+def shared_media_required():
+    return settings.CHATBALLS_DELIVERY_MODE == "CLOUD" and not settings.DEBUG
+
+
 class _DynamicStorage(Storage):
     """Делегирует операции текущему бэкенду из настроек инстанса."""
 
@@ -71,10 +75,12 @@ class _DynamicStorage(Storage):
         type(self)._s3_cache = (config, backend)
         return backend
 
-    def _active(self):
+    def _active(self, *, write=False):
         from chatballs.tenancy import storage_settings
 
         config = storage_settings.current_config()
+        if write and shared_media_required() and not config.is_s3:
+            raise ImproperlyConfigured("Chatballs Cloud requires shared S3 storage for media writes.")
         return self._s3(config) if config.is_s3 else local_storage()
 
     def _secondary(self):
@@ -116,10 +122,12 @@ class _DynamicStorage(Storage):
 
     # --- Storage API ---------------------------------------------------------
     def _open(self, name, mode="rb"):
+        if shared_media_required() and any(flag in mode for flag in "wax+"):
+            return self._active(write=True).open(name, mode)
         return self._reader_for(name).open(name, mode)
 
     def _save(self, name, content):
-        return self._active().save(name, content)
+        return self._active(write=True).save(name, content)
 
     def open(self, name, mode="rb"):
         self._guard(name)
@@ -127,7 +135,7 @@ class _DynamicStorage(Storage):
 
     def save(self, name, content, max_length=None):
         self._guard(name)
-        return self._active().save(name, content, max_length=max_length)
+        return self._active(write=True).save(name, content, max_length=max_length)
 
     def delete(self, name):
         self._guard(name)
@@ -181,6 +189,17 @@ class _DynamicStorage(Storage):
 class DynamicTenantStorage(_DynamicStorage):
     def _guard(self, name: str) -> None:
         _assert_tenant_key(name)
+
+    def delete_retained(self, name):
+        """A retention task finishes only after all configured stores acknowledge deletion."""
+        self._guard(name)
+        if name.startswith("/") or "\\" in name or any(part in ("", ".", "..") for part in name.split("/")):
+            raise SuspiciousFileOperation("Invalid retention object key")
+        active = self._active()
+        secondary = self._secondary()
+        for storage in (active, secondary):
+            if storage is not None:
+                storage.delete(name)
 
 
 @deconstructible

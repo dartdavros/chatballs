@@ -19,6 +19,7 @@ from chatballs.conversations.transfer_transition import (
 from chatballs.i18n import t
 from chatballs.notifications.models import NotificationAudience, NotificationType
 from chatballs.notifications.services import notify
+from chatballs.platform.terms_access import require_feature
 from chatballs.tenancy.context import TenantActorKind, TenantContext
 from chatballs.tenancy.database import tenant_atomic
 
@@ -116,6 +117,8 @@ def move_conversation(*, context, conversation_id, group):
     require_conversation_action(context, conversation, "conversations.transfer")
     if group is not None and group.organization_id != context.organization_id:
         raise Conversation.DoesNotExist
+    if group is not None and group.pk != conversation.group_id:
+        require_feature(context.organization_id, "group_queues", "settings.queue_policy_forbidden")
     conversation.group = group
     conversation.save(update_fields=["group"])
     return conversation

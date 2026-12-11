@@ -2,11 +2,10 @@
 
 from chatballs.ai.external_agents.delivery_models import ExternalAgentDeliveryItem
 from chatballs.ai.external_agents.file_access import grant_message
+from chatballs.ai.external_agents.history_access import sources
 from chatballs.ai.external_agents.payloads import utc
-from chatballs.conversations.audience_managers import without_suppressed
 from chatballs.conversations.message_replies import quoted_content
 from chatballs.conversations.models import (
-    Message,
     MessageAuthor,
     MessageKind,
     TranscriptStatus,
@@ -62,10 +61,9 @@ def trigger_payload(message, seed, row=None):
 
 
 def history_messages(row):
-    messages = list(without_suppressed(Message.including_tests.filter(
-        conversation_id=row.conversation_id, organization_id=row.conversation.organization_id,
+    messages = list(sources(row.organization_id, row.conversation_id).filter(
         author_type__in=AUTHORS,
-    ).exclude(author_type=MessageAuthor.CONTACT, pk__gte=row.trigger_id)))
+    ).exclude(author_type=MessageAuthor.CONTACT, pk__gte=row.trigger_id))
     replies = {item.message_id: (item.delivery.request.sequence, item.position)
                for item in ExternalAgentDeliveryItem.objects.filter(
                    delivery__request__conversation_id=row.conversation_id,

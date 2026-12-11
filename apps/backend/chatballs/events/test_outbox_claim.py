@@ -1,9 +1,11 @@
 """Очередь событий: порядок внутри агрегата и возврат зависших."""
 
 from datetime import timedelta
+from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
 
-from django.test import TestCase
+from django.db import connections, transaction
+from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
 from chatballs.events.models import EventOwnership, OutboxEvent, OutboxStatus
@@ -56,6 +58,19 @@ class OutboxClaimTests(TestCase):
         self.assertIsNotNone(claim_next_outbox_event())
         self.assertIsNotNone(claim_next_outbox_event())
 
+    def test_retry_backoff_blocks_only_the_same_aggregate(self):
+        first = self._event("7")
+        second = self._event("7")
+        other = self._event("8")
+        claimed = claim_next_outbox_event()
+        self.assertEqual(claimed.pk, first.pk)
+        self.assertTrue(mark_retry(claimed, "delivery unavailable"))
+        self.assertEqual(claim_next_outbox_event().pk, other.pk)
+        self.assertIsNone(claim_next_outbox_event())
+        OutboxEvent.objects.filter(pk=first.pk).update(next_attempt_at=timezone.now())
+        self.assertTrue(mark_processed(claim_next_outbox_event()))
+        self.assertEqual(claim_next_outbox_event().pk, second.pk)
+
     def test_stale_processing_returns_to_the_queue(self) -> None:
         # Процесс упал между взятием события и записью результата: без
         # возврата оно осталось бы в работе навсегда, а вместе с ним встал бы
@@ -84,3 +99,24 @@ class OutboxClaimTests(TestCase):
         self.assertTrue(mark_processed(current))
         current.refresh_from_db()
         self.assertEqual(current.status, OutboxStatus.PROCESSED)
+
+
+class ConcurrentOutboxClaimTests(TransactionTestCase):
+    def test_locked_head_does_not_allow_a_second_consumer_to_overtake(self):
+        def claim_in_another_session():
+            try:
+                return claim_next_outbox_event().pk
+            finally:
+                connections.close_all()
+
+        def event(aggregate):
+            return OutboxEvent.objects.create(aggregate_type="Release", aggregate_id=aggregate, event_type="changed")
+
+        first = event("one")
+        event("one")
+        independent = event("two")
+        with mock.patch("chatballs.events.services.OUTBOX_DB", "default"), ThreadPoolExecutor(1) as pool:
+            with transaction.atomic():
+                OutboxEvent.objects.select_for_update().get(pk=first.pk)
+                self.assertEqual(pool.submit(claim_in_another_session).result(timeout=15), independent.pk)
+            self.assertEqual(claim_next_outbox_event().pk, first.pk)

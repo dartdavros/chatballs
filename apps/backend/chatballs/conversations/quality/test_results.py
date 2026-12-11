@@ -1,15 +1,35 @@
 from django.db import DatabaseError, transaction
+from django.utils import timezone
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
 from chatballs.identity.models import EmployeeRole
 from chatballs.tenancy.context import TenantContext
 
 from .corrections import append_quality_correction
+from .jobs import finish_quality_job, start_quality_job
 from .models import QualityCorrection, QualityJob, QualityJobOperation
 from .test_base import QualityTestBase
 
 
 class ResultTests(QualityTestBase):
+    def test_purge_erases_generated_prose_from_completed_and_inflight_jobs(self):
+        self.configure()
+        message = self.message(text="Original content")
+        first, inflight = self.job(), self.job()
+        data = {"conclusions": [{"code": "resolution", "value": 1, "messageIds": [message.pk],
+                                 "explanation": message.text, "recommendations": [message.text]}]}
+        for job in (first, inflight):
+            start_quality_job(context=self.context, job_id=job.pk)
+        finish_quality_job(context=self.context, job_id=first.pk, validated_result=data)
+        message.content_cleared_at, message.text = timezone.now(), ""
+        message.save(update_fields=["content_cleared_at", "text"])
+        finish_quality_job(context=self.context, job_id=inflight.pk, validated_result=data)
+        for job in (first, inflight):
+            job.refresh_from_db()
+            self.assertEqual(job.history_snapshot, [])
+            self.assertEqual(job.result.data, {"conclusions": [{"code": "resolution", "value": 1,
+                             "messageIds": [message.pk], "explanation": "", "recommendations": []}]})
+
     def correction(self, result, **changes):
         return append_quality_correction(**{
             "context": self.context, "result_id": result.pk, "expected_revision": 0,

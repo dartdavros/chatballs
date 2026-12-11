@@ -7,6 +7,7 @@ from chatballs.i18n import t
 from chatballs.identity.group_models import EmployeeGroup
 from chatballs.identity.models import OrganizationMembership
 from chatballs.identity.policy import MANAGEMENT_ROLES
+from chatballs.platform.terms_access import feature_enabled, require_feature
 
 DEFAULT_RING_SECONDS = 20
 DEFAULT_WAIT_SECONDS = 120
@@ -29,7 +30,7 @@ class CallQueuePolicy:
 
 def call_queue_policy(integration):
     data = (integration.config or {}).get("callQueue") or {}
-    ids = data.get("groupIds", [])
+    ids = data.get("groupIds", []) if feature_enabled(integration.organization_id, "group_queues") else []
     existing = set(EmployeeGroup.objects.filter(organization_id=integration.organization_id, pk__in=ids)
                    .values_list("pk", flat=True)) if ids else set()
     return CallQueuePolicy(
@@ -41,6 +42,8 @@ def call_queue_policy(integration):
 
 def routable_groups(integration):
     groups = EmployeeGroup.objects.filter(organization_id=integration.organization_id)
+    if not feature_enabled(integration.organization_id, "group_queues"):
+        return groups.none()
     channel_group = integration.channel.group_id if integration.channel_id else None
     if not channel_group:
         return groups
@@ -67,4 +70,6 @@ def validated_call_queue(data, organization_id):
         or EmployeeGroup.objects.filter(organization_id=organization_id, pk__in=groups).count() != len(groups)
     ):
         raise ValidationError({"detail": t("calls.queue_invalid_groups")})
+    if groups:
+        require_feature(organization_id, "group_queues", "settings.queue_policy_forbidden")
     return CallQueuePolicy(tuple(groups), ring, wait).payload()

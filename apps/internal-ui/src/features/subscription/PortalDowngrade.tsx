@@ -6,6 +6,7 @@ import { SelectField } from "../../shared/form-controls";
 import { EmptyState, LoadingState } from "../../shared/ui";
 import { Button } from "../../shared/ui-controls";
 import { failureOf } from "./api";
+import type { ChangeQuote } from "./useChangeQuote";
 import { changeSubscription, fetchPlans, type CloudPlan } from "./management";
 import type { Subscription } from "./model";
 import { DowngradeQuote, DowngradeResult, HistoryTerm, PortalEffects } from "./PortalDowngradeTerms";
@@ -14,7 +15,7 @@ import "./portal-downgrade.css";
 
 type Portal = { id: number; name: string };
 export type DowngradeStep = "quote" | "choose" | "result";
-type Data = { base: CloudPlan; portals: Portal[] };
+type Data = { base: CloudPlan; portals: Portal[]; quote?: ChangeQuote };
 type View = { data: Data } | { error: "error" | "denied" | "missing" } | null;
 
 const actionAccent = {
@@ -46,19 +47,21 @@ export function PortalDowngrade({ subscription, organizationName, accountId, ste
   const card = confirmed || applying ? (applied ? "base-active-card" : "scheduled-card") :
     step === "quote" ? "downgrade-card" : "keep-portal-card";
 
+  const requiresQuote = step !== "result" && subscription.plan === "team";
   useEffect(() => {
     let active = true;
     setView(null);
     Promise.all([
       fetchPlans(organization),
+      requiresQuote ? api<ChangeQuote>(`/workspace/v1/cloud/organizations/${organization}/change/?plan=base`) : undefined,
       api<{ items: Portal[] }>("/api/v1/organizations/" + organization + "/management-session/portals/"),
-    ]).then(([plans, portals]) => {
+    ]).then(([plans, quote, portals]) => {
       if (!active) return;
       const base = plans.items.find(plan => plan.code === "base");
-      setView(base ? { data: { base, portals: portals.items } } : { error: "missing" });
+      setView(base ? { data: { base, portals: portals.items, quote } } : { error: "missing" });
     }).catch(error => { if (active) setView({ error: failureOf(error) }); });
     return () => { active = false; };
-  }, [organization, attempt]);
+  }, [organization, attempt, requiresQuote]);
 
   useEffect(() => {
     if (step !== "result" || applied) return;
@@ -81,22 +84,24 @@ export function PortalDowngrade({ subscription, organizationName, accountId, ste
   }
 
   async function schedule(portal?: Portal) {
+    if (!data?.quote) return;
     setBusy(true);
     setFailed(false);
     try {
-      await changeSubscription(organization, { plan: "base", ...(portal ? { portal_id: portal.id } : {}) });
+      await changeSubscription(organization, { plan: "base", quote_revision: data.quote.revision, ...(portal ? { portal_id: portal.id } : {}) });
       sessionStorage.removeItem(draftKey);
       setDraft("");
       await refresh();
       navigate(portal ? "result" : null);
     } catch {
       setFailed(true);
+      retry(value => value + 1);
     } finally {
       setBusy(false);
     }
   }
 
-  const seats = subscription.pending_seats ?? subscription.seats;
+  const seats = data?.quote?.seats ?? subscription.pending_seats ?? subscription.seats;
   const error = failed && <p className="order-error" role="alert">{t("subscription.manage_failed")}</p>;
   return <div className="subscription-page subscription-transition portal-downgrade" style={actionAccent}>
     <header className="settings-head"><div><h2>{title}</h2>
@@ -107,14 +112,14 @@ export function PortalDowngrade({ subscription, organizationName, accountId, ste
         : "error" in view ? <><EmptyState title={t(view.error === "denied" ? "subscription.denied" :
           view.error === "missing" ? "subscription.not_found" : "subscription.load_failed")} />
           {view.error === "error" && <Button variant="secondary" onClick={() => retry(value => value + 1)}>{t("common.try_again")}</Button>}</>
-        : confirmed && saved ? <DowngradeResult subscription={subscription} base={view.data.base}
+        : confirmed && saved && (applied || subscription.pending_price != null) ? <DowngradeResult subscription={subscription} base={view.data.base}
           portalName={saved.name} otherCount={view.data.portals.length - 1} applied={applied} openDialogs={openDialogs} />
-        : step === "result" || !available ? <><EmptyState title={t("subscription.not_found")} />
+        : step === "result" || !available || !view.data.quote ? <><EmptyState title={t("subscription.not_found")} />
           <Button variant="secondary" onClick={() => navigate(null)}>{t("subscription.portal_back_subscription")}</Button></>
         : step === "quote" ? <DowngradeQuote subscription={subscription} base={view.data.base} count={view.data.portals.length}
-          seats={seats} busy={busy} error={error} back={() => navigate(null)}
+          seats={seats} amount={view.data.quote.monthly_price} busy={busy} error={error} back={() => navigate(null)}
           next={() => view.data.portals.length > 1 ? navigate("choose") : void schedule(view.data.portals[0])} />
-        : <><DowngradeSummary plan={view.data.base} seats={seats} starts={end}
+        : <><DowngradeSummary plan={view.data.base} seats={seats} amount={view.data.quote.monthly_price} starts={end}
           note={t("subscription.portal_choice_note")} />
           <div className="order-payment">
             <SelectField label={t("subscription.portal_field")} value={selected ? draft : ""}

@@ -1,7 +1,7 @@
 """Organization-wide autonomous conversation policy and serialized transitions."""
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import models, transaction
+from django.db import connections, models, transaction
 
 from chatballs.i18n import t
 
@@ -16,6 +16,21 @@ def lock_organization(organization_id):
     from chatballs.identity.models import Organization
 
     return Organization.objects.select_for_update(no_key=True).get(pk=organization_id)
+
+
+def organization_for_delivery(organization_id):
+    """Concurrent handoffs may share the mode gate. Writers still wait until delivery commits."""
+    from chatballs.identity.models import Organization
+
+    db = connections[Organization.objects.db]
+    if not db.in_atomic_block:
+        raise RuntimeError("AI delivery requires a tenant transaction")
+    table = db.ops.quote_name(Organization._meta.db_table)
+    with db.cursor() as cursor:
+        cursor.execute(f"SELECT id FROM {table} WHERE id = %s FOR SHARE", [organization_id])
+        if cursor.fetchone() is None:
+            raise Organization.DoesNotExist
+    return Organization.objects.get(pk=organization_id)
 
 
 def autonomous_allowed(channel, *, organization, connection=None, conversation=None):

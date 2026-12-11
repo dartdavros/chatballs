@@ -1,6 +1,6 @@
 from django.conf import settings
-from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
-from django.db.models import Q
+from django.contrib.postgres.search import SearchQuery, SearchRank
+from django.db.models import F, Q
 from pgvector.django import CosineDistance
 
 from chatballs.ai.agent_knowledge import (
@@ -11,6 +11,7 @@ from chatballs.ai.invocation import embed_texts
 from chatballs.ai.models import AIAgent, KnowledgeFragment
 from chatballs.ai.provider.base import ProviderError
 from chatballs.ai.pseudonymization import Pseudonymizer
+from chatballs.ai.search_fields import knowledge_search_config
 
 
 def _agent_fragments(agent: AIAgent):
@@ -25,21 +26,24 @@ def _agent_fragments(agent: AIAgent):
 def lexical_search(agent: AIAgent, query: str, *, limit: int = 5) -> list[KnowledgeFragment]:
     if not query.strip():
         return []
-    search_query = SearchQuery(query, search_type="websearch")
+    search_query = SearchQuery(query, search_type="websearch", config=knowledge_search_config())
     return list(
         _agent_fragments(agent)
-        .annotate(rank=SearchRank(SearchVector("content"), search_query))
+        .filter(search_document=search_query)
+        .annotate(rank=SearchRank(F("search_document"), search_query))
         .filter(rank__gt=0)
-        .order_by("-rank")[:limit]
+        .order_by("-rank", "pk")[:limit]
     )
 
 
 def semantic_search(
-    agent: AIAgent, query_vector: list[float], *, limit: int = 5
+    agent: AIAgent, query_vector: list[float], *, model: str | None = None, limit: int = 5
 ) -> list[KnowledgeFragment]:
     return list(
         _agent_fragments(agent)
-        .filter(embedding__isnull=False)
+        .filter(embedding__isnull=False, embedding_dimensions=len(query_vector),
+                embedding_model=model if model is not None else settings.CHATBALLS_AI_EMBEDDING_MODEL)
+        .exclude(embedding_model="")
         .order_by(CosineDistance("embedding", query_vector))[:limit]
     )
 
@@ -49,6 +53,7 @@ def merge_hits(
     query: str,
     query_vector: list[float] | None,
     *,
+    model: str | None = None,
     limit: int = 5,
 ) -> list[KnowledgeFragment]:
     """Оба поиска и их склейка — шаг в транзакции, без обращений наружу.
@@ -57,7 +62,7 @@ def merge_hits(
     сеть, и держать ради него транзакцию незачем. Без вектора остаётся
     лексический поиск: знания находятся хуже, но находятся.
     """
-    semantic = semantic_search(agent, query_vector, limit=limit) if query_vector else []
+    semantic = semantic_search(agent, query_vector, model=model, limit=limit) if query_vector else []
     lexical = lexical_search(agent, query, limit=limit)
     seen = {fragment.id for fragment in semantic}
     merged = semantic + [fragment for fragment in lexical if fragment.id not in seen]
@@ -82,13 +87,15 @@ class KnowledgeRetriever:
         # Семантический поиск опционален: если провайдер не даёт эмбеддинги —
         # работаем на лексическом (Postgres FTS), не падая.
         try:
-            query_vector = embed_texts(
+            results = embed_texts(
                 channel=agent.channel,
                 texts=[query],
                 model=settings.CHATBALLS_AI_EMBEDDING_MODEL,
                 purpose="retrieval_query",
                 pseudonymizer=pseudonymizer,
-            )[0].vector
+            )
         except ProviderError:
-            query_vector = None
-        return merge_hits(agent, query, query_vector, limit=limit)
+            results = []
+        result = results[0] if results else None
+        return merge_hits(agent, query, result.vector if result else None,
+                          model=result.model if result else None, limit=limit)

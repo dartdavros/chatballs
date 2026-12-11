@@ -14,7 +14,7 @@ import uuid
 from dataclasses import dataclass
 
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import ProgrammingError, models
 from django.utils import timezone
 
 from chatballs.i18n import t
@@ -130,7 +130,11 @@ def current_config() -> StorageConfig:
 def _load_config() -> StorageConfig:
     try:
         row = StorageSettings.objects.filter(pk=StorageSettings.SINGLETON_PK).first()
-    except Exception:  # таблицы ещё нет (первые миграции) — локальный диск
+    except ProgrammingError as error:
+        # A first installation can request storage before its table exists.
+        # Connection, permission and decryption errors must reach the caller.
+        if getattr(error.__cause__, "sqlstate", None) != "42P01":
+            raise
         return LOCAL_CONFIG
     if row is None:
         return LOCAL_CONFIG
@@ -203,10 +207,14 @@ def probe_s3(config: StorageConfig) -> None:
     key = f"chatballs-probe/{uuid.uuid4()}.txt"
     try:
         storage = build_s3_storage(config, probe=True)
-        stored = storage.save(key, ContentFile(b"chatballs storage probe"))
-        if not storage.exists(stored):
-            raise ValidationError({"s3Bucket": t("settings.object_written_not_readable")})
-        storage.delete(stored)
+        payload = b"chatballs storage probe"
+        stored = storage.save(key, ContentFile(payload))
+        try:
+            with storage.open(stored, "rb") as obj:
+                if obj.read(len(payload) + 1) != payload:
+                    raise ValidationError({"s3Bucket": t("settings.object_written_not_readable")})
+        finally:
+            storage.delete(stored)
     except ValidationError:
         raise
     except Exception as error:  # boto/botocore ошибки разнообразны — показываем текст

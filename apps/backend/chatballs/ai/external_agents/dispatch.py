@@ -11,6 +11,7 @@ from chatballs.ai.external_agents.adapter import clean_address
 from chatballs.ai.external_agents.context import prepare
 from chatballs.ai.external_agents.contracts import parse
 from chatballs.ai.external_agents.handoff import handoff
+from chatballs.ai.external_agents.history_access import request_history_permitted
 from chatballs.ai.external_agents.ingress import Conflict, accept
 from chatballs.ai.external_agents.json_payloads import dumps
 from chatballs.ai.external_agents.payloads import open_payload
@@ -70,6 +71,9 @@ def claim(context, conversation_id):
               transfer=expired and applicable(row, context, deadline=False))
         return None
     if row.next_at > now or row.lease_until and row.lease_until > now:
+        return None
+    if not request_history_permitted(row):
+        abort(row, conversation, context, "history_content_unavailable")
         return None
     if not row.snapshot_ciphertext and row.trigger.kind == "voice":
         from chatballs.ai.external_agents.voice import claim_voice

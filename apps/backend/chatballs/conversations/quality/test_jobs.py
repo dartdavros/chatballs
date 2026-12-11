@@ -45,6 +45,14 @@ class JobTests(QualityTestBase):
         job.refresh_from_db()
         self.assertEqual(job.history_snapshot, original)
 
+        # A normal edit preserves immutable evidence. Erasing the source under
+        # cloud retention removes its copy while preserving every other entry.
+        public[0].content_cleared_at = timezone.now()
+        public[0].text = ""
+        public[0].save(update_fields=["content_cleared_at", "text"])
+        job.refresh_from_db()
+        self.assertEqual(job.history_snapshot, original[1:])
+
     def test_redelivery_is_idempotent_and_explicit_repeat_is_new_revision(self):
         self.configure()
         message = self.message()

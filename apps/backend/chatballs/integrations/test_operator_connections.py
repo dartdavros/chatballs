@@ -37,6 +37,16 @@ class OperatorConnectionTests(TestCase):
             "groupId": self.group.pk, **kwargs,
         }, format="json")
 
+    @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
+    def test_pilot_cannot_create_a_connection_routed_to_a_group(self):
+        from chatballs.platform.terms_model import OrganizationTerms
+        from chatballs.platform.tests.test_organization_terms import terms_snapshot
+
+        OrganizationTerms.objects.create(organization=self.organization, version=1, snapshot=terms_snapshot())
+        self.assertEqual(self.create("WEB").status_code, 403)
+        self.assertFalse(Integration.objects.filter(organization=self.organization).exists())
+        self.assertEqual(self.create("WEB", groupId=None).status_code, 201)
+
     def test_supported_connections_create_independent_routes_without_agents(self):
         ids = set()
         for provider in ["TELEGRAM", "MAX", "VK", "EMAIL", "WEB"]:

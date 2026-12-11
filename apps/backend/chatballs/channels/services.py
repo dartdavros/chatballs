@@ -13,6 +13,7 @@ from chatballs.channels.models import Channel
 from chatballs.i18n import t
 from chatballs.identity.group_models import EmployeeGroup
 from chatballs.integrations.models import Integration, IntegrationKind
+from chatballs.platform.terms_access import require_feature
 from chatballs.tenancy.context import TenantContext
 
 # SPEC §3.1: slug 1-64, входит в embed-URL web-виджета и после создания immutable.
@@ -85,6 +86,7 @@ def _group_for_channel(
 ) -> EmployeeGroup | None:
     if group_id is None:
         return None
+    require_feature(context.organization_id, "group_queues", "settings.queue_policy_forbidden")
     try:
         return EmployeeGroup.objects.get(
             id=group_id,

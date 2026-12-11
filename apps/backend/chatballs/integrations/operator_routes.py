@@ -32,10 +32,12 @@ def update_operator_group(context, integration, group_id):
     channel = integration.channel
     if channel is None:
         raise ValidationError({"groupId": t("channels.not_found")})
+    if group_id == channel.group_id:
+        return
     group = _group_for_channel(context=context, group_id=group_id)
     # Shared route edits require the existing agent/route form: never present
     # this as an independent property of one connection.
-    if channel.connections.exclude(pk=integration.pk).exists() and channel.group_id != (group.pk if group else None):
+    if channel.connections.exclude(pk=integration.pk).exists():
         raise ValidationError({"groupId": t("settings.connection_group_shared")})
     channel.group = group
     channel.save(update_fields=["group"])

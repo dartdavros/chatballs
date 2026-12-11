@@ -6,7 +6,8 @@ from django.utils import timezone
 
 from chatballs.ai.external_agents.file_models import ExternalAgentFile, ExternalAgentFileGrant
 from chatballs.ai.external_agents.file_validation import metadata
-from chatballs.conversations.models import Message, MessageKind
+from chatballs.ai.external_agents.history_access import sources
+from chatballs.conversations.models import MessageKind
 
 
 def content(record, caption=""):
@@ -56,8 +57,9 @@ def load(session, file_id):
     if not own and not issued:
         raise Http404
     if not record.owned:
-        message = Message.including_tests.filter(pk=record.source_message_id, conversation_id=session.conversation_id,
-                                         kind=MessageKind.FILE, audio="", attachment=record.file.name).first()
+        message = sources(session.organization_id, session.conversation_id).filter(
+            pk=record.source_message_id, kind=MessageKind.FILE, audio="", attachment=record.file.name,
+        ).first()
         if message is None:
             raise Http404
     if not record.file or "/voice/" in record.file.name or not default_storage.exists(record.file.name):

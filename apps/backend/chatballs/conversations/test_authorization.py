@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from chatballs.channels.models import Channel
 from chatballs.conversations.models import Contact, Conversation
@@ -136,5 +136,18 @@ class ConversationVisibilityTests(TestCase):
             format="json",
         )
         self.assertEqual(cleared.status_code, 200)
+        self.shared_conversation.refresh_from_db()
+        self.assertIsNone(self.shared_conversation.group_id)
+
+    @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
+    def test_pilot_cannot_move_a_shared_dialog_to_a_group(self):
+        from chatballs.platform.terms_model import OrganizationTerms
+        from chatballs.platform.tests.test_organization_terms import terms_snapshot
+
+        OrganizationTerms.objects.create(organization=self.organization, version=1, snapshot=terms_snapshot())
+        self.client.force_authenticate(self.owner.user)
+        path = f"/api/v1/conversations/{self.shared_conversation.id}/group/"
+        response = self.client.post(path, {"groupId": self.support.pk}, format="json")
+        self.assertEqual(response.status_code, 403)
         self.shared_conversation.refresh_from_db()
         self.assertIsNone(self.shared_conversation.group_id)

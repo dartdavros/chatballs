@@ -1,3 +1,4 @@
+from chatballs.conversations.retention_models import RetainedMediaDeletion as RetainedMediaDeletion
 from chatballs.conversations.assignment_policy import AssignmentPolicy as AssignmentPolicy
 from chatballs.conversations.comment_models import (
     ConversationComment as ConversationComment,

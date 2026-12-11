@@ -8,6 +8,7 @@ from django.utils import timezone
 from chatballs.ai.external_agents.config_models import ExternalAgentConnection
 from chatballs.ai.external_agents.delivery_models import ExternalAgentDeliveryItem
 from chatballs.ai.external_agents.formatted_replies import TemplateConflict
+from chatballs.ai.external_agents.history_access import request_history_permitted
 from chatballs.ai.external_agents.normalization import current as content_current
 from chatballs.ai.external_agents.request_models import ExternalAgentRequest
 from chatballs.ai.external_agents.state import applicable, lock_conversation
@@ -26,7 +27,7 @@ def request_handoff(work, context):
         permitted = (row.active and row.fence == work.fence
                 and row.state in ("dispatching", "accepted", "processing")
                 and row.lease_until is not None and row.lease_until > timezone.now()
-                and applicable(row, context))
+                and applicable(row, context) and request_history_permitted(row))
         if not permitted:
             raise ProviderRejected("autonomous turn cancelled")
         yield

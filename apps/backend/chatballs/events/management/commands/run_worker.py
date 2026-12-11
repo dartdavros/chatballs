@@ -2,14 +2,17 @@ import logging
 import os
 import time
 
+from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
+from django.db import close_old_connections
 
 from chatballs.ai.external_agents.retention import cleanup as cleanup_external_agent_data
 from chatballs.calls.maintenance import expire_stale_calls
 from chatballs.conversations.escalation import sweep_waiting_conversations
 from chatballs.conversations.maintenance import close_stale_conversations
 from chatballs.conversations.poller import poll_all_messengers
+from chatballs.events.cloud_poller import PollerElection
 from chatballs.events.handlers import dispatch
 from chatballs.events.services import (
     mark_processed,
@@ -27,9 +30,7 @@ from chatballs.integrations.scenarios.synchronization_runtime import (
 from chatballs.notifications.binding import poll_notifier_bots
 from chatballs.platform.history_retention import cleanup as cleanup_history_retention
 from chatballs.ratings.web_delivery import deliver_due_requests
-from chatballs.tenancy.context import TenantActorKind, TenantContext
-from chatballs.tenancy.database import tenant_atomic
-from chatballs.tenancy.lookup import iter_organizations
+from chatballs.events.tenant_cycles import for_each_tenant
 from chatballs.updates.announcement_subscriber import ensure_announcement_subscriber
 from chatballs.updates.check_in import check_in_if_due
 from chatballs.updates.services import check_for_updates
@@ -75,35 +76,6 @@ class Command(BaseCommand):
             ),
         )
 
-    @staticmethod
-    def _tenant_contexts():
-        for organization in iter_organizations():
-            yield TenantContext.for_resource(
-                organization, actor_kind=TenantActorKind.SYSTEM
-            )
-
-    def _for_each_tenant(self, operation, failure: str) -> None:
-        try:
-            for context in self._tenant_contexts():
-                with tenant_atomic(context):
-                    operation(context)
-        except Exception:  # pragma: no cover
-            logger.exception(failure)
-
-    def _poll_tenants(self, operation, failure: str) -> None:
-        """Опрос без общей транзакции на организацию.
-
-        Опрос сам берёт и снимает короткие транзакции вокруг права обработки, а
-        сетевой запрос выполняет между ними: в общей транзакции он держал бы её
-        открытой и блокировал бы соседние подключения.
-        """
-
-        try:
-            for context in self._tenant_contexts():
-                operation(context)
-        except Exception:  # pragma: no cover
-            logger.exception(failure)
-
     def _dispatch_one(self) -> bool:
         """Взять и обработать одно событие. False — событий нет."""
 
@@ -130,7 +102,15 @@ class Command(BaseCommand):
     def handle(self, *args: object, **options: object) -> None:
         role = str(options["role"])
         does_events = role in (ROLE_ALL, ROLE_EVENTS)
-        does_polling = role in (ROLE_ALL, ROLE_POLLER)
+        can_poll = role in (ROLE_ALL, ROLE_POLLER)
+        election = PollerElection() if can_poll and settings.CHATBALLS_DELIVERY_MODE == "CLOUD" else None
+        try:
+            self._run(role, does_events, can_poll, election)
+        finally:
+            if election is not None:
+                election.close()
+
+    def _run(self, role, does_events, can_poll, election):
         self.stdout.write(f"Chatballs worker started (role={role})")
         last_poll = 0.0
         last_maintenance = 0.0
@@ -139,6 +119,10 @@ class Command(BaseCommand):
         last_stale_sweep = 0.0
         last_check_in_sweep = -CHECK_IN_SWEEP_INTERVAL
         while True:
+            # A management command has no request boundary to return stale
+            # connections to Django's pool after PostgreSQL disconnects.
+            close_old_connections()
+            does_polling = can_poll and (election is None or election.owns_lock())
             worked = self._dispatch_one() if does_events else False
 
             # Дальше идут периодические работы. Раньше обработка события
@@ -164,19 +148,19 @@ class Command(BaseCommand):
                     logger.exception("Stale outbox sweep failed")
             if does_polling and now - last_poll >= MESSENGER_POLL_INTERVAL:
                 last_poll = now
-                self._poll_tenants(poll_all_messengers, "Messenger polling cycle failed")
-                self._for_each_tenant(poll_notifier_bots, "Notifier polling cycle failed")
-                self._for_each_tenant(deliver_due_requests, "Rating delivery cycle failed")
-                self._for_each_tenant(schedule_scenarios, "Scenario scheduling cycle failed")
-                self._for_each_tenant(recover_subscribers, "Scenario subscriber recovery cycle failed")
-                self._for_each_tenant(poll_service_events, "Service event polling cycle failed")
-                self._for_each_tenant(synchronize_service_entities, "Service synchronization cycle failed")
+                for_each_tenant(poll_all_messengers, "Messenger polling cycle failed", transactional=False)
+                for_each_tenant(poll_notifier_bots, "Notifier polling cycle failed")
+                for_each_tenant(deliver_due_requests, "Rating delivery cycle failed")
+                for_each_tenant(schedule_scenarios, "Scenario scheduling cycle failed")
+                for_each_tenant(recover_subscribers, "Scenario subscriber recovery cycle failed")
+                for_each_tenant(poll_service_events, "Service event polling cycle failed")
+                for_each_tenant(synchronize_service_entities, "Service synchronization cycle failed")
             if does_polling and now - last_call_sweep >= CALL_SWEEP_INTERVAL:
                 last_call_sweep = now
-                self._for_each_tenant(expire_stale_calls, "Call sweep cycle failed")
+                for_each_tenant(expire_stale_calls, "Call sweep cycle failed")
             if does_polling and now - last_queue_sweep >= QUEUE_SWEEP_INTERVAL:
                 last_queue_sweep = now
-                self._for_each_tenant(
+                for_each_tenant(
                     sweep_waiting_conversations, "Waiting queue sweep cycle failed"
                 )
             if does_polling and now - last_maintenance >= MAINTENANCE_INTERVAL:
@@ -187,10 +171,10 @@ class Command(BaseCommand):
                     check_for_updates()
                 except Exception:  # pragma: no cover
                     logger.exception("Update check cycle failed")
-                self._for_each_tenant(close_stale_conversations, "Maintenance cycle failed")
-                self._for_each_tenant(cleanup_scenario_data, "Scenario retention cycle failed")
-                self._for_each_tenant(cleanup_external_agent_data, "External agent retention cycle failed")
-                self._for_each_tenant(cleanup_history_retention, "History retention cycle failed")
+                for_each_tenant(close_stale_conversations, "Maintenance cycle failed")
+                for_each_tenant(cleanup_scenario_data, "Scenario retention cycle failed")
+                for_each_tenant(cleanup_external_agent_data, "External agent retention cycle failed")
+                for_each_tenant(cleanup_history_retention, "History retention cycle failed")
                 try:
                     # Просроченные сессии Django сам не удаляет, а их накопление
                     # утяжеляет карточку сотрудника: владельца сессии видно

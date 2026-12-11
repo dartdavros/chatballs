@@ -1,6 +1,13 @@
+from datetime import timedelta
+
 from django.test import override_settings
+from django.utils import timezone
+from rest_framework.exceptions import PermissionDenied
 
 from chatballs.conversations.quality.models import QualityJobState
+from chatballs.conversations.quality.history import visible_snapshot_ids
+from chatballs.calls.queue_policy import call_queue_policy, routable_groups, validated_call_queue
+from chatballs.integrations.models import Integration
 from chatballs.conversations.quality.test_base import QualityTestBase
 from chatballs.conversations.quality.worker import run_quality_analysis
 from chatballs.platform.terms_model import OrganizationTerms
@@ -10,6 +17,22 @@ from .test_organization_terms import TermsTestBase, terms_snapshot
 
 
 class ProductFeatureTests(TermsTestBase):
+    def test_group_queue_is_suspended_and_restored_with_terms(self):
+        group = self.group
+        connection = Integration(organization=self.second, provider="WEB")
+        queue = {"groupIds": [group.pk], "ringSeconds": 20, "waitSeconds": 120}
+        connection.config = {"callQueue": queue}
+        self.assertEqual(self.deliver().status_code, 200)
+        with self.assertRaises(PermissionDenied):
+            validated_call_queue(queue, self.second.pk)
+        self.assertEqual(call_queue_policy(connection).group_ids, ())
+        self.assertFalse(routable_groups(connection).exists())
+        self.assertEqual(call_queue_policy(connection).routing_groups(group.pk), (group.pk,))
+        self.snapshot["features"]["group_queues"] = True
+        self.assertEqual(self.deliver(2).status_code, 200)
+        self.assertEqual(validated_call_queue(queue, self.second.pk), queue)
+        self.assertEqual(call_queue_policy(connection).group_ids, (group.pk,))
+
     def test_reporting_export_quality_and_escalation_follow_current_terms(self):
         root = f"/api/v1/organizations/{self.second.public_id}/conversations/"
         protected = ("support-report.csv", "support-report.xlsx", "quality/settings/", "queue-policy/")
@@ -29,6 +52,21 @@ class ProductFeatureTests(TermsTestBase):
 
 
 class QueuedQualityTests(QualityTestBase):
+    @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
+    def test_quality_history_respects_window_at_capture_and_execution(self):
+        snapshot = terms_snapshot()
+        snapshot["features"]["quality_reviews"] = True
+        OrganizationTerms.objects.create(organization=self.organization, version=1, snapshot=snapshot)
+        self.configure()
+        old = self.message()
+        recent = self.message()
+        expired = timezone.now() - timedelta(days=120)
+        self.conversation.messages.filter(pk=old.pk).update(created_at=expired)
+        job = self.job()
+        self.assertEqual([row["id"] for row in job.history_snapshot], [recent.pk])
+        self.conversation.messages.filter(pk=recent.pk).update(created_at=expired)
+        self.assertEqual(visible_snapshot_ids(job), set())
+
     @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
     def test_downgrade_stops_an_already_queued_analysis(self):
         snapshot = terms_snapshot()

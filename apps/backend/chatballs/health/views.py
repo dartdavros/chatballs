@@ -1,7 +1,8 @@
 from django.conf import settings
 from django.core.cache import cache
-from django.db import connection
+from django.db import DatabaseError, connection
 from django.http import JsonResponse
+from redis.exceptions import RedisError
 
 
 def live(request):
@@ -14,12 +15,18 @@ def live(request):
 def ready(request):
     checks = {"database": False, "redis": False}
 
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT 1")
-        checks["database"] = cursor.fetchone()[0] == 1
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            checks["database"] = cursor.fetchone()[0] == 1
+    except DatabaseError:
+        pass
 
-    cache.set("healthcheck", "ok", timeout=5)
-    checks["redis"] = cache.get("healthcheck") == "ok"
+    try:
+        cache.set("healthcheck", "ok", timeout=5)
+        checks["redis"] = cache.get("healthcheck") == "ok"
+    except (OSError, RedisError):
+        pass
 
     status_code = 200 if all(checks.values()) else 503
     return JsonResponse(

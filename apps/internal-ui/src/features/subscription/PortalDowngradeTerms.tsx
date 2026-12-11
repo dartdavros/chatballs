@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { fmt, t, tn } from "../../i18n";
 import { Button } from "../../shared/ui-controls";
-import { monthlyPrice, type CloudPlan } from "./management";
+import { type CloudPlan } from "./management";
 import { money, seatsLabel, type Subscription } from "./model";
 import { historyFrom } from "./quote";
 import { billingDate, DowngradeSummary } from "./TransitionSummary";
@@ -33,13 +33,13 @@ export function PortalEffects({ count, names, context = "scheduled" }: {
   return <>{effect} {content}</>;
 }
 
-export function DowngradeQuote({ subscription, base, count, seats, busy, error, back, next }: {
-  subscription: Subscription; base: CloudPlan; count: number; seats: number; busy: boolean; error: ReactNode;
+export function DowngradeQuote({ subscription, base, count, seats, amount, busy, error, back, next }: {
+  subscription: Subscription; base: CloudPlan; count: number; seats: number; amount: number; busy: boolean; error: ReactNode;
   back: () => void; next: () => void;
 }) {
   const currentPrice = money(subscription.monthly_price).replaceAll(" ", "\u00a0");
   return <>
-    <DowngradeSummary plan={base} seats={seats} />
+    <DowngradeSummary plan={base} seats={seats} amount={amount} />
     <dl className="billing-period">
       <div><dt>{t("subscription.plan_date_scheduled")}</dt>
         <dd><strong><time dateTime={subscription.period_end}>{billingDate(subscription.period_end)}</time></strong>
@@ -73,7 +73,7 @@ export function DowngradeResult({ subscription, base, portalName, otherCount, ap
 }) {
   const seats = applied ? subscription.seats : subscription.pending_seats ?? subscription.seats;
   const periodStart = applied ? subscription.period_start : subscription.period_end;
-  const price = applied ? subscription.monthly_price : subscription.pending_price ?? monthlyPrice(base, seats);
+  const price = applied ? subscription.monthly_price : subscription.pending_price!;
   return <>
     <DowngradeSummary current plan={applied ? base : { name: subscription.plan_name,
       seat_price: subscription.monthly_price / subscription.seats }} seats={subscription.seats}

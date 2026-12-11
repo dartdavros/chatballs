@@ -19,7 +19,7 @@ export function DowngradeSummary({ plan, seats, starts, note, current, amount }:
   starts?: string;
   note?: string;
   current?: boolean;
-  amount?: number;
+  amount: number;
 }) {
   const heading = current ? t("subscription.portal_current", { plan: plan.name })
     : starts ? t("subscription.portal_plan_from", { date: billingDate(starts) })
@@ -29,7 +29,7 @@ export function DowngradeSummary({ plan, seats, starts, note, current, amount }:
       <div><h2>{heading}</h2><p>{t("subscription.portal_seat_price", {
         seats: tn("plural.portal_operator_seats", seats), price: money(plan.seat_price),
       })}</p></div>
-      <div className="order-total"><strong>{money(amount ?? plan.seat_price * seats)}</strong>
+      <div className="order-total"><strong>{money(amount)}</strong>
         <span>{t("subscription.portal_per_month")}</span></div>
     </div>
     {note && <p className="portal-current-note">{note}</p>}

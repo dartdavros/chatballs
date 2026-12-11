@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from django.db import transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from chatballs.events.context import get_correlation_id
@@ -132,10 +132,19 @@ def claim_next_outbox_event(*, lease_seconds: int = PROCESSING_LEASE_SECONDS) ->
     диалогу считались бы параллельно и приезжали клиенту вперемешку.
     """
     now = timezone.now()
-    busy = OutboxEvent.objects.using(OUTBOX_DB).filter(
-        status=OutboxStatus.PROCESSING,
+    earlier = Q(created_at__lt=OuterRef("created_at")) | Q(
+        created_at=OuterRef("created_at"), id__lt=OuterRef("id")
+    )
+    # A row locked by another consumer can still appear PENDING in our
+    # snapshot. Do not skip past that row to a second event of the same
+    # aggregate. A future scheduled event first becomes eligible when due.
+    blocking = OutboxEvent.objects.using(OUTBOX_DB).filter(
         aggregate_type=OuterRef("aggregate_type"),
         aggregate_id=OuterRef("aggregate_id"),
+    ).filter(
+        Q(status=OutboxStatus.PROCESSING)
+        | (earlier & (Q(status=OutboxStatus.FAILED)
+                      | Q(status=OutboxStatus.PENDING, next_attempt_at__lte=now)))
     )
     with transaction.atomic(using=OUTBOX_DB):
         event = (
@@ -144,8 +153,8 @@ def claim_next_outbox_event(*, lease_seconds: int = PROCESSING_LEASE_SECONDS) ->
                 status__in=[OutboxStatus.PENDING, OutboxStatus.FAILED],
                 next_attempt_at__lte=now,
             )
-            .filter(~Exists(busy))
-            .order_by("next_attempt_at", "created_at")
+            .filter(~Exists(blocking))
+            .order_by("next_attempt_at", "created_at", "id")
             .first()
         )
         if event is None:

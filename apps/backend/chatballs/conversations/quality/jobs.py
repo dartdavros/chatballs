@@ -12,7 +12,7 @@ from chatballs.identity.models import Organization
 from chatballs.tenancy.context import TenantActorKind
 
 from .criteria import require_management
-from .history import public_history_snapshot
+from .history import public_history_snapshot, snapshot_revision, without_derived_text
 from .models import QualityJob, QualityJobOperation, QualityJobState, QualityResult, QualitySettings
 
 
@@ -119,6 +119,8 @@ def finish_quality_job(*, context, job_id, validated_result=None, error_code="")
     if validated_result is not None:
         if not isinstance(validated_result, dict) or not validated_result or error_code:
             raise ValidationError(t("quality.result_invalid"))
+        if snapshot_revision(job.history_snapshot) != job.history_revision:
+            validated_result = without_derived_text(validated_result)
         QualityResult.objects.create(organization_id=context.organization_id, job=job, data=validated_result)
         job.state = QualityJobState.SUCCEEDED
     else:

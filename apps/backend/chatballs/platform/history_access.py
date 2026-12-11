@@ -4,12 +4,12 @@
 просмотре истории, поиске, экспорте и скачивании файла по прямой ссылке.
 В Self-hosted ограничения нет — переписка хранится целиком.
 
-Значение приходит в условиях организации (`limits.history_months`). Пока
-условий нет, ограничивать нечем: в этот момент у организации ещё нет ни
-переписки, ни действующего срока.
+До получения корректных условий облачная история закрыта для чтения.
+Физическая очистка начинается только по действующему сроку.
 """
 
 from calendar import monthrange
+from datetime import datetime
 
 from django.conf import settings
 from django.utils import timezone
@@ -17,10 +17,16 @@ from django.utils import timezone
 from chatballs.platform.terms_model import OrganizationTerms
 
 
+class HistoryTermsPending(Exception):
+    """Cloud has no valid retention term for this organization yet."""
+
+
 def _shift_months(value, months):
     """Календарный сдвиг назад на месяцы с сохранением дня (как в тарифах)."""
     index = value.year * 12 + value.month - 1 - months
     year, month_index = divmod(index, 12)
+    if year < 1:
+        return datetime.min.replace(tzinfo=value.tzinfo)
     day = min(value.day, monthrange(year, month_index + 1)[1])
     return value.replace(year=year, month=month_index + 1, day=day)
 
@@ -34,8 +40,8 @@ def history_window_start(organization_id, now=None):
         .values_list("snapshot__limits__history_months", flat=True)
         .first()
     )
-    if not months:
-        return None
+    if type(months) is not int or months < 1:
+        raise HistoryTermsPending
     return _shift_months(now or timezone.now(), months)
 
 
@@ -46,7 +52,10 @@ def visible_messages(messages, organization_id, now=None):
     тарифа открывает сохранённую переписку, но не восстановленную из копий.
     """
     messages = messages.filter(content_cleared_at__isnull=True)
-    start = history_window_start(organization_id, now=now)
+    try:
+        start = history_window_start(organization_id, now=now)
+    except HistoryTermsPending:
+        return messages.none()
     return messages if start is None else messages.filter(created_at__gte=start)
 
 
@@ -54,5 +63,8 @@ def message_is_visible(message, now=None):
     """Точечная проверка того же правила для уже загруженного сообщения."""
     if message.content_cleared_at is not None:
         return False
-    start = history_window_start(message.organization_id, now=now)
+    try:
+        start = history_window_start(message.organization_id, now=now)
+    except HistoryTermsPending:
+        return False
     return start is None or message.created_at >= start

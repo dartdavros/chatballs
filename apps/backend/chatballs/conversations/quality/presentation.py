@@ -1,11 +1,9 @@
 """Separate original values, effective decisions and append-only review history."""
 
-from chatballs.conversations.history_selectors import customer_visible_messages
 from chatballs.conversations.management_scope import management_scope
-from chatballs.conversations.models import Message
-from chatballs.platform.history_access import visible_messages
 
 from .access import require_quality_conversation
+from .history import visible_snapshot_ids, without_derived_text
 from .timing import temporal_facts
 
 
@@ -17,14 +15,13 @@ def job_payload(job, context):
     result = getattr(job, "result", None)
     corrections = list(result.corrections.select_related("author__user").all()) if result else []
     effective = {row.criterion_code: row.value for row in corrections}
-    allowed = set(visible_messages(customer_visible_messages(Message.objects.filter(
-        organization_id=job.organization_id, conversation_id=job.conversation_id,
-        system_event="", author_type__in=("CONTACT", "OPERATOR", "AI"),
-        pk__in=[item["id"] for item in job.history_snapshot],
-    )), job.organization_id).values_list("pk", flat=True))
+    allowed = visible_snapshot_ids(job)
     conclusions = []
     criteria = {item["code"]: item for item in job.criteria_version.criteria}
-    for row in result.data.get("conclusions", []) if result else []:
+    data = result.data if result else {}
+    if len(allowed) != len(job.history_snapshot):
+        data = without_derived_text(data)
+    for row in data.get("conclusions", []):
         effective_value = effective.get(row["code"], row["value"])
         evidence = [{"messageId": pk, "url": (
             f"/api/v1/organizations/{organization_public_id}/conversations/quality/jobs/{job.pk}/messages/{pk}/"

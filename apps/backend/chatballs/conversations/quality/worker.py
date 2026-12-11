@@ -15,6 +15,7 @@ from chatballs.platform.terms_access import feature_enabled
 from chatballs.tenancy.context import TenantActorKind
 from chatballs.tenancy.database import tenant_atomic
 
+from .history import visible_snapshot_ids
 from .jobs import finish_quality_job, locked_job, start_quality_job
 from .models import QualityJobState
 from .queue import QUALITY_REQUESTED
@@ -42,10 +43,11 @@ def analysis_messages(job, pseudonymizer):
                  "description": pseudonymizer.mask(item["description"]),
                  "scale": [pseudonymizer.mask(v) if isinstance(v, str) else v for v in item["scale"]]}
                 for item in job.criteria_version.criteria]
+    allowed = visible_snapshot_ids(job)
     history = [{"id": item["id"], "author": item["author_type"],
                 **{key: pseudonymizer.mask(item.get(key) or "")
                    for key in ("text", "content_html", "transcript", "attachment_name")}}
-               for item in job.history_snapshot]
+               for item in job.history_snapshot if item["id"] in allowed]
     return [ChatMessage("system", SYSTEM_PROMPT, masked=True), ChatMessage("user", json.dumps({
         "language": customer_language(job.conversation.organization),
         "criteria": criteria, "messages": history,

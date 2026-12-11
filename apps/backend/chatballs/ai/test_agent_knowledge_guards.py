@@ -185,6 +185,19 @@ class AgentKnowledgeRuntimeDefenseTests(TestCase):
             {fragment.knowledge_id for fragment in results},
         )
 
+    def test_incompatible_vectors_keep_lexical_access(self):
+        fragment = self.shared.fragments.first()
+        vector = list(fragment.embedding)
+        self.assertIn(fragment, semantic_search(self.agent, vector, model=fragment.embedding_model))
+        self.assertEqual(semantic_search(self.agent, vector, model="different-model"), [])
+        self.assertEqual(semantic_search(self.agent, vector + [0.0], model=fragment.embedding_model), [])
+        self.shared.fragments.filter(pk=fragment.pk).update(embedding_model="")
+        self.assertEqual(semantic_search(self.agent, vector), [])
+        self.assertIn(fragment, lexical_search(self.agent, "common runtime"))
+        self.shared.fragments.filter(pk=fragment.pk).update(content="revised keyword")
+        self.assertNotIn(fragment, lexical_search(self.agent, "runtime"))
+        self.assertIn(fragment, lexical_search(self.agent, "revised"))
+
     def test_disabled_selected_knowledge_is_excluded_everywhere(self) -> None:
         self.shared.is_enabled = False
         self.shared.save(update_fields=["is_enabled"])

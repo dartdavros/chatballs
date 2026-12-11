@@ -2,8 +2,7 @@
 
 import json
 
-from chatballs.conversations.history_selectors import customer_visible_messages
-from chatballs.conversations.models import Message
+from .history import visible_snapshot_ids
 
 
 class InvalidQualityOutput(ValueError):
@@ -30,11 +29,7 @@ def validate_output(text, job, pseudonymizer):
     criteria = {item["code"]: item for item in job.criteria_version.criteria}
     if not isinstance(rows, list) or len(rows) != len(criteria):
         raise InvalidQualityOutput("incomplete_criteria")
-    snapshot_ids = {item["id"] for item in job.history_snapshot}
-    allowed = set(customer_visible_messages(Message.objects.filter(
-        organization_id=job.organization_id, conversation_id=job.conversation_id,
-        pk__in=snapshot_ids, system_event="", author_type__in=("CONTACT", "OPERATOR", "AI"),
-    )).values_list("pk", flat=True))
+    allowed = visible_snapshot_ids(job)
     conclusions, seen = [], set()
     for row in rows:
         required = {"code", "value", "explanation", "recommendations", "messageIds"}

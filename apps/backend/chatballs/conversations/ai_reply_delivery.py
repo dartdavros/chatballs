@@ -10,7 +10,7 @@ from chatballs.conversations.email_thread_models import EmailThreadMessage
 from chatballs.conversations.models import Message
 from chatballs.conversations.transports.email import prepare_text
 from chatballs.conversations.transports.email_smtp import continuation_message, deliver_message
-from chatballs.identity.operation_modes import autonomous_allowed, lock_organization
+from chatballs.identity.operation_modes import autonomous_allowed, organization_for_delivery
 from chatballs.integrations.models import Integration
 from chatballs.tenancy.database import tenant_atomic
 
@@ -73,7 +73,7 @@ def record_reply(message):
 
 def deliver_saved(source_id, context):
     with tenant_atomic(context):
-        organization = lock_organization(context.organization_id)
+        organization = organization_for_delivery(context.organization_id)
         message = Message.objects.filter(
             ai_reply_to_id=source_id, organization_id=context.organization_id,
         ).first()

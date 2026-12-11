@@ -1,8 +1,10 @@
 import uuid
 
 from django.core.exceptions import ValidationError
+from django.contrib.postgres.indexes import GinIndex
 from django.db import models
 from pgvector.django import VectorField
+from chatballs.ai.search_fields import indexed_content, vector_dimensions
 
 from chatballs.tenancy.models import TenantRelationModel
 
@@ -195,12 +197,16 @@ class KnowledgeFragment(TenantRelationModel):
     # Размерность не фиксируется: совместимость локального и production embedding-провайдера.
 
     embedding = VectorField(null=True, blank=True)
+    embedding_model = models.TextField(blank=True, default="", db_default="")
+    embedding_dimensions = vector_dimensions()
+    search_document = indexed_content()
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
 
         ordering = ["knowledge_id", "portal_article_id", "chunk_index"]
+        indexes = [GinIndex(fields=["search_document"], name="knowledge_fragment_fts")]
 
         constraints = [
 
