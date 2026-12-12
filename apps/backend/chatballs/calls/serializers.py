@@ -2,7 +2,7 @@ from django.conf import settings
 
 from chatballs.calls.models import CallSession, ParticipantSide
 from chatballs.calls.turn import turn_credentials
-from chatballs.identity.instance_settings import default_stun_urls, turn_config
+from chatballs.identity.instance_turn import default_stun_urls, turn_config
 
 
 def _iso(value):

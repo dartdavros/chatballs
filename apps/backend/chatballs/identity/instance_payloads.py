@@ -4,10 +4,10 @@ from django.conf import settings
 from chatballs.i18n.languages import DEFAULT_LANGUAGE, LANGUAGES
 from chatballs.identity.instance_settings import (
     InstanceSettings,
-    default_turn_urls,
     format_address,
     public_base_url,
 )
+from chatballs.identity.instance_turn import default_turn_urls, parse_turn_urls
 
 
 def instance_payload(row: InstanceSettings) -> dict:
@@ -40,8 +40,7 @@ def instance_payload(row: InstanceSettings) -> dict:
             # relay коробки на адресе установки. Пустое поле означало бы, что
             # звонки через relay не работают, пока человек что-то впишет, —
             # а они работают сразу после установки.
-            "urls": [line for line in row.turn_urls.splitlines() if line.strip()]
-            or default_turn_urls(),
+            "urls": parse_turn_urls(row.turn_urls) or default_turn_urls(),
             "ttlSeconds": row.turn_ttl_seconds,
             "secretReady": bool(settings.CHATBALLS_CALL_TURN_SECRET),
         },

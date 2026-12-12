@@ -7,7 +7,9 @@ from django.test import SimpleTestCase, TestCase, override_settings
 
 from chatballs.calls.serializers import ice_servers_payload
 from chatballs.calls.turn import turn_credentials
-from chatballs.identity.instance_settings import InstanceSettings, turn_config
+from chatballs.identity.instance_payloads import instance_payload
+from chatballs.identity.instance_settings import InstanceSettings
+from chatballs.identity.instance_turn import turn_config
 
 SECRET = "coturn-shared-secret"
 TURN_URLS = ["turn:example.com:3478?transport=udp", "turn:example.com:3478?transport=tcp"]
@@ -98,6 +100,15 @@ class TurnDefaultsTests(TestCase):
                 "turn:crm.example.com:3478?transport=tcp",
             ],
         )
+
+    def test_legacy_relay_list_is_split_for_settings_and_webrtc(self) -> None:
+        row = InstanceSettings.load()
+        row.turn_urls = ", ".join(TURN_URLS) + "\r\nturns:second.example.net:5349?transport=tcp"
+        row.save(update_fields=["turn_urls"])
+        expected = [*TURN_URLS, "turns:second.example.net:5349?transport=tcp"]
+        self.assertEqual(instance_payload(row)["turn"]["urls"], expected)
+        relay, = [server for server in ice_servers_payload() if "credential" in server]
+        self.assertEqual(relay["urls"], expected)
 
     def test_owner_addresses_win_over_the_defaults(self) -> None:
         row = InstanceSettings.load()

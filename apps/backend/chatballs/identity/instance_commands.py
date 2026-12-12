@@ -12,6 +12,7 @@ from chatballs.identity.instance_settings import (
     invalidate_cache,
     split_address,
 )
+from chatballs.identity.instance_turn import parse_turn_urls
 from chatballs.integrations.action_catalog.authority import (
     require_instance,
     require_platform_settings,
@@ -92,7 +93,8 @@ def update(user, body):
     if isinstance(turn, dict):
         urls = turn.get("urls", [])
         if isinstance(urls, list):
-            row.turn_urls = sep_join(urls)
+            addresses = [url for item in urls for url in parse_turn_urls(str(item))]
+            row.turn_urls = "\n".join(addresses)
         try:
             row.turn_ttl_seconds = max(60, int(turn.get("ttlSeconds", row.turn_ttl_seconds)))
         except (TypeError, ValueError):
@@ -147,10 +149,3 @@ def _update_public_address(row: InstanceSettings, body: dict, errors: dict[str, 
 def _looks_like_ipv4(value: str) -> bool:
     parts = value.split(".")
     return len(parts) == 4 and all(part.isdigit() and 0 <= int(part) <= 255 for part in parts)
-
-
-def sep_join(urls) -> str:
-    """Адреса TURN хранятся строками: по одному на строку."""
-
-    lines = [str(item).strip() for item in urls if str(item).strip()]
-    return chr(10).join(lines)
