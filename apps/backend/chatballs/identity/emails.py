@@ -1,5 +1,4 @@
 from django.contrib.auth.tokens import default_token_generator
-from django.core.mail import send_mail
 from django.utils import translation
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -8,12 +7,12 @@ from chatballs.i18n import t
 from chatballs.i18n.languages import resolve_language
 from chatballs.identity.instance_settings import (
     default_language,
-    email_connection,
-    email_from_address,
     public_base_url,
 )
+from chatballs.identity.invitation_issuance import refresh_invitation_token
 from chatballs.identity.invitation_models import OrganizationInvitation
 from chatballs.identity.models import HumanUser
+from chatballs.identity.transactional_mail import account_transport, deliver_account_link
 
 
 def _password_setup_url(user: HumanUser) -> str:
@@ -46,23 +45,23 @@ def _recipient_language(user: HumanUser) -> str:
 
 
 def send_initial_access_email(user: HumanUser) -> None:
+    transport = account_transport()
     setup_url = _password_setup_url(user)
     with translation.override(_recipient_language(user)):
-        send_mail(
+        deliver_account_link(
+            transport,
             subject=t("emails.initial_access_subject"),
             message=t(
                 "emails.initial_access_body",
                 name=user.full_name or user.email,
                 url=setup_url,
             ),
-            from_email=email_from_address(),
-            recipient_list=[user.email],
-            connection=email_connection(),
+            recipient=user.email,
         )
 
 
 def send_membership_invitation_email(
-    invitation: OrganizationInvitation, token: str, user: HumanUser | None = None
+    invitation: OrganizationInvitation, user: HumanUser | None = None
 ) -> None:
     """Приглашение в организацию по ссылке /join.
 
@@ -71,6 +70,8 @@ def send_membership_invitation_email(
     приглашающей организации.
     """
 
+    transport = account_transport()
+    token = refresh_invitation_token(invitation)
     join_url = f"{public_base_url()}/join?token={token}"
     language = resolve_language(
         user_language=user.ui_language if user else "",
@@ -78,7 +79,8 @@ def send_membership_invitation_email(
         instance_language=default_language(),
     )
     with translation.override(language):
-        send_mail(
+        deliver_account_link(
+            transport,
             subject=t(
                 "emails.membership_invitation_subject",
                 organization=invitation.organization.name,
@@ -89,23 +91,21 @@ def send_membership_invitation_email(
                 organization=invitation.organization.name,
                 url=join_url,
             ),
-            from_email=email_from_address(),
-            recipient_list=[invitation.email],
-            connection=email_connection(),
+            recipient=invitation.email,
         )
 
 
 def send_password_reset_email(user: HumanUser) -> None:
+    transport = account_transport()
     reset_url = _password_setup_url(user)
     with translation.override(_recipient_language(user)):
-        send_mail(
+        deliver_account_link(
+            transport,
             subject=t("emails.password_reset_subject"),
             message=t(
                 "emails.password_reset_body",
                 name=user.full_name or user.email,
                 url=reset_url,
             ),
-            from_email=email_from_address(),
-            recipient_list=[user.email],
-            connection=email_connection(),
+            recipient=user.email,
         )

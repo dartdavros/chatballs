@@ -8,6 +8,7 @@ from django.core.exceptions import ImproperlyConfigured
 from chatballs.i18n.languages import DEFAULT_LANGUAGE
 from chatballs.i18n.languages import LANGUAGES as CHATBALLS_LANGUAGES
 from chatballs_backend.settings_database import build_databases
+from chatballs_backend.settings_email import *  # noqa: F403
 from chatballs_backend.settings_env import env_bool, env_list, env_secret
 from chatballs_backend.settings_storage import build_storage_settings
 
@@ -171,15 +172,6 @@ LANGUAGES = CHATBALLS_LANGUAGES
 TIME_ZONE = "Europe/Moscow"
 USE_I18N = True
 USE_TZ = True
-
-# Email (env-driven; console backend — безопасный локальный дефолт, SMTP задаётся установщиком).
-EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
-EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
-EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
-EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
-EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
-EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").lower() == "true"
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Chatballs <no-reply@localhost>")
 
 # Base URL of the internal UI, used to build links inside transactional emails.
 INTERNAL_UI_BASE_URL = os.environ.get("INTERNAL_UI_BASE_URL", "http://localhost:5173")

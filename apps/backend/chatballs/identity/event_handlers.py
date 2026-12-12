@@ -12,7 +12,6 @@ from chatballs.identity.invitation_models import OrganizationInvitation
 from chatballs.identity.invitation_service import (
     MEMBERSHIP_INVITATION_REQUESTED,
     OWNER_INVITATION_REQUESTED,
-    refresh_invitation_token,
 )
 from chatballs.identity.models import HumanUser
 from chatballs.tenancy.context import TenantContext
@@ -68,10 +67,7 @@ def _send_invitation(payload: dict, context: TenantContext | None, *, require_ac
     user = HumanUser.objects.filter(email__iexact=invitation.email, is_active=True).first()
     if user is None and require_account:
         return
-    # Токен выпускается здесь, в момент отправки: открытый токен нигде не
-    # хранится, а письмо уходит позже, чем приглашение выписано.
-    token = refresh_invitation_token(invitation)
-    send_membership_invitation_email(invitation, token, user)
+    send_membership_invitation_email(invitation, user)
 
 
 @register(MEMBERSHIP_INVITATION_REQUESTED)
