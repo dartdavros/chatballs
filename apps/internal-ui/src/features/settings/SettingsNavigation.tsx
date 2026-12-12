@@ -57,7 +57,7 @@ export function SettingsNavigation({ user, active, hidden, counts, openSection, 
               <span>{t("onboarding.title")}</span>
               <small>{t("onboarding.progress_short", { done: onboarding.doneCount, total: onboarding.steps.length })}</small>
             </button>
-            <p className="settings-subnav-onboarding-note">{t("onboarding.settings_hint")}</p>
+            <p className="settings-subnav-onboarding-note">{t(user.deliveryMode === "CLOUD" ? "onboarding.workspace_hint" : "onboarding.settings_hint")}</p>
           </>
         )}
       </div>

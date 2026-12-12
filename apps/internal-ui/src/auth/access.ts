@@ -14,6 +14,11 @@ export function canManagePlatform(user: SessionUser): boolean {
   return user.canManagePlatform ?? user.isInstanceAdmin;
 }
 
+export function relayAccess(user: SessionUser): "hidden" | "read" | "manage" {
+  if (!canManagePlatform(user)) return "hidden";
+  return user.isInstanceAdmin ? "manage" : "read";
+}
+
 export function isManager(user: SessionUser): boolean {
   return user.role === "OWNER" || user.role === "ADMIN";
 }

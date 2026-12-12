@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import type { relayAccess } from "../../auth/access";
 import { api } from "../../api/client";
 import { ChannelGlyph } from "../../shared/badges";
 import { SwitchButton } from "../../shared/form-controls";
@@ -32,9 +33,9 @@ type EntryPatch = { id: number; callQueue?: CallQueuePolicy } & Partial<Record<F
 const BASE = "/api/v1/company/administration/communication/";
 const COLUMNS: Array<[Flag, string]> = [["voiceMessages", t("settings.voice_messages")], ["audioCalls", t("settings.audio_calls")], ["videoCalls", t("settings.video_calls")]];
 
-// Relay — настройка установки, а не организации: менять его может только
-// администратор установки, поэтому право приходит отдельным флагом.
-export function CommunicationSettingsCard({ canManage, canManageRelay }: { canManage: boolean; canManageRelay: boolean }) {
+export function CommunicationSettingsCard({ canManage, relay }: {
+  canManage: boolean; relay: ReturnType<typeof relayAccess>;
+}) {
   const [data, setData] = useState<Communication | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [errorText, setErrorText] = useState("");
@@ -101,7 +102,7 @@ export function CommunicationSettingsCard({ canManage, canManageRelay }: { canMa
       )}
       <CallQueueSettingsCard entries={items} groups={groups} canManage={canManage} busy={busyId != null}
         save={(id, callQueue) => patch({ id, callQueue })} />
-      <CallsRelayCard canManage={canManageRelay} />
+      {relay !== "hidden" && <CallsRelayCard canManage={relay === "manage"} />}
     </>
   );
 }

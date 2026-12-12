@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canAccess, canViewRuleJournal, defaultRoute, hasCapability, isManager } from "./access";
+import { canAccess, canViewRuleJournal, defaultRoute, hasCapability, isManager, relayAccess } from "./access";
 import type { Role, SessionUser } from "../types";
 
 function userWith(role: Role, capabilities: string[] = []): SessionUser {
@@ -30,6 +30,14 @@ function userWith(role: Role, capabilities: string[] = []): SessionUser {
     joinedAt: "2026-01-01T00:00:00Z",
   };
 }
+
+it.each(["OWNER", "ADMIN"] as const)("separates organization calls from installation relay access for %s", role => {
+  const user = userWith(role, ["company.manage"]);
+  expect(relayAccess(user)).toBe("hidden");
+  expect(relayAccess({ ...user, deliveryMode: "SELF_HOSTED", canManagePlatform: true })).toBe("read");
+  expect(relayAccess({ ...user, isInstanceAdmin: true })).toBe("manage");
+  expect(relayAccess({ ...user, isInstanceAdmin: true, canManagePlatform: false })).toBe("hidden");
+});
 
 const standaloneManagementRoutes = [
   "aiProviders", "scenarios", "widgets", "messengers", "emailIntegrations",

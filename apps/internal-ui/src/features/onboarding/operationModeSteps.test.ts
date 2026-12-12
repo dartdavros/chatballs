@@ -39,3 +39,11 @@ it("prepares the operator journey without requiring AI configuration or an AI an
   expect(last.instructions).toContain(t("onboarding.operator_check_reply"));
   expect(last.instructions).not.toContain(t("onboarding.s8.do_3"));
 });
+
+it.each(["AI_AGENTS", "OPERATORS_ONLY"])("keeps invitation guidance consistent with available steps in %s", async mode => {
+  const items = await steps(mode);
+  const { t } = await import("../../i18n");
+  const { operationModeSteps } = await import("./operationModeSteps");
+  expect(items.find(step => step.key === "employeeInvited")?.warning).toBe(t("onboarding.invitation_delivery"));
+  expect(operationModeSteps(true, mode).find(step => step.key === "employeeInvited")?.warning).toBe(t("onboarding.s6.warning"));
+});

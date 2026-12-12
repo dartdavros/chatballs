@@ -1,4 +1,6 @@
 export const navigationRu = {
+  "onboarding.workspace_hint": "Пошаговая настройка рабочего пространства. Открывается в любой момент.",
+  "onboarding.invitation_delivery": "Приглашение придёт по электронной почте. Если письма нет, проверьте адрес сотрудника и попросите его заглянуть в папку «Спам».",
   "settings.navigation.organization": "Организация",
   "settings.navigation.service": "Обслуживание",
   "settings.navigation.quality": "Качество",

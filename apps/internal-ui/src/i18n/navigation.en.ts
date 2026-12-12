@@ -1,4 +1,6 @@
 export const navigationEn = {
+  "onboarding.workspace_hint": "Set up your workspace step by step. Open this guide at any time.",
+  "onboarding.invitation_delivery": "Invitations arrive by email. If a message is missing, check the employee’s address and ask them to check their spam folder.",
   "settings.navigation.organization": "Organization",
   "settings.navigation.service": "Service",
   "settings.navigation.quality": "Quality",

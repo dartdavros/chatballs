@@ -240,8 +240,11 @@ const STEPS: OnboardingStep[] = [
 
 /** Шаги, доступные этому человеку: «Домен и почта» — только администратору
  *  установки, у остальных шагов семь, и счётчик считает от семи. */
-export function visibleOnboardingSteps(isInstanceAdmin: boolean): OnboardingStep[] {
-  return STEPS.filter((step) => !step.instanceOnly || isInstanceAdmin);
+export function visibleOnboardingSteps(platformAccess: boolean): OnboardingStep[] {
+  if (platformAccess) return STEPS.slice();
+  return STEPS.filter(step => !step.instanceOnly).map(step => step.key === "employeeInvited"
+    ? { ...step, warning: t("onboarding.invitation_delivery") }
+    : step);
 }
 
 export const EMPTY_PROGRESS: OnboardingProgress = {
