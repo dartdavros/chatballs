@@ -31,9 +31,10 @@ def status():
 
 class PollerElection:
     def __init__(self):
-        # Django closes request-bound connections between worker iterations.
-        # Only this dedicated session owns the process-wide advisory lock.
+        # A session lock survives putconn(). Closing this wrapper must end the
+        # PostgreSQL session, even when ordinary application queries use a pool.
         self.db = connections["default"].copy()
+        self.db.settings_dict["OPTIONS"].pop("pool", None)
         self.pid = None
 
     def close(self):
