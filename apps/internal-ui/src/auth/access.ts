@@ -1,3 +1,4 @@
+import type { SettingsSectionKey } from "../features/settings/sections";
 import { hasProductFeature } from "./productFeatures";
 import type { RouteKey, SessionUser } from "../types";
 
@@ -40,7 +41,16 @@ export function canCreateOrganization(user: SessionUser): boolean {
   return user.canCreateOrganization === true;
 }
 
-export function canAccess(user: SessionUser, route: RouteKey): boolean {
+export function canOpenSettingsSection(user: SessionUser, section: SettingsSectionKey): boolean {
+  if (section === "platform") return canManagePlatform(user);
+  if (section === "storage") return user.isInstanceAdmin;
+  if (section === "queue") return hasProductFeature(user, "escalations");
+  if (section === "quality") return hasProductFeature(user, "quality_reviews");
+  return true;
+}
+
+export function canAccess(user: SessionUser, route: RouteKey, section?: SettingsSectionKey | null): boolean {
+  if (route === "settings") return isManager(user) && (!section || canOpenSettingsSection(user, section));
   // «Настройки» — настройки организации: только владелец и админ. Личные
   // параметры сотрудника живут на странице «Профиль» (дизайн-базлайн v2).
   if (route === "profile") return true;

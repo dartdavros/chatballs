@@ -319,7 +319,7 @@ export function App() {
         <AuthTotpSetup user={user} onConfirmed={landAfterAuth} />
       ) : dataError ? (
         <ErrorScreen retry={loadData} />
-      ) : !canAccess(user, navigation.route) ? (
+      ) : !canAccess(user, navigation.route, navigation.selectedSettingsSection) ? (
         <PermissionScreen onReturn={() => navigate(defaultRoute(user), null, true)} />
       ) : (
         // Ключ организации — на провайдере: при переключении сокет обязан
