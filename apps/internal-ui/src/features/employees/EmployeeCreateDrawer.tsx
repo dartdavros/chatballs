@@ -1,5 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
+import { ROLE_OPTIONS } from "./employeeRoles";
+import { CreateField, CreateStep } from "./EmployeeCreateFields";
 import { Icon } from "../../shared/icons";
 import { groupColorOf } from "../conversations/model";
 import type { EmployeeGroup, Role } from "../../types";
@@ -8,11 +10,6 @@ import { t } from "../../i18n";
 
 // Новый сотрудник (дизайн-базлайн v2, кадры E5/E6): выезжающая панель 520px,
 // четыре шага — учётные данные · роль · должность и группы · пароль.
-
-const ROLE_OPTIONS: Array<{ value: Extract<Role, "ADMIN" | "EMPLOYEE">; label: string; description: string }> = [
-  { value: "EMPLOYEE", label: t("common.operator"), description: t("admin.works_chat_sees_conversations_their") },
-  { value: "ADMIN", label: t("common.administrator"), description: t("admin.full_access_identical_owner_owner") },
-];
 
 const PASSWORD_OPTIONS: Array<{ value: PasswordMode; label: string; description: string }> = [
   { value: "mail", label: t("admin.send_work_email"), description: t("admin.operator_gets_email_with_first") },
@@ -143,26 +140,6 @@ export function EmployeeCreateDrawer({ groups, onClose, onCreated }: {
         </footer>
       </aside>
     </>
-  );
-}
-
-function CreateStep({ children, number, title }: { children: ReactNode; number: string; title: string }) {
-  return <section className="employee-create-step"><h3><i>{number}</i>{title}</h3>{children}</section>;
-}
-
-function CreateField({ className = "", label, mono = false, onChange, placeholder, value }: {
-  className?: string;
-  label: string;
-  mono?: boolean;
-  onChange: (value: string) => void;
-  placeholder: string;
-  value: string;
-}) {
-  return (
-    <label className={`employee-create-field ${className}`}>
-      <span>{label}</span>
-      <input className={mono ? "mono" : ""} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} />
-    </label>
   );
 }
 

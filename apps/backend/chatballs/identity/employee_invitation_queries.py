@@ -1,6 +1,6 @@
 """Ожидающие приглашения в списке сотрудников (кадры E1/E2, статус «Приглашён»).
 
-Приглашение существующей учётной записи ещё не членство, но администратор
+Приглашение сотрудника ещё не членство, но администратор
 должен его видеть там же, где сотрудников: строкой с той же ролью, должностью
 и группами, что придут после принятия. Отсюда же приглашение отправляют ещё
 раз или отзывают.
@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.utils import timezone
 
 from chatballs.identity.avatars import user_avatar_url
@@ -38,7 +39,10 @@ def pending_invitations_payload(organization: Organization, params) -> list[dict
     invitations = list(_pending(organization.id).order_by("email"))
     if not invitations:
         return []
-    users = {
+    # До принятия в Cloud показываем сведения, введённые приглашающей
+    # стороной. Имя и аватар глобального аккаунта другой организации закрыты.
+    cloud = settings.CHATBALLS_DELIVERY_MODE == "CLOUD"
+    users = {} if cloud else {
         user.email.lower(): user
         for user in HumanUser.objects.filter(
             email__in=[invitation.email for invitation in invitations]
@@ -55,22 +59,23 @@ def pending_invitations_payload(organization: Organization, params) -> list[dict
     rows: list[dict[str, object]] = []
     for invitation in invitations:
         user = users.get(invitation.email.lower())
-        if user is None:
+        if user is None and not invitation.invitee_name and not (cloud and invitation.created_by_id):
             continue
+        name = user.full_name if user else invitation.invitee_name or invitation.email
         if role and role != ROLE_ANY and invitation.role != role:
             continue
         if group_filter and group_filter != ROLE_ANY and str(group_filter).isdigit():
             if int(group_filter) not in invitation.group_ids:
                 continue
-        haystack = f"{user.full_name} {user.email} {invitation.position_title}".lower()
+        haystack = f"{name} {invitation.email} {invitation.position_title}".lower()
         if query and query not in haystack:
             continue
         rows.append(
             {
                 "id": invitation.id,
-                "email": user.email,
-                "fullName": user.full_name,
-                "avatarUrl": user_avatar_url(user, organization.public_id),
+                "email": invitation.email,
+                "fullName": name,
+                "avatarUrl": user_avatar_url(user, organization.public_id) if user else None,
                 "role": invitation.role,
                 "positionTitle": invitation.position_title,
                 "phone": invitation.phone,

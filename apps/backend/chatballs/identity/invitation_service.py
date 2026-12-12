@@ -27,7 +27,7 @@ from chatballs.identity.invitation_issuance import (
     _token_hash,
 )
 from chatballs.identity.invitation_issuance import (
-    invite_existing_user as invite_existing_user,
+    invite_employee as invite_employee,
 )
 from chatballs.identity.invitation_issuance import (
     issue_invitation as issue_invitation,

@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from chatballs.events.handlers import dispatch
 from chatballs.events.models import OutboxEvent
@@ -70,6 +70,20 @@ class InvitationTestBase(TestCase):
 
 
 class InviteExistingUserTests(InvitationTestBase):
+    @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
+    def test_cloud_admin_invitation_uses_only_local_identity_and_cannot_be_overwritten(self):
+        path = "/api/v1/employees/operators/"
+        body = {"email": self.person.email, "fullName": "Local name",
+                "positionTitle": "Administrator", "role": EmployeeRole.ADMIN}
+        self.assertEqual(self.client.post(path, {**body, "passwordMode": "show"}, format="json").status_code, 400)
+        response = self.client.post(path, body, format="json")
+        self.assertTrue(response.json()["invited"])
+        self.assertEqual(self.client.post(path, body, format="json").status_code, 400)
+        row, = self.client.get("/api/v1/employees/").json()["invitations"]
+        self.assertEqual(row["fullName"], "Local name")
+        self.assertIsNone(row["avatarUrl"])
+        self.assertEqual(OrganizationInvitation.objects.filter(organization=self.second).count(), 1)
+
     def test_existing_account_gets_an_invitation_instead_of_an_error(self) -> None:
         response = self._create()
 

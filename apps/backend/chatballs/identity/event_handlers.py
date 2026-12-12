@@ -1,5 +1,7 @@
 import logging
 
+from django.conf import settings
+
 from chatballs.events.handlers import register
 from chatballs.identity.emails import (
     send_initial_access_email,
@@ -74,8 +76,7 @@ def _send_invitation(payload: dict, context: TenantContext | None, *, require_ac
 
 @register(MEMBERSHIP_INVITATION_REQUESTED)
 def handle_membership_invitation_requested(payload: dict, context: TenantContext | None) -> None:
-    # Сотрудника приглашают только с существующей учётной записью.
-    _send_invitation(payload, context, require_account=True)
+    _send_invitation(payload, context, require_account=settings.CHATBALLS_DELIVERY_MODE != "CLOUD")
 
 
 @register(OWNER_INVITATION_REQUESTED)

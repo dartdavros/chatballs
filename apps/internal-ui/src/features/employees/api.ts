@@ -26,9 +26,8 @@ export type EmployeeCreateInput = {
 };
 
 export async function createEmployee(input: EmployeeCreateInput): Promise<IssuedPassword | null> {
-  // Если адрес уже принадлежит учётной записи из другой организации, сервер
-  // вместо сотрудника выписывает приглашение: employee и password пусты,
-  // человек появится в списке после того, как примет его.
+  // В Cloud и при добавлении существующего аккаунта в коробке приходит
+  // приглашение. Членство появится после принятия ссылки.
   const payload = await api<{ employee: Employee | null; password: string | null; invited?: boolean }>("/api/v1/employees/operators/", {
     method: "POST",
     body: JSON.stringify(input),

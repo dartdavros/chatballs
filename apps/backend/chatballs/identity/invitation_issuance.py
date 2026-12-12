@@ -12,14 +12,13 @@ from chatballs.events.services import DomainEvent, enqueue_event
 from chatballs.identity.audit import record_audit_event
 from chatballs.identity.group_models import EmployeeGroup
 from chatballs.identity.models import (
-    HumanUser,
     Organization,
     OrganizationInvitation,
     OrganizationMembership,
 )
 from chatballs.tenancy.context import TenantContext
 
-# Приглашение существующего пользователя в организацию: письмо отправляет
+# Приглашение сотрудника в организацию: письмо отправляет
 # воркер по этому событию (identity.event_handlers).
 MEMBERSHIP_INVITATION_REQUESTED = "identity.membership_invitation_requested"
 # Приглашение владельца из платформенного провижининга:
@@ -46,6 +45,7 @@ def issue_invitation(
     role: str,
     expires_at: datetime,
     created_by: OrganizationMembership | None,
+    invitee_name: str = "",
     position_title: str = "",
     phone: str = "",
     group_ids: list[int] | None = None,
@@ -64,6 +64,7 @@ def issue_invitation(
     invitation = OrganizationInvitation.objects.create(
         organization=organization,
         email=normalized_email,
+        invitee_name=invitee_name,
         role=role,
         token_hash=_token_hash(token),
         expires_at=expires_at,
@@ -89,10 +90,11 @@ def refresh_invitation_token(invitation: OrganizationInvitation) -> str:
     return token
 
 
-def invite_existing_user(
+def invite_employee(
     *,
     organization: Organization,
-    user: HumanUser,
+    email: str,
+    invitee_name: str,
     role: str,
     position_title: str,
     phone: str,
@@ -101,15 +103,12 @@ def invite_existing_user(
     context: TenantContext,
     request=None,
 ) -> OrganizationInvitation:
-    """Пригласить уже существующую учётную запись в организацию.
-
-    Учётная запись глобальная, а членство появляется только с согласия
-    человека: он получает письмо и принимает приглашение под своим входом.
-    """
+    """Приглашение по адресу. Членство создаётся при принятии ссылки."""
 
     issued = issue_invitation(
         organization=organization,
-        email=user.email,
+        email=email,
+        invitee_name=invitee_name,
         role=role,
         expires_at=timezone.now() + MEMBERSHIP_INVITATION_TTL,
         created_by=created_by,

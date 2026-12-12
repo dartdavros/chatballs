@@ -19,7 +19,8 @@ class OrganizationInvitation(models.Model):
     )
     email = models.EmailField()
     role = models.CharField(max_length=32, choices=EmployeeRole.choices)
-    # Поля будущего членства: приглашение существующего пользователя несёт
+    invitee_name = models.CharField(max_length=255, blank=True, default="", db_default="")
+    # Поля будущего членства: приглашение сотрудника несёт
     # то же, что форма создания сотрудника, а членство собирается из них при
     # принятии. Группы — по id: к моменту принятия часть могла исчезнуть.
     position_title = models.CharField(max_length=120, blank=True, default="")

@@ -1,13 +1,20 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
+from django.core import mail
 from django.db import connections
 from django.test import TransactionTestCase, override_settings
 
 from chatballs.conversations.ingest import ingest_inbound
 from chatballs.conversations.models import Conversation
 from chatballs.conversations.transports.base import InboundMessage
+from chatballs.events.handlers import dispatch
+from chatballs.events.models import OutboxEvent
 from chatballs.identity.employee_creation import create_employee
+from chatballs.identity.employee_invitation_commands import resend, revoke
+from chatballs.identity.employee_invitation_queries import pending_invitations_payload
+from chatballs.identity.invitation_service import MEMBERSHIP_INVITATION_REQUESTED, register_and_accept
+from chatballs.identity.seat_access import seat_usage
 from chatballs.identity.models import EmployeeRole, HumanUser, Organization, OrganizationMembership
 from chatballs.integrations.services import IntegrationInput, create_integration
 from chatballs.platform.terms_model import OrganizationTerms
@@ -49,7 +56,34 @@ class CapacityConcurrencyTests(TransactionTestCase):
                 "fullName": "Operator", "positionTitle": "Operator", "role": "EMPLOYEE", "passwordMode": "mail"})
             return outcome.problem
         self.assertCountEqual(self.compete(submit), ["", "forbidden"])
-        self.assertEqual(OrganizationMembership.objects.filter(role=EmployeeRole.EMPLOYEE).count(), 1)
+        with tenant_atomic(self.context):
+            self.assertFalse(OrganizationMembership.objects.filter(role=EmployeeRole.EMPLOYEE).exists())
+            rows = pending_invitations_payload(self.context.organization, {})
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["fullName"], "Operator")
+            self.assertFalse(HumanUser.objects.filter(email=rows[0]["email"]).exists())
+            usage = seat_usage(self.context.organization_id)
+            self.assertEqual((usage["free"], usage["reserved"], usage["occupied"]), (0, 1, 0))
+            event = OutboxEvent.objects.get(event_type=MEMBERSHIP_INVITATION_REQUESTED)
+        dispatch(event)
+        self.assertEqual(len(mail.outbox), 1)
+        token = mail.outbox[0].body.split("/join?token=", 1)[1].split()[0]
+        accepted = register_and_accept(token=token, full_name="Operator", password="Long-and-strong-passphrase-42")
+        self.assertEqual(accepted.membership.role, EmployeeRole.EMPLOYEE)
+        with tenant_atomic(self.context):
+            usage = seat_usage(self.context.organization_id)
+            self.assertEqual((usage["free"], usage["reserved"], usage["occupied"]), (0, 0, 1))
+
+    def test_resend_preserves_reservation_and_revocation_frees_it(self):
+        with tenant_atomic(self.context):
+            result = create_employee(self.context, {"email": "new1@example.test", "fullName": "Operator",
+                "positionTitle": "Operator", "role": "EMPLOYEE", "passwordMode": "mail"})
+            self.assertTrue(result.data["invited"])
+            invitation, = pending_invitations_payload(self.context.organization, {})
+            self.assertFalse(resend(self.context, invitation["id"]).problem)
+            self.assertEqual(seat_usage(self.context.organization_id)["reserved"], 1)
+            self.assertFalse(revoke(self.context, invitation["id"]).problem)
+            self.assertEqual(seat_usage(self.context.organization_id)["free"], 1)
 
     def test_last_incoming_is_accepted_once(self):
         with tenant_atomic(self.context):

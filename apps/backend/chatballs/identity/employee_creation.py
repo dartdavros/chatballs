@@ -1,11 +1,15 @@
 """Manual employee creation and membership invitations."""
 
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import transaction
 
 from chatballs.events.services import DomainEvent, enqueue_event
 from chatballs.i18n import t
 from chatballs.identity.audit import record_audit_event
 from chatballs.identity.employee_access import set_groups
+from chatballs.identity.employee_invitation_queries import _pending
 from chatballs.identity.employee_outcomes import EmployeeOutcome, denied, rejected
 from chatballs.identity.employee_password import clean_password_mode, issue_initial_password
 from chatballs.identity.employee_support import employee_payload
@@ -16,8 +20,8 @@ from chatballs.identity.employee_validation import (
 )
 from chatballs.identity.event_handlers import INITIAL_ACCESS_REQUESTED
 from chatballs.identity.governance import EmployeeAction, can_create_role
-from chatballs.identity.invitation_service import invite_existing_user
-from chatballs.identity.models import EmployeeRole, HumanUser, OrganizationMembership
+from chatballs.identity.invitation_service import invite_employee
+from chatballs.identity.models import EmployeeRole, HumanUser, Organization, OrganizationMembership
 from chatballs.identity.seat_access import seat_denial
 
 
@@ -47,28 +51,46 @@ def create_employee(context, body, *, request=None):
         return rejected(position_error)
     if provided_password:
         return rejected(t("admin.temporary_passwords_unsupported"))
-    if password_mode is None:
+    cloud = settings.CHATBALLS_DELIVERY_MODE == "CLOUD"
+    if password_mode is None or (cloud and password_mode != "mail"):
         return rejected(t("admin.unknown_password_mode"))
     groups, groups_error = resolve_groups(actor.organization, body.get("groupIds"))
     if groups_error:
         return rejected(groups_error)
 
+    # Для платных ролей ту же блокировку берёт seat_denial. Смена роли
+    # приглашения на бесплатную тоже должна сериализоваться с принятием.
+    if cloud and requested_role == EmployeeRole.ADMIN:
+        Organization.objects.select_for_update(no_key=True).get(pk=actor.organization_id)
     refusal = seat_denial(actor.organization_id, requested_role, invitation_email=email)
     if refusal:
         return rejected(t(refusal), "forbidden")
-    existing = HumanUser.objects.filter(email=email).first()
-    if existing is not None:
-        # Учётная запись глобальная, а вход в организацию — по согласию
-        # человека: вместо «e-mail занят» уходит приглашение с той же ролью
-        # и должностью, членство появится после его принятия. В своей
-        # организации адрес и правда занят.
-        if not existing.is_active or OrganizationMembership.objects.filter(
-            user=existing, organization=actor.organization
-        ).exists():
-            return rejected(t("admin.email_taken"))
-        invite_existing_user(
+    if cloud and _pending(actor.organization_id).filter(email__iexact=email).exists():
+        return rejected(t("admin.email_taken"))
+    existing = HumanUser.objects.filter(email__iexact=email).first()
+    if existing is not None and (
+        not existing.is_active
+        or OrganizationMembership.objects.filter(user=existing, organization=actor.organization).exists()
+    ):
+        return rejected(t("admin.email_taken"))
+
+    # В Cloud резервируем место до принятия даже для нового адреса.
+    # Коробка создаёт нового сотрудника сразу и приглашает существующий аккаунт.
+    if cloud or existing is not None:
+        try:
+            validate_email(email)
+        except ValidationError:
+            return rejected(t("setup.email_invalid"))
+        if len(email) > 254:
+            return rejected(t("setup.email_invalid"))
+        if len(full_name) > 255:
+            return rejected(t("setup.your_name_too_long"))
+        if len(phone) > 32:
+            return rejected(t("webchat.invalid_phone"))
+        invite_employee(
             organization=actor.organization,
-            user=existing,
+            email=email,
+            invitee_name=full_name,
             role=requested_role,
             position_title=position_title,
             phone=phone,

@@ -1,0 +1,68 @@
+.seat-availability {
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--n-3);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.seat-availability strong {color: var(--n-2); font-variant-numeric: tabular-nums}
+/* Компактная вторичная кнопка из .settings-content .ai-row-actions. */
+.seat-availability a.secondary-button {
+  flex: none;
+  height: 30px;
+  padding: 0 10px;
+  gap: 6px;
+  border-color: var(--n-7);
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.seat-availability a.secondary-button:focus-visible {outline: 2px solid var(--primary-focus); outline-offset: 2px}
+.employees-header .seat-availability {margin-top: 6px}
+
+.employee-service {
+  min-block-size: 350px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+}
+.employee-service .empty-state {min-height: 0}
+.employees-page .directory-notice {
+  margin: 0;
+  color: var(--n-2);
+  font-size: 13px;
+}
+
+.cloud-invite.employee-create-drawer {
+  inset:0 0 0 auto;margin:0;padding:0;block-size:100%;max-block-size:100%;
+  box-sizing:border-box;border-block:0;border-inline-end:0;color:var(--n-1);
+}
+.cloud-invite:not([open]) {display:none}
+.cloud-invite::backdrop {background:rgb(0 0 0 / 40%)}
+.cloud-invite > header h2 {margin:0;color:var(--n-1);font-size:16px;font-weight:700;outline:none}
+.cloud-invite .employee-create-body {overscroll-behavior:contain}
+.cloud-invite .employee-create-field {min-inline-size:0}
+.cloud-invite .invite-role {position:relative}
+.cloud-invite .invite-role input {position:absolute;inline-size:1px;block-size:1px;opacity:0}
+.cloud-invite .invite-role:has(input:focus-visible) {outline:2px solid var(--primary-focus);outline-offset:2px}
+.cloud-invite .seat-availability {margin-top:8px}
+.cloud-invite .employee-create-field.is-single:last-child {margin-bottom:0}
+.cloud-invite .invite-mail {cursor:default}
+.cloud-invite > footer > span {min-width:0;overflow-wrap:anywhere}
+.cloud-invite > footer > span:empty {display:none}
+.cloud-invite > footer > div:only-of-type {margin-inline-start:auto}
+.cloud-invite > footer button {display:inline-flex;justify-content:center;align-items:center;white-space:nowrap}
+@media(max-width:600px) {
+  .cloud-invite > header {padding:12px 16px}
+  .cloud-invite > header button {width:44px;height:44px}
+  .cloud-invite .employee-create-body {padding:16px;gap:18px}
+  .cloud-invite .employee-create-field input {height:44px}
+  .cloud-invite .employee-create-grid {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}
+  .cloud-invite > footer {flex-direction:column;align-items:stretch;padding:10px 16px 14px;gap:8px}
+  .cloud-invite > footer > div:only-of-type {display:grid;grid-template-columns:minmax(0,1fr) max-content;margin-inline-start:0}
+  .cloud-invite > footer button {height:44px}
+}
