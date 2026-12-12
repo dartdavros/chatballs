@@ -143,7 +143,7 @@ CHANNEL_LAYERS = {
     }
     if TESTING
     else {
-        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "BACKEND": "chatballs.realtime_channels.RealtimeChannelLayer",
         "CONFIG": {"hosts": [os.environ.get("REDIS_URL", "redis://redis:6379/0")]},
     }
 }
