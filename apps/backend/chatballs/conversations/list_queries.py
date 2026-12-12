@@ -1,4 +1,4 @@
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Subquery
 from rest_framework.exceptions import PermissionDenied
 
 from chatballs.api.pagination import (
@@ -7,6 +7,7 @@ from chatballs.api.pagination import (
     window_payload,
     window_size,
 )
+from chatballs.conversations.inbox_metadata import page_metadata
 from chatballs.conversations.models import (
     ControlMode,
     ConversationRead,
@@ -21,7 +22,6 @@ from chatballs.conversations.selectors import (
 from chatballs.conversations.serializers import (
     conversation_payload,
     last_messages_for,
-    pending_counts_for,
 )
 from chatballs.i18n import t
 from chatballs.identity.policy import can_administer_access
@@ -35,7 +35,20 @@ LIST_WINDOW_SIZE = 30
 def conversation_list(context, params):
     from django.db.models import Q
 
-    items = visible_conversations_for(context)
+    # Keep secrets, agent configuration and full user records out of inbox reads.
+    # Page metadata includes labels. Avoid loading them a second time via prefetch.
+    items = visible_conversations_for(context).prefetch_related(None).only(
+        "organization_id", "external_chat_id", "lifecycle", "control_mode", "expected_responder",
+        "assignment_version", "waiting_since", "assigned_at", "priority", "note", "archived_at",
+        "last_message_at", "last_activity_at", "created_at",
+        "channel__code", "channel__name", "channel__ai_agent__id",
+        "contact__name", "contact__phone", "contact__avatar", "contact__avatar_url",
+        "contact__description", "contact__company", "contact__city", "contact__email",
+        "connection__provider", "connection__name", "connection__voice_messages_enabled",
+        "connection__audio_calls_enabled", "connection__video_calls_enabled",
+        "assigned_operator__full_name", "assigned_operator__email", "assigned_operator__avatar",
+        "group__name", "group__color",
+    )
     # «Удалённые» (архив) скрыты; просмотр архива — только администратор.
     if params.get("archived") == "1":
         if not can_administer_access(context.membership):
@@ -107,28 +120,30 @@ def conversation_list(context, params):
         )
     # Инбокс — живая лента: окно по курсору, а не номера страниц. Сортировка
     # серверная, иначе окно и порядок разъезжаются.
-    items = items.annotate(viewer_participates=Exists(ConversationParticipant.objects.active().filter(
-        organization_id=context.organization_id,
-        conversation_id=OuterRef("pk"), membership_id=context.membership.pk,
-    )))
+    items = items.annotate(
+        viewer_participates=Exists(ConversationParticipant.objects.active().filter(
+            organization_id=context.organization_id,
+            conversation_id=OuterRef("pk"), membership_id=context.membership.pk,
+        )),
+        viewer_read_id=Subquery(ConversationRead.objects.filter(
+            user_id=context.actor_user.id, conversation_id=OuterRef("pk"),
+        ).values("last_read_message_id")),
+    )
     ordered, keys = order_conversations(items, params.get("sort", "activity"))
+    after = cursor_id(params)
     page = window(
         ordered,
         keys=keys,
         limit=window_size(params, default=LIST_WINDOW_SIZE),
-        after=cursor_id(params),
+        after=after,
     )
     # Отметки прочтения просматривающего: бейдж считается персонально.
-    read_map = dict(
-        ConversationRead.objects.filter(
-            user=context.actor_user, conversation__in=page.items
-        ).values_list("conversation_id", "last_read_message_id")
-    )
+    read_map = {row.pk: row.viewer_read_id or 0 for row in page.items}
     # Превью и бейдж — на всю страницу разом: построчно это давало по два
     # запроса на диалог при обновлении списка раз в четыре секунды.
     conversation_ids = [conversation.id for conversation in page.items]
     previews = last_messages_for(conversation_ids, context.organization_id)
-    pending = pending_counts_for(conversation_ids, read_map)
+    metadata = page_metadata(conversation_ids, read_map)
     return window_payload(
         page,
         lambda c: conversation_payload(
@@ -136,9 +151,10 @@ def conversation_list(context, params):
             last_read_id=read_map.get(c.id, 0),
             viewer_id=context.actor_user.id,
             last_message=previews.get(c.id),
-            pending_count=pending.get(c.id, 0),
+            pending_count=metadata.pending.get(c.id, 0),
+            labels=metadata.labels.get(c.id, []),
         ),
         # Счётчик над списком показывает весь охват с учётом фильтров,
         # а не число уже загруженных строк.
-        total=ordered.order_by().count(),
+        total=ordered.order_by().count() if after is not None or page.has_more else len(page.items),
     )

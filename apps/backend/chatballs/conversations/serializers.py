@@ -1,7 +1,8 @@
-from django.db.models import Count, Max, Q
+from types import EllipsisType
 
 from chatballs.conversations.access import conversation_access_payload
 from chatballs.conversations.contact_avatars import contact_avatar_url_in
+from chatballs.conversations.inbox_metadata import page_metadata
 from chatballs.conversations.message_serializers import message_payload
 from chatballs.conversations.models import (
     Conversation,
@@ -40,6 +41,18 @@ def last_messages_for(conversation_ids: list[int], organization_id: int) -> dict
             organization_id,
         )
         .select_related("author_user", "email_transport", "externalagentdeliveryitem__delivery__request")
+        .only(
+            "organization_id", "conversation_id", "author_type", "kind", "text", "created_at",
+            "system_event", "system_params", "content_html", "format_version", "presentation",
+            "delivery_representation", "template_snapshot", "ai_delivery", "reply_to_id",
+            "audio", "duration_seconds", "transcript", "transcript_status", "attachment",
+            "attachment_name", "attachment_content_type", "attachment_size",
+            "author_user__full_name", "author_user__email", "author_user__avatar",
+            "email_transport__connection_id", "email_transport__thread_id", "email_transport__direction",
+            "email_transport__sender_address", "email_transport__recipient_address",
+            "email_transport__subject", "email_transport__mailbox_name",
+            "externalagentdeliveryitem__state", "externalagentdeliveryitem__delivery__request__trigger_id",
+        )
         .order_by("conversation_id", "-created_at", "-id")
         .distinct("conversation_id")
     )
@@ -47,33 +60,7 @@ def last_messages_for(conversation_ids: list[int], organization_id: int) -> dict
 
 
 def pending_counts_for(conversation_ids: list[int], read_map: dict[int, int]) -> dict[int, int]:
-    """Бейджи непрочитанных для страницы — двумя запросами вместо строки-на-строку.
-
-    Считается хвост клиентских сообщений: те, что пришли после последнего
-    ответа AI или оператора и которых просматривающий ещё не открывал.
-    """
-    if not conversation_ids:
-        return {}
-    answered = dict(
-        Message.objects.filter(conversation_id__in=conversation_ids)
-        .exclude(author_type=MessageAuthor.CONTACT)
-        .exclude(system_event=SystemEvent.SITE_FIELDS_UPDATED)
-        .values("conversation_id")
-        .annotate(last_id=Max("id"))
-        .values_list("conversation_id", "last_id")
-    )
-    tail = Q()
-    for conversation_id in conversation_ids:
-        threshold = max(read_map.get(conversation_id, 0), answered.get(conversation_id, 0))
-        tail |= Q(conversation_id=conversation_id, id__gt=threshold)
-    counts = (
-        Message.objects.filter(author_type=MessageAuthor.CONTACT)
-        .filter(tail)
-        .values("conversation_id")
-        .annotate(total=Count("id"))
-        .values_list("conversation_id", "total")
-    )
-    return dict(counts)
+    return page_metadata(conversation_ids, read_map).pending
 
 
 def _pending_count(conversation: Conversation, last_read_id: int = 0) -> int:
@@ -95,8 +82,9 @@ def conversation_payload(
     detailed: bool = False,
     last_read_id: int = 0,
     viewer_id: int | None = None,
-    last_message: Message | None = None,
+    last_message: Message | None | EllipsisType = ...,
     pending_count: int | None = None,
+    labels: list[dict] | None = None,
 ) -> dict[str, object]:
     """Карточка диалога.
 
@@ -106,7 +94,10 @@ def conversation_payload(
     """
     # Списку превью и бейдж считает страница целиком (last_messages_for,
     # pending_counts_for); поштучный расчёт остаётся для одиночных ответов.
-    last = None if detailed else (last_message or _last_message(conversation))
+    # A missing preview in a batch is final, including hidden or cleared messages.
+    last = None
+    if not detailed:
+        last = _last_message(conversation) if last_message is ... else last_message
     channel = conversation.channel
     identity = _connection_identity(conversation) if detailed and conversation.contact_id else None
     payload = {
@@ -186,7 +177,7 @@ def conversation_payload(
         ),
         # Дизайн-базлайн v2: приоритет, метки, заметка, архив.
         "priority": conversation.priority,
-        "labels": [
+        "labels": labels if labels is not None else [
             {"id": label.id, "name": label.name, "color": label.color}
             for label in conversation.labels.all()
         ],

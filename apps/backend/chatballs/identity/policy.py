@@ -31,7 +31,7 @@ def _active_membership(actor) -> OrganizationMembership | None:
     """Validate an already-resolved membership; never infer its organization."""
     if not isinstance(actor, OrganizationMembership):
         return None
-    return OrganizationMembership.objects.select_related("user").filter(
+    return OrganizationMembership.objects.only("organization_id", "user_id", "role").filter(
         pk=actor.pk, organization_id=actor.organization_id,
         blocked_at__isnull=True, user__is_active=True,
     ).first()

@@ -29,14 +29,13 @@ def set_local_tenant(
         raise RuntimeError("Tenant database context requires transaction.atomic()")
     organization_id = _organization_id(context_or_id)
     with connection.cursor() as cursor:
-        cursor.execute("SELECT current_setting(%s, true)", [ORGANIZATION_SETTING])
-        current = cursor.fetchone()[0]
-        if current not in {None, "", str(organization_id)}:
-            raise RuntimeError("Cannot switch tenant inside an active transaction")
         cursor.execute(
-            "SELECT set_config(%s, %s, true)",
-            [ORGANIZATION_SETTING, str(organization_id)],
+            "SELECT set_config(%s, %s, true) "
+            "WHERE COALESCE(current_setting(%s, true), '') IN ('', %s)",
+            [ORGANIZATION_SETTING, str(organization_id), ORGANIZATION_SETTING, str(organization_id)],
         )
+        if cursor.fetchone() is None:
+            raise RuntimeError("Cannot switch tenant inside an active transaction")
 
 
 @contextmanager

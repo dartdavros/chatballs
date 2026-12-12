@@ -12,7 +12,7 @@ from chatballs.identity.models import OrganizationMembership
 from chatballs.platform.membership_selection import can_use_workspace
 from chatballs.tenancy.context import TenantContext
 from chatballs.tenancy.database import tenant_atomic
-from chatballs.tenancy.lookup import organization_by_public_id
+from chatballs.tenancy.ingress import organization_route_by_public_id
 
 
 class TenantContextMiddleware:
@@ -53,18 +53,20 @@ class TenantContextMiddleware:
             raise Http404 from error
         # Строка организации видна роли app только в её контексте: id берётся
         # из каталога, а сама строка читается уже внутри tenant_atomic.
-        organization = organization_by_public_id(public_id)
-        if organization is None:
+        route = organization_route_by_public_id(str(public_id))
+        if route is None:
             raise Http404
 
-        with tenant_atomic(organization.pk):
+        # Load the organization once, together with the live membership under RLS.
+        with tenant_atomic(route.organization_id):
             try:
                 membership = (
                     OrganizationMembership.objects.select_related(
                         "organization", "user"
                     )
                     .get(
-                        organization=organization,
+                        organization_id=route.organization_id,
+                        organization__public_id=public_id,
                         user=request.user,
                         blocked_at__isnull=True,
                     )

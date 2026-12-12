@@ -1,4 +1,7 @@
 import os
+from importlib import import_module
+
+from django.conf import settings
 
 from chatballs_backend.speech_asgi import speech_safe_application
 
@@ -13,6 +16,10 @@ from chatballs.calls.routing import websocket_urlpatterns as call_routes  # noqa
 from chatballs.conversations.routing import (  # noqa: E402
     websocket_urlpatterns as conversation_routes,
 )
+
+# Load HTTP views in each worker before it accepts traffic. Lazy URL imports
+# otherwise block concurrent first requests on the Python import lock.
+import_module(settings.ROOT_URLCONF)
 
 application = ProtocolTypeRouter(
     {
