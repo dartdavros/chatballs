@@ -1,7 +1,7 @@
 import type { RouteKey, SessionUser } from "../types";
 import { Icon } from "../shared/icons";
 import { SkillGlyph } from "../features/skills/SkillGlyph";
-import { canViewReports, isManager } from "../auth/access";
+import { canAccess, canViewReports, isManager } from "../auth/access";
 import { useSupervision } from "../auth/useSupervision";
 import type { TourTarget } from "../features/onboarding/steps";
 import type { DialogScope } from "../features/conversations/ConversationWorkspace";
@@ -62,7 +62,9 @@ export function SidebarNavigation({ route, user, setRoute, waitingCount, chatSco
         <nav className="hub-nav">
           <SidebarLink collapsed={collapsed} icon="message" label={t("common.chat")} badge={waitingCount > 0 ? String(waitingCount) : undefined} route={route} routeKey="chat" setRoute={setRoute} />
           <SidebarLink collapsed={collapsed} activeRoutes={["salesClients", "salesClientDetail"]} icon="user" label={t("common.contacts")} route={route} routeKey="salesClients" setRoute={setRoute} />
-          <SidebarLink collapsed={collapsed} activeRoutes={["supportReports", "qualityAnalysis"]} icon="stats" label={t("reports.title")} route={route} routeKey="supportReports" setRoute={setRoute} />
+          {canAccess(user, "supportReports") && (
+            <SidebarLink collapsed={collapsed} activeRoutes={["supportReports", "qualityAnalysis"]} icon="stats" label={t("reports.title")} route={route} routeKey="supportReports" setRoute={setRoute} />
+          )}
           <div className="hub-nav-divider" aria-hidden="true" />
           <SidebarLink collapsed={collapsed} activeRoutes={["agents", "agentDetail"]} icon="robot" label={t("common.agents")} route={route} routeKey="agents" setRoute={setRoute} target="nav-agents" />
           <SidebarLink collapsed={collapsed} icon="skill" label={t("skills.title")} route={route} routeKey="skills" setRoute={setRoute} />

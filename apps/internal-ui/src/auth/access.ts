@@ -49,8 +49,10 @@ export function canAccess(user: SessionUser, route: RouteKey): boolean {
   // облачной поставке: в self-hosted подписки нет.
   if (route === "subscription") return isManager(user) && user.deliveryMode === "CLOUD";
   if (route === "subscriptionOrder") return isManager(user) && user.deliveryMode === "CLOUD";
+  if (route === "supportReports") {
+    return canViewReports(user) || (user.deliveryMode === "SELF_HOSTED" && isManager(user));
+  }
   if (isManager(user)) return true;
-  if (route === "supportReports") return canViewReports(user);
   if (route === "qualityAnalysis" && user.role === "SUPERVISOR") return true;
   return EMPLOYEE_ROUTES.has(route);
 }

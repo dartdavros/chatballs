@@ -78,8 +78,14 @@ describe("role-based navigation (SPEC-CHATBALLS-0031 §3)", () => {
     expect(canAccess(userWith("SUPERVISOR"), "ruleJournal")).toBe(false);
     expect(canAccess(userWith("EMPLOYEE"), "ruleJournal")).toBe(false);
   });
+  it.each(["OWNER", "ADMIN"] as const)("checks Cloud report access for %s on direct links", role => {
+    const user = userWith(role);
+    expect(canAccess(user, "supportReports")).toBe(false);
+    expect(canAccess({ ...user, reportCapabilities: ["reports.view"] }, "supportReports")).toBe(true);
+    expect(canAccess({ ...user, deliveryMode: "SELF_HOSTED" }, "supportReports")).toBe(true);
+  });
+
   it("uses the effective report grant for supervisors without opening administration", () => {
-    for (const role of ["OWNER", "ADMIN"] as const) expect(canAccess(userWith(role), "supportReports")).toBe(true);
     for (const role of ["EMPLOYEE", "SUPERVISOR"] as const) expect(canAccess(userWith(role), "supportReports")).toBe(false);
     expect(canAccess({ ...userWith("SUPERVISOR"), reportCapabilities: ["reports.view"] }, "supportReports")).toBe(true);
   });

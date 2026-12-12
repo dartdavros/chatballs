@@ -31,7 +31,8 @@ function render(role: Role, reportCapabilities: string[] = [], route: RouteKey =
 
 describe("sidebar navigation", () => {
   it.each(["OWNER", "ADMIN"] as const)("shows the approved five groups with direct destinations for %s", (role) => {
-    const html = render(role);
+    expect(render(role)).not.toContain(`<span>${t("reports.title")}</span>`);
+    const html = render(role, ["reports.view"]);
     const labels = ["common.chat", "common.contacts", "reports.title", "common.agents", "skills.title", "scenarios.title", "navigation.ai_providers", "navigation.tools", "common.knowledge_base", "common.portals", "navigation.widgets", "navigation.messengers", "navigation.mail", "common.integrations", "common.operators", "common.settings", "navigation.help"] as const;
     const positions = labels.map((key) => html.indexOf(renderToStaticMarkup(<span>{t(key)}</span>)));
     expect(positions.every((position) => position >= 0)).toBe(true);
@@ -66,7 +67,7 @@ describe("sidebar navigation", () => {
     ["ruleJournal", "common.settings"],
     ["administrationAudit", "common.settings"],
   ] as const)("highlights the owning menu item on %s", (route, label) => {
-    const html = render("ADMIN", [], route);
+    const html = render("ADMIN", ["reports.view"], route);
     const active = [...html.matchAll(/<button class="hub-nav-item is-active"[^>]*>(.*?)<\/button>/g)];
     expect(active).toHaveLength(1);
     expect(active[0][0]).toContain('aria-current="page"');
