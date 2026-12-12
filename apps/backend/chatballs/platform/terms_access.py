@@ -7,6 +7,19 @@ from chatballs.identity.models import Organization
 from chatballs.platform.terms_model import OrganizationTerms
 
 
+SESSION_FEATURES = ("escalations", "group_queues", "quality_reviews", "reports", "supervisors")
+
+
+def session_features(organization_id):
+    """Only public product switches, read together for one membership."""
+    if settings.CHATBALLS_DELIVERY_MODE != "CLOUD":
+        return list(SESSION_FEATURES)
+    features = OrganizationTerms.objects.filter(organization_id=organization_id).values_list(
+        "snapshot__features", flat=True,
+    ).first() or {}
+    return [key for key in SESSION_FEATURES if features.get(key) is True]
+
+
 def feature_enabled(organization_id, feature):
     if settings.CHATBALLS_DELIVERY_MODE != "CLOUD":
         return True

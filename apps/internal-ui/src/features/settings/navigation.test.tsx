@@ -15,6 +15,17 @@ afterAll(() => vi.unstubAllGlobals());
 const user = { role: "ADMIN", isInstanceAdmin: false } as SessionUser;
 
 describe("settings navigation", () => {
+  it("keeps customer ratings separate from paid quality and escalation settings", () => {
+    const cloud = { ...user, deliveryMode: "CLOUD" as const };
+    const keys = visibleSettingsSections(cloud).map(item => item.key);
+    expect(keys).toContain("ratings");
+    expect(keys).not.toContain("quality");
+    expect(keys).not.toContain("queue");
+    const enabled = visibleSettingsSections({ ...cloud, productFeatures: ["quality_reviews", "escalations"] });
+    expect(enabled.map(item => item.key)).toEqual(expect.arrayContaining(["quality", "queue"]));
+    expect(visibleSettingsSections({ ...user, deliveryMode: "SELF_HOSTED" })).toEqual(enabled);
+  });
+
   it.each([false, true])("keeps every permitted section exactly once (instance admin: %s)", isInstanceAdmin => {
     const current = { ...user, isInstanceAdmin };
     const keys = visibleSettingsGroups(current).flatMap(group => group.sections.map(section => section.key));

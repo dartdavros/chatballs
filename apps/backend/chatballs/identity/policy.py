@@ -154,9 +154,14 @@ def get_effective_access(actor) -> dict[str, object]:
         from chatballs.conversations.access import SUPERVISION_CAPABILITIES
 
         access["supervisionCapabilities"] = sorted(SUPERVISION_CAPABILITIES) if access["supervisedGroups"] else []
-    from chatballs.identity.report_access import report_actions
+    from chatballs.identity.report_access import role_report_actions
+    from chatballs.platform.terms_access import session_features
 
-    access["reportCapabilities"] = report_actions(profile, access["supervisedGroups"])
+    features = session_features(profile.organization_id)
+    access["productFeatures"] = features
+    access["reportCapabilities"] = (
+        role_report_actions(profile, access["supervisedGroups"]) if "reports" in features else []
+    )
     return access
 
 

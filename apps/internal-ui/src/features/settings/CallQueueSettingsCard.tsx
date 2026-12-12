@@ -1,3 +1,4 @@
+import { useProductFeature } from "../../auth/productFeatures";
 import { useState } from "react";
 
 import { t } from "../../i18n";
@@ -48,6 +49,7 @@ function QueueEditor({ policy, groups, eligibleGroupIds, disabled, canManage, sa
   canManage: boolean;
   save: (queue: CallQueuePolicy) => Promise<void>;
 }) {
+  const groupQueues = useProductFeature("group_queues");
   const [edited, setEdited] = useState<Draft | null>(null);
   const [error, setError] = useState("");
   const saved: Draft = {
@@ -56,7 +58,7 @@ function QueueEditor({ policy, groups, eligibleGroupIds, disabled, canManage, sa
     waitSeconds: String(policy.waitSeconds),
   };
   const draft = edited ?? saved;
-  const groupIds = draft.groupIds.filter((id) => groups.some((group) => group.id === id));
+  const groupIds = groupQueues ? draft.groupIds.filter((id) => groups.some((group) => group.id === id)) : [];
   const remaining = groups.filter((group) => eligibleGroupIds.includes(group.id) && !groupIds.includes(group.id));
   const changed = groupIds.join(",") !== saved.groupIds.join(",")
     || draft.ringSeconds !== saved.ringSeconds || draft.waitSeconds !== saved.waitSeconds;
@@ -81,12 +83,12 @@ function QueueEditor({ policy, groups, eligibleGroupIds, disabled, canManage, sa
   }
 
   return <>
-    <div className="queue-policy-row call-queue-select-row">
+    {groupQueues && <div className="queue-policy-row call-queue-select-row">
       <div><strong>{t("settings.call_queue_group_order")}</strong><small>{t("settings.call_queue_group_help")}</small></div>
       {canManage && remaining.length > 0 && <SelectField label={t("settings.call_queue_add_group")} value="" disabled={disabled}
         options={[["", t("settings.call_queue_choose_group")], ...remaining.map((group): [string, string] => [String(group.id), group.name])]}
         onChange={(value) => { if (value) setEdited({ ...draft, groupIds: [...groupIds, Number(value)] }); }} />}
-    </div>
+    </div>}
     {groupIds.map((id, index) => {
       const name = groups.find((group) => group.id === id)?.name ?? "";
       return <div className="queue-policy-row call-queue-group" key={id}>

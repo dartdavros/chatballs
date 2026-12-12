@@ -1,10 +1,9 @@
-import { createContext, useContext } from "react";
+import { useContext } from "react";
+import { ProductAccessContext } from "../../auth/productFeatures";
 
 import { t } from "../../i18n";
 import type { DeliveryMode } from "../../types";
 import type { PortalSettingsSection } from "./sections";
-
-export const PortalDeliveryContext = createContext<DeliveryMode>("CLOUD");
 
 export function portalGuidance(mode: DeliveryMode) {
   const cloud = mode === "CLOUD";
@@ -26,5 +25,5 @@ export function portalGuidance(mode: DeliveryMode) {
 }
 
 export function usePortalGuidance() {
-  return portalGuidance(useContext(PortalDeliveryContext));
+  return portalGuidance(useContext(ProductAccessContext).deliveryMode);
 }

@@ -7,6 +7,10 @@ from chatballs.platform.terms_access import feature_enabled
 def report_actions(actor, supervised_groups=None):
     if not feature_enabled(actor.organization_id, "reports"):
         return []
+    return role_report_actions(actor, supervised_groups)
+
+
+def role_report_actions(actor, supervised_groups=None):
     if actor.role in {EmployeeRole.OWNER, EmployeeRole.ADMIN}:
         return ["reports.view", "reports.export"]
     if actor.role == EmployeeRole.SUPERVISOR:

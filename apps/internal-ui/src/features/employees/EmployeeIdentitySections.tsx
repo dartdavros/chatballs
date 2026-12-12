@@ -1,3 +1,4 @@
+import { useProductFeature } from "../../auth/productFeatures";
 import type { Employee, EmployeeGroup, Role } from "../../types";
 import { Icon } from "../../shared/icons";
 import { EmployeeGroupPicks } from "./EmployeeGroupPicks";
@@ -25,6 +26,7 @@ export function EmployeeIdentitySections({ groups, employee, form, updateForm }:
   const canGroups = employee.permissions?.canChangeGroups ?? false;
   const canRole = employee.permissions?.canChangeRole ?? false;
   const isOwner = employee.role === "OWNER";
+  const supervision = useProductFeature("supervisors");
 
   return (
     <>
@@ -48,15 +50,16 @@ export function EmployeeIdentitySections({ groups, employee, form, updateForm }:
         )}
       </section>
 
-      {!isOwner && <EmployeeSupervisionCard employee={employee} groups={groups} form={form} onChange={(ids) => updateForm("supervisedGroupIds", ids)} />}
+      {!isOwner && supervision && <EmployeeSupervisionCard employee={employee} groups={groups} form={form} onChange={(ids) => updateForm("supervisedGroupIds", ids)} />}
       <section className="employee-card">
         <h3>{t("admin.system_role")}</h3>
-        <p>{isOwner ? t("admin.owner_s_role_changes_only") : t("supervision.role_lead")}</p>
+        <p>{isOwner ? t("admin.owner_s_role_changes_only") : t(supervision ? "supervision.role_lead" : "supervision.standard_roles")}</p>
         <div className="employee-choice-list">
           {ROLE_OPTIONS.map((option) => {
             const active = form.role === option.role;
+            if (!supervision && option.role === "SUPERVISOR" && !active) return null;
             // Владельца нельзя выбрать ролью: единственный путь — передача владения.
-            const locked = isOwner || !canRole || option.role === "OWNER";
+            const locked = isOwner || !canRole || option.role === "OWNER" || (!supervision && option.role === "SUPERVISOR");
             return (
               <button
                 className={`employee-choice ${active ? "is-on" : ""} ${locked ? "is-locked" : ""}`}

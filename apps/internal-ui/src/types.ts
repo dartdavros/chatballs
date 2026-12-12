@@ -19,6 +19,7 @@ export type EmployeeGroup = EmployeeGroupRef & {
 
 export type OrganizationMembership = {
   reportCapabilities?: string[];
+  productFeatures?: string[];
   id: number;
   organizationPublicId: string;
   role: Role;

@@ -5,7 +5,7 @@ import { AgentsPage } from "../features/agents/AgentsPage";
 import { AgentDetailPage } from "../features/agents/AgentDetailPage";
 import { EmployeeDetailPage, EmployeesPage } from "../features/employees/EmployeesPage";
 import { ProfilePage } from "../features/profile/ProfilePage";
-import { PortalDeliveryContext } from "../features/support-portals/guidance";
+import { ProductAccessContext } from "../auth/productFeatures";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { RuleJournalPage } from "../features/handling-rules/RuleJournalPage";
 import { ReplyTemplateLibrary } from "../features/reply-templates/ReplyTemplateLibrary";
@@ -56,7 +56,7 @@ const SupportPortalDetailPage = lazy(() => import("../features/support-portals/S
 
 export function ShellRouteContent({ settingsSection, openSettings, chatScope, setChatScope, chatCounters, chatScopeSwitcher, route, data, selectedEmployeeId, selectedAgentId, selectedKnowledgeId, selectedConversationId, selectedClientId, openClient, selectedChannelId, openChannel, selectedIntegrationId, openWebIntegration, openServer, openScenario, resolveLegacyIntegration, openServiceConnection, selectedSupportPortalId, selectedOrderId, portalSettingsSection, openSupportPortal, openPortalSettings, openConversation, openEmployee, openAgent, openKnowledge, openKnowledgeEditor, openSubscriptionOrder, onAgentLoaded, onChannelLoaded, reload, setRoute, user, onUserUpdated, onLogout, onOpenSidebar, onExpandSidebar, onOrganizationCreated }: { settingsSection: SettingsSectionKey | null; openSettings: (section: SettingsSectionKey | null) => void; chatScope: DialogScope; setChatScope: (scope: DialogScope) => void; chatCounters: ConversationCounters | null; chatScopeSwitcher: boolean; route: RouteKey; data: AppData; selectedEmployeeId: number | null; selectedAgentId: number | null; selectedKnowledgeId: number | null; selectedConversationId: number | null; selectedClientId: number | null; openClient: (clientId: number) => void; selectedChannelId: number | null; openChannel: (channelId: number) => void; selectedIntegrationId: number | null; openWebIntegration: (id: number) => void; openServer: (id: number) => void; openScenario: (id: string) => void; resolveLegacyIntegration: (route: RouteKey, id: number | null) => void; openServiceConnection: (id: number) => void; selectedSupportPortalId: number | null; selectedOrderId: string | null; portalSettingsSection: PortalSettingsSectionKey | null; openSupportPortal: (portalId: number) => void; openPortalSettings: (portalId: number, section?: PortalSettingsSectionKey) => void; openConversation: (conversationId: number) => void; openEmployee: (employee: Employee) => void; openAgent: (agentId: number) => void; openKnowledge: (knowledgeId: number) => void; openKnowledgeEditor: (knowledgeId: number | null) => void; openSubscriptionOrder: (orderId: string) => void; onAgentLoaded: (name: string | null) => void; onChannelLoaded: (name: string | null) => void; reload: () => void; setRoute: (route: RouteKey) => void; user: SessionUser; onUserUpdated: (user: SessionUser) => void; onLogout: () => void; onOpenSidebar: () => void; onExpandSidebar?: () => void; onOrganizationCreated: (identity: AuthenticatedUser, organizationPublicId: string) => void }) {
   return (
-    <>
+    <ProductAccessContext.Provider value={user}>
       {route === "employees" && <EmployeesPage groups={data.groups} openEmployee={openEmployee} setRoute={setRoute} user={user} />}
       {route === "employeeDetail" && selectedEmployeeId != null && <EmployeeDetailPage groups={data.groups} employeeId={selectedEmployeeId} setRoute={setRoute} />}
       {route === "employeeDetail" && selectedEmployeeId == null && <EmployeesPage groups={data.groups} openEmployee={openEmployee} setRoute={setRoute} user={user} />}
@@ -133,22 +133,20 @@ export function ShellRouteContent({ settingsSection, openSettings, chatScope, se
           <KnowledgeImportPage canManage={hasCapability(user, "ai.manage")} setRoute={setRoute} />
         </Suspense>
       )}
-      <PortalDeliveryContext.Provider value={user.deliveryMode}>
-        {route === "supportPortals" && <Suspense fallback={<LoadingState />}><SupportPortalsPage user={user} openPortal={openSupportPortal} openPortalSettings={openPortalSettings} /></Suspense>}
-        {(route === "supportPortalDetail" || route === "supportPortalSettings") && (
-          <Suspense fallback={<LoadingState />}>
-            <SupportPortalDetailPage
-              portalId={selectedSupportPortalId}
-              section={route === "supportPortalSettings" ? portalSettingsSection : null}
-              user={user}
-              openPortals={() => setRoute("supportPortals")}
-              openPortalContent={openSupportPortal}
-              openPortalSettings={openPortalSettings}
-            />
-          </Suspense>
-        )}
-      </PortalDeliveryContext.Provider>
-    </>
+      {route === "supportPortals" && <Suspense fallback={<LoadingState />}><SupportPortalsPage user={user} openPortal={openSupportPortal} openPortalSettings={openPortalSettings} /></Suspense>}
+      {(route === "supportPortalDetail" || route === "supportPortalSettings") && (
+        <Suspense fallback={<LoadingState />}>
+          <SupportPortalDetailPage
+            portalId={selectedSupportPortalId}
+            section={route === "supportPortalSettings" ? portalSettingsSection : null}
+            user={user}
+            openPortals={() => setRoute("supportPortals")}
+            openPortalContent={openSupportPortal}
+            openPortalSettings={openPortalSettings}
+          />
+        </Suspense>
+      )}
+    </ProductAccessContext.Provider>
   );
 }
 

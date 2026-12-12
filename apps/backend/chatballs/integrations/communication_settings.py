@@ -3,7 +3,7 @@
 from django.db import transaction
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
-from chatballs.calls.queue_policy import call_queue_policy, routable_groups, validated_call_queue
+from chatballs.calls.queue_policy import call_queue_policy, routable_groups, stored_call_queue, validated_call_queue
 from chatballs.i18n import t
 from chatballs.identity.audit import record_audit_event
 from chatballs.identity.group_models import EmployeeGroup
@@ -86,7 +86,7 @@ def update_communication(context, body, *, request=None):
             allowed = set(routable_groups(integration).values_list("id", flat=True))
             if set(queue["groupIds"]) - allowed:
                 raise ValidationError({"detail": t("calls.queue_invalid_groups")})
-            integration.config = {**integration.config, "callQueue": queue}
+            integration.config = {**integration.config, "callQueue": stored_call_queue(integration, queue)}
             fields.append("config")
             audit_changes["callQueue"] = queue
         if fields:

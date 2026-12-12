@@ -1,3 +1,4 @@
+import { hasProductFeature } from "../../auth/productFeatures";
 import type { Icon } from "../../shared/icons";
 import type { SessionUser } from "../../types";
 import { canManagePlatform } from "../../auth/access";
@@ -134,7 +135,11 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
 export const DEFAULT_SETTINGS_SECTION: SettingsSectionKey = "organization";
 
 export function visibleSettingsSections(user: SessionUser): SettingsSection[] {
-  return SETTINGS_SECTIONS.filter((section) => !section.instanceOnly || (section.key === "platform" ? canManagePlatform(user) : user.isInstanceAdmin));
+  return SETTINGS_SECTIONS.filter(section => {
+    if (section.key === "queue") return hasProductFeature(user, "escalations");
+    if (section.key === "quality") return hasProductFeature(user, "quality_reviews");
+    return !section.instanceOnly || (section.key === "platform" ? canManagePlatform(user) : user.isInstanceAdmin);
+  });
 }
 
 export function settingsSectionKey(value: string | null | undefined): SettingsSectionKey | null {

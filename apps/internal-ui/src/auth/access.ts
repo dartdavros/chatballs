@@ -1,3 +1,4 @@
+import { hasProductFeature } from "./productFeatures";
 import type { RouteKey, SessionUser } from "../types";
 
 // Ролевая модель SPEC-CHATBALLS-0031 §3: OWNER и ADMIN идентичны и видят всё,
@@ -52,8 +53,10 @@ export function canAccess(user: SessionUser, route: RouteKey): boolean {
   if (route === "supportReports") {
     return canViewReports(user) || (user.deliveryMode === "SELF_HOSTED" && isManager(user));
   }
+  if (route === "qualityAnalysis") {
+    return hasProductFeature(user, "quality_reviews") && (isManager(user) || user.role === "SUPERVISOR");
+  }
   if (isManager(user)) return true;
-  if (route === "qualityAnalysis" && user.role === "SUPERVISOR") return true;
   return EMPLOYEE_ROUTES.has(route);
 }
 

@@ -54,6 +54,15 @@ def routable_groups(integration):
     return groups.filter(Q(pk=channel_group) | Q(member_links__employee__in=staff)).distinct()
 
 
+def stored_call_queue(integration, queue):
+    # При временном отключении групп клиент получает пустой список и может
+    # менять таймеры. Сохраняем исходный порядок до восстановления тарифа.
+    if not queue["groupIds"] and not feature_enabled(integration.organization_id, "group_queues"):
+        previous = (integration.config or {}).get("callQueue") or {}
+        return {**queue, "groupIds": previous.get("groupIds", [])}
+    return queue
+
+
 def validated_call_queue(data, organization_id):
     if not isinstance(data, dict):
         raise ValidationError({"detail": t("calls.queue_invalid")})

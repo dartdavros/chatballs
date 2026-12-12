@@ -6,7 +6,8 @@ from rest_framework.exceptions import PermissionDenied
 
 from chatballs.conversations.quality.models import QualityJobState
 from chatballs.conversations.quality.history import visible_snapshot_ids
-from chatballs.calls.queue_policy import call_queue_policy, routable_groups, validated_call_queue
+from chatballs.calls.queue_policy import call_queue_policy, routable_groups, stored_call_queue, validated_call_queue
+from chatballs.identity.policy import get_effective_access
 from chatballs.integrations.models import Integration
 from chatballs.conversations.quality.test_base import QualityTestBase
 from chatballs.conversations.quality.worker import run_quality_analysis
@@ -28,10 +29,30 @@ class ProductFeatureTests(TermsTestBase):
         self.assertEqual(call_queue_policy(connection).group_ids, ())
         self.assertFalse(routable_groups(connection).exists())
         self.assertEqual(call_queue_policy(connection).routing_groups(group.pk), (group.pk,))
+        edited = {**call_queue_policy(connection).payload(), "waitSeconds": 90}
+        connection.config["callQueue"] = stored_call_queue(connection, edited)
+        self.assertEqual(call_queue_policy(connection).group_ids, ())
+        self.assertEqual(call_queue_policy(connection).wait_seconds, 90)
         self.snapshot["features"]["group_queues"] = True
         self.assertEqual(self.deliver(2).status_code, 200)
         self.assertEqual(validated_call_queue(queue, self.second.pk), queue)
         self.assertEqual(call_queue_policy(connection).group_ids, (group.pk,))
+        self.assertEqual(stored_call_queue(connection, edited)["groupIds"], [])
+
+    def test_session_follows_terms_without_changing_other_memberships(self):
+        def access():
+            return get_effective_access(self.second_membership)
+
+        self.assertEqual(access()["productFeatures"], [])
+        self.snapshot["features"].update(quality_reviews=True, escalations=True, reports=True)
+        self.assertEqual(self.deliver().status_code, 200)
+        current = access()
+        self.assertEqual(current["productFeatures"], ["escalations", "quality_reviews", "reports"])
+        self.assertIn("reports.view", current["reportCapabilities"])
+        self.snapshot["features"].update(quality_reviews=False, reports=False)
+        self.assertEqual(self.deliver(2).status_code, 200)
+        self.assertEqual(access()["productFeatures"], ["escalations"])
+        self.assertEqual(access()["reportCapabilities"], [])
 
     def test_reporting_export_quality_and_escalation_follow_current_terms(self):
         root = f"/api/v1/organizations/{self.second.public_id}/conversations/"

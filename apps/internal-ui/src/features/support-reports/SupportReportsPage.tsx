@@ -1,3 +1,4 @@
+import { useProductFeature } from "../../auth/productFeatures";
 import { useState } from "react";
 import { t } from "../../i18n";
 import { Icon } from "../../shared/icons";
@@ -20,7 +21,9 @@ import "./feedback.css";
 
 export function SupportReportsPage({ onDialogs }: { onDialogs: () => void }) {
   const state = useSupportReport();
-  const [tab, setTab] = useState<ReportTab>("conversations");
+  const quality = useProductFeature("quality_reviews");
+  const [selectedTab, setTab] = useState<ReportTab>("conversations");
+  const tab = !quality && selectedTab === "quality" ? "conversations" : selectedTab;
   const [periodOpen, setPeriodOpen] = useState(false);
   const { result, filters, directory } = state;
   const groups = directory?.groups ?? [];
@@ -35,7 +38,7 @@ export function SupportReportsPage({ onDialogs }: { onDialogs: () => void }) {
     </div>
     {filters && directory && state.available && <ReportFilters filters={filters} directory={directory} groups={groups} change={state.setFilters} reset={state.reset} periodOpen={periodOpen} setPeriodOpen={setPeriodOpen} />}
     {state.available && <UnderlineTabs className="is-surface-wide" value={tab} onChange={setTab} items={[{ key: "conversations", label: t("reports.conversations") }, { key: "workload", label: t("reports.workload") },
-      { key: "ratings", label: t("reports.ratings") }, { key: "quality", label: t("reports.quality") }]} />}
+      { key: "ratings", label: t("reports.ratings") }, ...(quality ? [{ key: "quality" as const, label: t("reports.quality") }] : [])]} />}
     {revoked && directory ? <ReportRevoked occurredAt={revoked} timezone={directory.timezone} onDialogs={onDialogs} />
       : state.loading ? !late && <ReportMetrics report={null} /> : state.error || empty || !state.available ?
       <ReportState error={state.error || !state.available} errorMessage={state.errorMessage} filters={filters}

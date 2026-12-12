@@ -1,3 +1,4 @@
+import { useProductFeature } from "../../auth/productFeatures";
 import { Fragment, useMemo, useRef } from "react";
 
 import { Icon } from "../../shared/icons";
@@ -29,6 +30,7 @@ import { withExternalNotices } from "./externalFeed";
 import { ExternalExecutionNotice, ExternalExecutionWaiting } from "./ExternalExecutionNotice";
 
 export function ConversationThread({ controlMode, dialog, detail, feed, isOwner = false, onClaim, onRelease, onClose, onSpam, onReturnQueue, canDelete = false, onDelete, onDiagnosticError, onToggleContext, contextOpen, contextId, onMobileBack, onExpandList, viewerId = null, onUpdated, onRefresh, retainsReplyAfterTransfer = false, revocation, onBack }: { controlMode: ControlMode; dialog: ConversationListItem | null; detail: ApiConversation | null; feed: ConversationFeed; isOwner?: boolean; onClaim: () => void; onRelease: () => void; onClose: () => void; onSpam: () => Promise<boolean>; onReturnQueue: () => void; canDelete?: boolean; onDelete: () => Promise<boolean>; onDiagnosticError: (error: string) => void; onToggleContext?: () => void; contextOpen?: boolean; contextId?: string; onMobileBack?: () => void; onExpandList?: () => void; viewerId?: number | null; onUpdated: (next: ApiConversation) => void; onRefresh: () => void; retainsReplyAfterTransfer?: boolean; revocation?: SupervisionRevocation | null; onBack?: () => void }) {
+  const quality = useProductFeature("quality_reviews");
   const transfer = useConversationTransfer(detail, onUpdated, onRefresh, retainsReplyAfterTransfer);
   const manualAction = useManualActionMenu(dialog?.name);
   const timelineRef = useRef<HTMLDivElement>(null);
@@ -53,7 +55,7 @@ export function ConversationThread({ controlMode, dialog, detail, feed, isOwner 
   }
   const status = statusFor(detail?.access?.isParticipant && !detail.isAssignedToViewer ? "assigned" : controlMode, detail?.assignedOperator?.name);
   const channel = providerMeta[dialog.channel];
-  const qualityHref = detail?.lifecycle === "CLOSED" && (canDelete || detail.access?.supervised)
+  const qualityHref = quality && detail?.lifecycle === "CLOSED" && (canDelete || detail.access?.supervised)
     ? pathFromRoute("qualityAnalysis", dialog.id, routeFromPath(window.location.pathname).organizationPublicId) : undefined;
   return (
     <>
