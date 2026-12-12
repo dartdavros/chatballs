@@ -1,4 +1,4 @@
-import { requestHistoryNavigation, requestNavigation } from "./shared/navigationGuard";
+import { requestNavigation } from "./shared/navigationGuard";
 import { ConfigProvider } from "antd";
 import enUS from "antd/locale/en_US";
 import ruRU from "antd/locale/ru_RU";
@@ -21,15 +21,15 @@ import { RealtimeProvider } from "./features/realtime/RealtimeProvider";
 import { IncomingCall } from "./features/conversations/IncomingCall";
 import { QueueDockProvider } from "./features/call-queue/QueueDock";
 import { Shell } from "./layout/Shell";
-import { pathFromRoute, pathFromRouteState, routeFromPath } from "./router";
+import { pathFromRoute, routeFromPath } from "./router";
 import { ErrorScreen, LoadingScreen, PermissionScreen } from "./shared/ui";
+import { useSessionNavigation } from "./auth/useSessionNavigation";
 import { useRouteNavigation } from "./useRouteNavigation";
 import type { AgentRef } from "./features/agents/model";
 import type { AppData, AuthChallenge, AuthenticatedUser, EmployeeGroup, SessionUser } from "./types";
 
 export function App() {
   const initialRoute = useMemo(() => routeFromPath(window.location.pathname, window.location.search), []);
-  const [sessionLoading, setSessionLoading] = useState(true);
   const [identity, setIdentity] = useState<AuthenticatedUser | null>(null);
   const appearanceTheme = identity?.uiTheme ?? "SYSTEM";
   const appearanceAccent = identity?.uiAccent || DEFAULT_ACCENT;
@@ -68,8 +68,6 @@ export function App() {
   const registration = useMemo(() => registrationLink(window.location.hash), []);
   const [registrationNeedsLogin, setRegistrationNeedsLogin] = useState(false);
   const [registrationConfirmed, setRegistrationConfirmed] = useState(false);
-  // Мастер первого запуска: пока в инстансе нет организации, вместо входа — форма создания.
-  const [needsSetup, setNeedsSetup] = useState(false);
   const [data, setData] = useState<AppData>({ groups: [], agents: [] });
   const [dataError, setDataError] = useState(false);
   const navigation = useRouteNavigation(initialRoute, organizationPublicId);
@@ -108,46 +106,9 @@ export function App() {
     }
   }, [user]);
 
-  useEffect(() => {
-    api<{ authenticated: boolean; user?: AuthenticatedUser; language?: string }>("/api/v1/auth/session/")
-      .then((payload) => {
-        // Язык установки приходит и для гостя: экран входа принадлежит коробке,
-        // и на английской машине он должен открываться на языке установки.
-        if (!payload.authenticated) acceptServerLanguage(payload.language);
-        if (payload.authenticated && payload.user) {
-          const activeUser = useIdentity(payload.user, initialRoute.organizationPublicId);
-          // Сохраняем карточку и query при выборе организации и переносе старого адреса.
-          if (activeUser) {
-            const nextPath = pathFromRouteState(initialRoute, activeUser.organizationPublicId, window.location.search) + window.location.hash;
-            if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextPath) {
-              window.history.replaceState(window.history.state, "", nextPath);
-            }
-          }
-          return undefined;
-        }
-        return api<{ needsSetup: boolean }>("/api/v1/setup/").then((setup) => setNeedsSetup(setup.needsSetup));
-      })
-      .catch(() => undefined)
-      .finally(() => setSessionLoading(false));
-  }, [initialRoute, useIdentity]);
-
-  useEffect(() => {
-    const onPopState = () => {
-      const nextRoute = routeFromPath(window.location.pathname, window.location.search);
-      requestHistoryNavigation(() => {
-        if (identity && nextRoute.organizationPublicId !== organizationPublicId) {
-          useIdentity(identity, nextRoute.organizationPublicId);
-        }
-        navigation.applyRouteState(nextRoute);
-        const canonicalPath = pathFromRouteState(nextRoute, nextRoute.organizationPublicId, window.location.search) + window.location.hash;
-        if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== canonicalPath) {
-          window.history.replaceState(window.history.state, "", canonicalPath);
-        }
-      });
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, [identity, navigation.applyRouteState, organizationPublicId, useIdentity]);
+  const { sessionLoading, needsSetup, setNeedsSetup } = useSessionNavigation({
+    initialRoute, identity, organizationPublicId, activate: useIdentity, applyRouteState: navigation.applyRouteState,
+  });
 
   useEffect(() => {
     if (user) void loadData();
