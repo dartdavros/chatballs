@@ -4,7 +4,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from chatballs.ai.external_agents import delivery, dispatch, retention
@@ -14,6 +14,9 @@ from chatballs.ai.external_agents.receipt_models import ExternalAgentReceipt, Ex
 from chatballs.ai.external_agents.request_models import ExternalAgentRequest
 from chatballs.ai.external_agents.runtime_testing import RuntimeData
 from chatballs.conversations.models import Message
+from chatballs.platform.history_retention import cleanup as cleanup_history
+from chatballs.platform.terms_model import OrganizationTerms
+from chatballs.platform.tests.test_organization_terms import terms_snapshot
 from chatballs.tenancy.database import tenant_atomic
 
 
@@ -170,6 +173,29 @@ class RecoveryTests(RuntimeData, TestCase):
         self.assertFalse(ExternalAgentRequest.objects.exists())
         self.assertEqual(self.callback(row, result).json()["state"], "suppressed")
         self.assertEqual(ExternalAgentTombstone.objects.count(), 1)
+
+    def test_expired_reply_can_be_erased_but_not_edited_while_delivery_is_retained(self):
+        row = self.request()
+        self.claim()
+        self.accept(row, self.result(row))
+        self.deliver()
+        item = ExternalAgentDeliveryItem.objects.get()
+        reply = Message.including_tests.filter(pk=item.message_id)
+        now = timezone.now()
+        reply.update(created_at=now - timedelta(days=200), hidden_since=now - timedelta(days=29))
+        OrganizationTerms.objects.create(organization=self.organization, version=1, snapshot=terms_snapshot())
+        with override_settings(CHATBALLS_DELIVERY_MODE="CLOUD"), tenant_atomic(self.context):
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                reply.update(text="", content_cleared_at=now)
+            reply.update(hidden_since=now - timedelta(days=31))
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                reply.update(text="replacement", content_cleared_at=now)
+            self.assertEqual(cleanup_history(self.context), 1)
+            self.assertEqual(reply.get().text, "")
+            self.assertIsNotNone(reply.get().content_cleared_at)
+            self.assertTrue(ExternalAgentDeliveryItem.objects.filter(pk=item.pk).exists())
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                reply.update(text="replacement")
 
     def test_database_rejects_snapshot_identity_and_receipt_mutation(self):
         row = self.request()

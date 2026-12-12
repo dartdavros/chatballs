@@ -107,10 +107,12 @@ class ManagedTermsTests(TermsTestBase):
     def test_reservation_replay_acceptance_and_dismissal(self):
         self.assertEqual(self._create().status_code, 403)
         self.assertEqual(self.deliver().status_code, 200)
-        self.assertLess(self._create().status_code, 300)
-        self.assertLess(self._create().status_code, 300)
-        self.assertEqual(self._create("another@example.test").status_code, 403)
+        self.assertEqual(self._create().status_code, 201)
+        self.assertEqual(self._create().status_code, 400)
         invitation = OrganizationInvitation.objects.get(organization=self.second, revoked_at__isnull=True)
+        response = self.client.post(f"/api/v1/employees/invitations/{invitation.pk}/resend/")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(self._create("another@example.test").status_code, 403)
         member = accept_invitation(token=refresh_invitation_token(invitation), user=self.person).membership
         self.assertEqual(member.role, EmployeeRole.EMPLOYEE)
         member.block()

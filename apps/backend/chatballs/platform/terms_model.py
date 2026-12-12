@@ -13,3 +13,14 @@ class OrganizationTerms(models.Model):
 
     def __str__(self):
         return f"{self.organization_id}:{self.version}"
+
+
+class HistoryWindowChange(models.Model):
+    """Unprocessed history boundaries, committed together with the terms."""
+
+    organization = models.ForeignKey("identity.Organization", on_delete=models.CASCADE)
+    changed_at = models.DateTimeField()
+    window_start = models.DateTimeField()
+
+    def __str__(self):
+        return f"{self.organization_id}:{self.changed_at.isoformat()}"

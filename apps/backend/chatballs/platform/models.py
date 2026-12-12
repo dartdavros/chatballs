@@ -9,5 +9,5 @@ from chatballs.platform.provisioning_models import (  # noqa: F401
     ProvisioningSource,
     ProvisioningStatus,
 )
-from chatballs.platform.terms_model import OrganizationTerms  # noqa: F401
+from chatballs.platform.terms_model import HistoryWindowChange, OrganizationTerms  # noqa: F401
 from chatballs.platform.usage_model import InboundUsage  # noqa: F401

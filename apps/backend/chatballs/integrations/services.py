@@ -240,6 +240,7 @@ def update_integration(
             pk=integration.pk, organization=context.organization
         )
     previous_config = integration.config
+    was_active = integration.is_active
     previous_secret = integration.secret
     if not is_external_server(integration.provider):
         integration.config = _normalized_config(
@@ -279,7 +280,7 @@ def update_integration(
     integration.last_checked_at = None
     integration.last_error = ""
     integration.last_error_code = ""
-    check_connection_limit(integration, previous_config)
+    check_connection_limit(integration, previous_config, was_active=was_active)
     integration.full_clean(exclude=["secret", "secret_headers"])
     integration.save()
     if integration.provider == IntegrationProvider.WEB:

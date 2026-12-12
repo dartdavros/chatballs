@@ -58,20 +58,20 @@ class InvalidInboundReply(ValueError):
 
 
 @transaction.atomic
-def ingest_inbound(integration, inbound: InboundMessage) -> None:
+def ingest_inbound(integration, inbound: InboundMessage) -> bool:
     organization = lock_organization(integration.organization_id)
     if connection_suspended(integration):
-        return
+        return False
     from chatballs.conversations.email_inbound import ingest_email_continuation
 
     if ingest_email_continuation(integration, inbound):
-        return
+        return True
     # A poll batch can reuse the integration and its cached channel across
     # messages. Resolve the current execution mode under the organization lock.
     channel = Channel.objects.filter(pk=integration.channel_id, organization=organization).select_related("ai_agent").first()
     if channel is None:
         logger.warning("Integration %s has no channel — inbound dropped", integration.id)
-        return
+        return False
     context = TenantContext.for_resource(organization)
     agent = getattr(channel, "ai_agent", None)
     ai_available = autonomous_allowed(channel, organization=organization, connection=integration)
@@ -86,7 +86,7 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
         )
     source = f"{integration.provider.lower()}:{integration.id}"
     if already_processed_inbound(context, source, inbound):
-        return
+        return False
 
     # Явный шаринг контакта: сообщение без текста, но с телефоном.
     is_contact_share = bool(inbound.phone)
@@ -222,7 +222,7 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
         conversation.expected_responder = ExpectedResponder.CUSTOMER if conversation.control_mode == ControlMode.AI else conversation.expected_responder
         conversation.save(update_fields=["expected_responder"])
         transports.send_contact_ack(integration, chat_id=conversation.external_chat_id, user_id=inbound.user_id, text=ack)
-        return
+        return True
 
     # Файлы без текста: отвечать не на что — диалог уходит оператору, как при
     # недоступном AI, но без имитации сбоя. Голосовое сюда не попадает: его
@@ -233,7 +233,7 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
             conversation.save(update_fields=QUEUE_FIELDS)
             record_queue_entry(conversation, entered=entered, operation_id=operation_id, actor_kind="CONTACT", connection=integration)
             if is_new:
-                return
+                return True
             notify(
                 context=context,
                 type=NotificationType.OPERATOR_REQUESTED,
@@ -248,12 +248,12 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
                 source_id=conversation.id,
                 dedup_key=f"media:{conversation.id}",
             )
-        return
+        return True
 
     # Операторский канал без активного агента сразу создаёт очередь и не
     # имитирует сбой AI перед клиентом.
     if greeted_start or conversation.control_mode != ControlMode.AI:
-        return
+        return True
 
     # Ход AI — отдельная работа: обращение к модели ждёт ответа секунды и
     # десятки секунд, а приём входящих столько ждать не может. Здесь только
@@ -268,3 +268,4 @@ def ingest_inbound(integration, inbound: InboundMessage) -> None:
             context=context,
             is_new_conversation=is_new,
         )
+    return True

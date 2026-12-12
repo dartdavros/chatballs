@@ -8,10 +8,11 @@ from unittest.mock import patch
 from django.test import override_settings
 
 from chatballs.conversations.models import Conversation
-from chatballs.conversations.poller import poll_all_messengers
+from chatballs.conversations.poller import _ingest_polled, poll_all_messengers
 from chatballs.conversations.transports.base import InboundMessage
 from chatballs.i18n import customer_language, t
 from chatballs.integrations.services import IntegrationInput, create_integration
+from chatballs.platform.usage_model import InboundUsage
 from chatballs.tenancy.context import TenantContext
 from chatballs.tenancy.database import tenant_atomic
 
@@ -20,6 +21,28 @@ from .test_organization_terms import TermsTestBase
 
 @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
 class PollerIncomingLimitTests(TermsTestBase):
+    def test_replaying_rejected_event_after_upgrade_only_accepts_new_events(self):
+        self.snapshot["limits"]["incoming"] = 0
+        self.assertEqual(self.deliver().status_code, 200)
+        context = TenantContext.for_membership(self.second_membership)
+        with tenant_atomic(context):
+            integration = create_integration(
+                context=context, data=IntegrationInput(provider="TELEGRAM", name="Channel"),
+            )
+            rejected = InboundMessage("1", "sender", "sender", "Question", "Customer")
+            self.assertIsNone(_ingest_polled(integration, rejected))
+
+        # A later failure in the batch kept the provider cursor at the first event.
+        self.snapshot["limits"]["hard_incoming_limit"] = False
+        self.assertEqual(self.deliver(2).status_code, 200)
+        with tenant_atomic(context):
+            self.assertIs(_ingest_polled(integration, rejected), False)
+            self.assertFalse(Conversation.objects.filter(organization=self.second).exists())
+            self.assertFalse(InboundUsage.objects.filter(organization=self.second).exists())
+            fresh = InboundMessage("2", "sender", "sender", "Question", "Customer")
+            self.assertTrue(_ingest_polled(integration, fresh))
+            self.assertEqual(InboundUsage.objects.filter(organization=self.second).count(), 1)
+
     def test_rejected_messages_notify_the_sender_once(self):
         self.snapshot["limits"]["incoming"] = 0
         self.assertEqual(self.deliver().status_code, 200)

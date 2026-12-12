@@ -5,10 +5,10 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from chatballs.i18n import t
-from chatballs.platform.selection_access import resource_selected
 from chatballs.support_portals import public_queries as queries
 from chatballs.support_portals.feedback_limits import FEEDBACK_SCOPE
 from chatballs.support_portals.models import PortalArticle, SupportPortal
+from chatballs.support_portals.public_access import portal_available
 from chatballs.tenancy.context import TenantContext
 from chatballs.tenancy.database import tenant_atomic
 from chatballs.tenancy.ingress import support_portal_route
@@ -45,7 +45,7 @@ class PublicPortalView(APIView):
             if portal is None:
                 return None
             # Портал вне выбора понижения сохраняется, но недоступен публично.
-            if not resource_selected(route.organization_id, "portals", portal.id):
+            if not portal_available(portal):
                 return None
             return context, portal
 

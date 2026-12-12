@@ -31,10 +31,10 @@ def apply_connection_selection(organization_id, snapshot):
     previously_suspended = connections.filter(suspended_by_subscription=True)
     if limit is None:
         _set_suspension(previously_suspended.values_list("pk", flat=True), False)
-    elif selected is not None:
+    else:
         candidates = connections.filter(Q(is_active=True) | Q(suspended_by_subscription=True))
         rows = list(candidates.order_by("provider", "id").values_list("provider", "id"))
-        keep = set(selected)
+        keep = set(selected or [])
         blocked = []
         for _, group in groupby(rows, key=lambda row: row[0]):
             ids = [row[1] for row in group]

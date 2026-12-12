@@ -2,9 +2,11 @@ import logging
 
 from chatballs.conversations import poll_schedule, transports
 from chatballs.conversations.email_inbound import ingest_email_continuation
+from chatballs.conversations.inbound_dedup import already_processed_inbound
 from chatballs.conversations.ingest import ingest_inbound
 from chatballs.i18n import customer_language, t
 from chatballs.platform.usage import IncomingUnavailable
+from chatballs.tenancy.context import TenantContext
 from chatballs.tenancy.database import tenant_atomic
 
 logger = logging.getLogger(__name__)
@@ -55,15 +57,15 @@ def _ingest_batch(integration, messages) -> tuple[int, bool]:
     for inbound in messages:
         try:
             with tenant_atomic(integration.organization_id):
-                if _ingest_polled(integration, inbound):
-                    accepted += 1
-        except IncomingUnavailable as error:
-            if error.get_codes() == "incoming_limit":
+                result = _ingest_polled(integration, inbound)
+            if result is None:
                 recipient = (inbound.chat_id, inbound.user_id)
                 if recipient not in notified:
                     _notify_incoming_limit(integration, inbound)
                     notified.add(recipient)
-                continue
+            elif result:
+                accepted += 1
+        except IncomingUnavailable:
             return accepted, False
         except Exception:  # pragma: no cover
             logger.exception("Ingest failed for integration %s", integration.id)
@@ -89,12 +91,28 @@ def _notify_incoming_limit(integration, inbound) -> bool:
     return True
 
 
-def _ingest_polled(integration, inbound) -> bool:
+def _ingest_polled(integration, inbound) -> bool | None:
+    """None requests one limit notice after the tenant transaction commits."""
+    try:
+        return _route_polled(integration, inbound)
+    except IncomingUnavailable as error:
+        if error.get_codes() != "incoming_limit":
+            raise
+        # Both ingress paths have rolled back their savepoint, including the
+        # original inbox record. Commit only the terminal decision so replaying
+        # an incomplete batch cannot deliver the rejected event next month.
+        context = TenantContext.for_resource(integration.organization)
+        source = f"{integration.provider.lower()}:{integration.pk}"
+        if already_processed_inbound(context, source, inbound):
+            return False
+        return None
+
+
+def _route_polled(integration, inbound) -> bool:
     if integration.provider == "EMAIL" and (
         not integration.channel_id or not integration.channel.is_active
     ):
         # Канал письма-продолжения берётся из исходного WEB-диалога.
         # Без обычного маршрута новые несвязанные письма не создают обращений.
         return ingest_email_continuation(integration, inbound)
-    ingest_inbound(integration, inbound)
-    return True
+    return ingest_inbound(integration, inbound)

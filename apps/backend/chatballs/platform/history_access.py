@@ -14,7 +14,7 @@ from datetime import datetime
 from django.conf import settings
 from django.utils import timezone
 
-from chatballs.platform.terms_model import OrganizationTerms
+from chatballs.platform.terms_model import HistoryWindowChange, OrganizationTerms
 
 
 class HistoryTermsPending(Exception):
@@ -29,6 +29,17 @@ def _shift_months(value, months):
         return datetime.min.replace(tzinfo=value.tzinfo)
     day = min(value.day, monthrange(year, month_index + 1)[1])
     return value.replace(year=year, month=month_index + 1, day=day)
+
+
+def record_window_change(previous, applied):
+    """Called under the organization lock only for a newer terms version."""
+    months = applied.snapshot["limits"]["history_months"]
+    if previous is None or previous.snapshot["limits"]["history_months"] == months:
+        return
+    HistoryWindowChange.objects.create(
+        organization_id=applied.organization_id, changed_at=applied.applied_at,
+        window_start=_shift_months(applied.applied_at, months),
+    )
 
 
 def history_window_start(organization_id, now=None):

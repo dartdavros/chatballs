@@ -5,6 +5,8 @@ from django.utils import timezone
 from chatballs.channels.models import Channel
 from chatballs.identity.bootstrap import bootstrap_owner
 from chatballs.identity.instance_settings import InstanceSettings, invalidate_cache
+from chatballs.platform.terms_model import OrganizationTerms
+from chatballs.platform.tests.test_organization_terms import terms_snapshot
 from chatballs.support_portals.models import PortalArticleFeedback, SupportPortal
 from chatballs.testing import TenantAPIClient
 from chatballs.webchat.testing import create_web_widget
@@ -69,6 +71,29 @@ class PublicSupportPortalTests(TestCase):
     def test_draft_portal_is_not_public(self) -> None:
         response = self.client.get("/api/v1/help/", HTTP_HOST=self.portal_host)
         self.assertEqual(response.status_code, 404)
+
+    @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
+    def test_public_article_follows_capacity_selection_and_upgrade(self):
+        portal = SupportPortal.objects.get(pk=self.portal_id)
+        SupportPortal.objects.filter(pk=portal.pk).update(status="PUBLISHED")
+        snapshot = terms_snapshot()
+
+        def article_status(version):
+            OrganizationTerms.objects.update_or_create(
+                organization=portal.organization, defaults={"version": version, "snapshot": snapshot},
+            )
+            return self.client.get("/api/v1/help/articles/first-steps/", HTTP_HOST=self.portal_host).status_code
+
+        self.assertEqual(article_status(1), 200)
+        other = SupportPortal.objects.create(organization=portal.organization, slug="other-help",
+                                             hosted_domain="other-help.localhost", name="Other", status="PUBLISHED")
+        self.assertEqual(article_status(2), 404)
+        snapshot["selected"]["portals"] = [portal.pk]
+        self.assertEqual(article_status(3), 200)
+        snapshot["selected"]["portals"] = [other.pk]
+        self.assertEqual(article_status(4), 404)
+        snapshot["limits"]["portals"] = None
+        self.assertEqual(article_status(5), 200)
 
     def test_published_portal_exposes_search_article_and_feedback(self) -> None:
         self.client.force_authenticate(

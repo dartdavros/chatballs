@@ -1,9 +1,12 @@
+from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import override_settings
 
 from chatballs.conversations import transports
 from chatballs.integrations.models import Integration, IntegrationKind
+from chatballs.integrations.services import IntegrationInput, create_integration, update_integration
 from chatballs.platform.tests.test_organization_terms import TermsTestBase
+from chatballs.tenancy.context import TenantContext
 from chatballs.tenancy.database import tenant_atomic
 
 
@@ -59,14 +62,39 @@ class ConnectionTransitionTests(TermsTestBase):
         self.deliver_as_platform(4)
         self.assertEqual(self.active_state(a, b, c, mail, disabled), [(True, False)] * 4 + [(False, False)])
 
+    def test_reactivation_after_downgrade_respects_provider_capacity(self):
+        context = TenantContext.for_membership(self.second_membership)
+        self.snapshot["limits"]["connections_per_type"] = None
+        self.deliver_as_platform(1)
+        data = IntegrationInput(provider="TELEGRAM", name="First")
+        first = create_integration(context=context, data=data)
+        other = create_integration(context=context, data=IntegrationInput(
+            provider="TELEGRAM", name="Other", is_active=False,
+        ))
+        self.snapshot["limits"]["connections_per_type"] = 1
+        self.snapshot["selected"]["integrations"] = []
+        self.deliver_as_platform(2)
+        enable = IntegrationInput(provider="TELEGRAM", name="Other", is_active=True)
+        with self.assertRaises(ValidationError):
+            update_integration(context=context, integration=other, data=enable)
+        self.assertEqual(self.active_state(first, other), [(True, False), (False, False)])
+        self.snapshot["limits"]["connections_per_type"] = None
+        self.snapshot["selected"]["integrations"] = None
+        self.deliver_as_platform(3)
+        update_integration(context=context, integration=other, data=enable)
+        self.assertEqual(self.active_state(first, other), [(True, False), (True, False)])
+
     def test_missing_choice_pauses_only_over_limit_types(self):
         a, b = self.create("North"), self.create("South")
         mail = self.create("Sales", provider="EMAIL")
-        self.snapshot["selected"]["integrations"] = []
         self.deliver_as_platform(1)
         self.assertEqual(self.active_state(a, b, mail), [(False, True), (False, True), (True, False)])
 
+        self.snapshot["selected"]["integrations"] = []
+        self.deliver_as_platform(2)
+        self.assertEqual(self.active_state(a, b, mail), [(False, True), (False, True), (True, False)])
+
         self.snapshot["selected"]["integrations"] = [b.pk]
-        self.deliver_as_platform(2)
-        self.deliver_as_platform(2)
+        self.deliver_as_platform(3)
+        self.deliver_as_platform(3)
         self.assertEqual(self.active_state(a, b, mail), [(False, True), (True, False), (True, False)])

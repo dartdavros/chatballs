@@ -17,12 +17,18 @@ from django.utils import timezone
 
 from chatballs.conversations.models import Message
 from chatballs.conversations.retention_models import RetainedMediaDeletion
+from chatballs.identity.operation_modes import lock_organization
 from chatballs.platform.history_access import HistoryTermsPending, history_window_start
 from chatballs.platform.media_retention import drain
-from chatballs.platform.terms_model import OrganizationTerms
+from chatballs.platform.terms_model import HistoryWindowChange
 
 # Сколько скрытая переписка остаётся в рабочем хранилище.
 RETENTION_AFTER_HIDING = timedelta(days=30)
+
+
+def _apply_window(messages, start, changed_at):
+    messages.filter(hidden_since__isnull=False, created_at__gte=start).update(hidden_since=None)
+    messages.filter(hidden_since__isnull=True, created_at__lt=start).update(hidden_since=changed_at)
 
 
 @transaction.atomic
@@ -30,27 +36,29 @@ def cleanup(context, *, limit=200):
     if settings.CHATBALLS_DELIVERY_MODE != "CLOUD":
         return 0
     transaction.on_commit(lambda: drain(context, limit * 2), robust=True)
-    terms = OrganizationTerms.objects.select_for_update().filter(pk=context.organization_id).first()
-    if terms is None:
-        return 0
+    # Delivery serializes on the organization. The worker can read terms but
+    # has no UPDATE privilege on them, even for SELECT ... FOR UPDATE.
+    lock_organization(context.organization_id)
     now = timezone.now()
     try:
         start = history_window_start(context.organization_id, now)
     except HistoryTermsPending:
         return 0
-    messages = Message.including_tests.filter(organization_id=context.organization_id)
+    messages = Message.including_tests.filter(organization_id=context.organization_id, content_cleared_at__isnull=True)
     if start is None:
         return 0
-    # Вернувшиеся в срок (повышение тарифа) открываются сразу и получают срок
-    # заново: скрытие перестаёт быть непрерывным.
-    messages.filter(
-        hidden_since__isnull=False, content_cleared_at__isnull=True, created_at__gte=start,
-    ).update(hidden_since=None)
-    # Вышедшие за срок начинают обратный отсчёт.
-    messages.filter(hidden_since__isnull=True, created_at__lt=start).update(hidden_since=now)
+    # Even a brief upgrade between maintenance runs breaks continuous hiding.
+    # Delivery and cleanup share the organization lock. A rollback preserves
+    # both the pending boundaries and the original message timestamps.
+    changes = HistoryWindowChange.objects.filter(organization_id=context.organization_id).order_by("pk")
+    for change in changes:
+        _apply_window(messages, change.window_start, change.changed_at)
+    if changes:
+        changes.delete()
+    _apply_window(messages, start, now)
     expired = list(
         messages.select_for_update().filter(
-            content_cleared_at__isnull=True, hidden_since__lte=now - RETENTION_AFTER_HIDING,
+            hidden_since__lte=now - RETENTION_AFTER_HIDING,
         ).order_by("hidden_since")[:limit]
     )
     RetainedMediaDeletion.objects.bulk_create([
