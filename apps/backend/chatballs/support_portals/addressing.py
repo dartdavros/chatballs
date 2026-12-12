@@ -90,6 +90,8 @@ def help_base_domain() -> str:
 def hosted_domain(portal_key: str) -> str:
     base_domain = help_base_domain()
     if not base_domain:
+        if settings.CHATBALLS_DELIVERY_MODE == "CLOUD":
+            raise ValidationError(t("portals.cloud_domain_missing"))
         raise ValidationError(t("portals.installation_domain_missing"))
     return validate_domain(f"{portal_key}.{base_domain}")
 

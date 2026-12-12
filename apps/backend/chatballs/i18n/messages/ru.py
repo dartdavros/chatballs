@@ -168,10 +168,8 @@ MESSAGES: dict[str, object] = {
     "portals.file_field_required": "Нужен файл в поле file (multipart/form-data)",
     "portals.file_not_found": "Файл не найден",
     "portals.helpful_must_be_boolean": "helpful должен быть boolean",
-    "portals.installation_domain_missing": (
-        "Адрес установки задан без домена: укажите домен в «Настройках», "
-        "иначе портал негде разместить"
-    ),
+    "portals.cloud_domain_missing": "Стандартный адрес портала недоступен. Обратитесь в поддержку.",
+    "portals.installation_domain_missing": "Адрес установки задан без домена: укажите домен в «Настройках», иначе портал негде разместить",
     "portals.invalid_article": "Некорректная статья",
     "portals.invalid_article_data": "Некорректные данные статьи",
     "portals.invalid_category": "Некорректная категория",

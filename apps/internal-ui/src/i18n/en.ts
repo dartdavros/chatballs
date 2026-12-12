@@ -12,6 +12,7 @@ import { skillTemplatesEn } from "./skill-templates.en";
 // quietly fall back to Russian for an English-speaking operator.
 
 import type { Message } from "@chatballs/shared";
+import { portalGuidanceEn } from "./portal-guidance.en";
 import { navigationEn } from "./navigation.en";
 import { pageTitlesEn } from "./page-titles.en";
 import { handlingRulesEn } from "./handling-rules.en";
@@ -54,6 +55,7 @@ export const en: Record<MessageKey, Message> = {
   ...snapshotsEn,
   ...skillsEn,
   ...skillTemplatesEn,
+  ...portalGuidanceEn,
   ...navigationEn,
   ...pageTitlesEn,
   ...handlingRulesEn,
@@ -913,9 +915,6 @@ export const en: Record<MessageKey, Message> = {
   "portals.add_section": "Add a section",
   "portals.address": "Address:",
   "portals.address_domain": "Address and domain",
-  "portals.address_installation": "Address on this installation",
-  "portals.address_installation_2": "address on this installation",
-  "portals.administrator_has_not_set_installation": "The administrator has not set this installation's IP",
   "portals.all_material": "All material",
   "portals.all_sections": "All sections",
   "portals.archive_note": "An archived portal stops opening at its public address and its material disappears from the agent's replies. Nothing is deleted: the portal can be restored.",
@@ -944,7 +943,6 @@ export const en: Record<MessageKey, Message> = {
   "portals.articles_match_address_creates_new": "articles. A match on the address creates a new version.",
   "portals.articles_must_non_empty_list": "articles must be a non-empty list",
   "portals.back_knowledge_base": "Back to the knowledge base",
-  "portals.base_domain_hint": "is set by the administrator at install time and is the same for every portal of this installation. The address is part of article links, so old links stop working once it changes.",
   "portals.base_help_center_look_light": "The base Help Center look: a light ground and an ink accent.",
   "portals.basics": "Basics",
   "portals.change": "change",
@@ -1006,7 +1004,6 @@ export const en: Record<MessageKey, Message> = {
   "portals.do_not_show": "Do not show it",
   "portals.domain": "Domain",
   "portals.domain_has_not_been_checked": "The domain has not been checked yet",
-  "portals.domain_no_extra_setup": "Nothing else is needed: the domain is yours and so is the installation — the check only looks at whether the record points to this server, and issues a certificate.",
   "portals.domain_points_here": "The domain points here",
   "portals.domain_points_here_checked": "The domain points here · checked {date}",
   "portals.domain_saved_add_record_check": "Domain saved. Add an A record and check DNS.",
@@ -1031,12 +1028,10 @@ export const en: Record<MessageKey, Message> = {
   "portals.import_2": "Import",
   "portals.import_articles_from_yaml": "Import articles from YAML",
   "portals.importing": "Importing…",
-  "portals.installation_domain_missing": "The installation address has no domain — there is nowhere to host a portal. Set the installation domain in Settings, then come back.",
   "portals.insert_image": "Insert an image",
   "portals.insert_into_text": "Insert into the text",
   "portals.inserted_into_text": "· inserted into the text",
   "portals.invalid_yaml": "Invalid YAML",
-  "portals.ip_of_installation": "{value} · this installation's IP",
   "portals.knowledge_base_support": "Knowledge base and support",
   "portals.powered_by": "Powered by",
   "portals.language": "Language",
@@ -1074,7 +1069,6 @@ export const en: Record<MessageKey, Message> = {
   "portals.portal_public_help_centre_with": "A portal is a public help centre with instructions and answers for customers.",
   "portals.portal_public_page_with_instructions": "A portal is a public page with instructions and answers to common questions. A customer reads an article and, if the answer is not there, writes into the chat right from the page.",
   "portals.portal_s_name_public_address": "The portal's name, public address and material language.",
-  "portals.portal_will_open_at_company": "The portal will open at your company's address. The installation address keeps working.",
   "portals.portals_note": "{count} · archived ones are listed last",
   "portals.preview_theme": "PREVIEW · PORTAL THEME {theme}",
   "portals.primary_language": "Primary language",
@@ -1135,8 +1129,6 @@ export const en: Record<MessageKey, Message> = {
   "portals.template_title_return": "How to arrange a return",
   "portals.template_title_warranty": "Warranty",
   "portals.thank_feedback": "Thank you for the feedback",
-  "portals.theme_colour_scheme_public_pages": "The theme and colour scheme of the public pages. Applied before the first frame, so a visitor never sees the appearance change. The theme list comes from the installation build.",
-  "portals.theme_not_installation_build_pick": "This theme is not in the installation build. Pick another one to save the appearance.",
   "portals.there_unsaved_edits_they_not": "There are unsaved edits — they are not on the portal yet",
   "portals.too_many_requests_try_again": "Too many requests. Try again later",
   "portals.top_level_object_with_articles": "A top-level object with an articles key is expected",

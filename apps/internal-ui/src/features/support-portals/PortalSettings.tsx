@@ -17,6 +17,7 @@ import {
   type PortalSettingsSectionKey,
 } from "./sections";
 import { t } from "../../i18n";
+import { usePortalGuidance } from "./guidance";
 
 // Настройки портала (дизайн-базлайн v2, кадры PT4–PT6): не модалка на 960px с
 // пятью секциями подряд, а страница с субменю разделов 250px.
@@ -36,6 +37,7 @@ export function PortalSettings({
   onChanged: (portal: SupportPortal) => void;
   openSection: (section: PortalSettingsSectionKey) => void;
 }) {
+  const guidance = usePortalGuidance();
   const [anonymousWidgets, setAnonymousWidgets] = useState<PortalWidgetOption[]>([]);
 
   useEffect(() => {
@@ -65,7 +67,7 @@ export function PortalSettings({
         <div className="portal-settings-inner">
           <div className="portal-settings-heading">
             <h3>{current.heading}</h3>
-            <p>{current.lead}</p>
+            <p>{guidance.lead(current)}</p>
           </div>
 
           {current.key === "basics" && (

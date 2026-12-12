@@ -11,6 +11,7 @@ import {
 } from "./model";
 import { hostedHost } from "./portalText";
 import { t } from "../../i18n";
+import { usePortalGuidance } from "./guidance";
 
 // Кадр PT5. Подтверждения владения доменом нет: продукт self-hosted, домен и
 // установка принадлежат одному владельцу. Остаётся одна A-запись на IP
@@ -25,6 +26,7 @@ export function PortalDomainSettings({
   onChanged: (portal: SupportPortal) => void;
   portal: SupportPortal;
 }) {
+  const guidance = usePortalGuidance();
   const [domain, setDomain] = useState(portal.customDomain ?? "");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -114,21 +116,21 @@ export function PortalDomainSettings({
                 <tr>
                   <td className="portal-dns-type">{record.type}</td>
                   <td><code>{record.name}</code></td>
-                  <td><code>{t("portals.ip_of_installation", { value: record.value })}</code></td>
+                  <td><code>{guidance.recordValue(record.value)}</code></td>
                   <td><CopyButton className="portal-dns-copy" label="" value={record.value} /></td>
                 </tr>
               ) : (
                 <tr>
                   <td className="portal-dns-type">A</td>
                   <td><code>{portal.customDomain}</code></td>
-                  <td><code>{t("portals.administrator_has_not_set_installation")}</code></td>
+                  <td><code>{guidance.missingRecord}</code></td>
                   <td />
                 </tr>
               )}
             </tbody>
           </table>
           <p className="portal-dns-note">
-            {t("portals.domain_no_extra_setup")}
+            {guidance.dnsHint}
           </p>
         </div>
       )}

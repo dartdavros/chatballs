@@ -162,10 +162,8 @@ MESSAGES: dict[str, object] = {
     "portals.file_field_required": "A file is required in the file field (multipart/form-data)",
     "portals.file_not_found": "File not found",
     "portals.helpful_must_be_boolean": "helpful must be a boolean",
-    "portals.installation_domain_missing": (
-        "The installation address has no domain: set one in Settings, "
-        "otherwise there is nowhere to host the portal"
-    ),
+    "portals.cloud_domain_missing": "The default portal address is unavailable. Contact support.",
+    "portals.installation_domain_missing": "The installation address has no domain: set one in Settings, otherwise there is nowhere to host the portal",
     "portals.invalid_article": "Invalid article",
     "portals.invalid_article_data": "Invalid article data",
     "portals.invalid_category": "Invalid category",

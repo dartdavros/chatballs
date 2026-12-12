@@ -16,6 +16,7 @@ import {
 import { LOCALE_OPTIONS } from "./portalText";
 import { LogoField } from "../../shared/branding/LogoField";
 import { t } from "../../i18n";
+import { usePortalGuidance } from "./guidance";
 
 // Кадр PT4: имя, ключ портала на этой установке и язык. Базовый домен —
 // из ответа API (`address.baseDomain`), в UI он никогда не зашивается.
@@ -31,6 +32,7 @@ export function PortalBasicsSettings({
   portal: SupportPortal;
   onChanged: (portal: SupportPortal) => void;
 }) {
+  const guidance = usePortalGuidance();
   const [name, setName] = useState(portal.name);
   const [slug, setSlug] = useState(portal.slug);
   const [locale, setLocale] = useState(portal.defaultLocale);
@@ -104,7 +106,7 @@ export function PortalBasicsSettings({
       />
 
       <div className="portal-field">
-        <span className="portal-field-label">{t("portals.address_installation")}</span>
+        <span className="portal-field-label">{guidance.address}</span>
         <span className="portal-key-input">
           <input
             disabled={!canManage}
@@ -114,7 +116,7 @@ export function PortalBasicsSettings({
           />
           <b>.{baseDomain}</b>
         </span>
-        <small>{t("portals.lowercase_latin_letters_digits_hyphens")}<b>{baseDomain}</b> {t("portals.base_domain_hint")}
+        <small>{t("portals.lowercase_latin_letters_digits_hyphens")} <b>{baseDomain}</b> {guidance.baseHint}
         </small>
         {fieldErrors.slug && <small className="portal-field-error">{fieldErrors.slug}</small>}
       </div>

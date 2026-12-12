@@ -12,6 +12,7 @@ import {
 import type { PortalThemeManifest, PortalThemeSchemeSetting } from "../help-center/themes/types";
 import { portalErrorMessage, updateSupportPortal, type SupportPortal } from "./model";
 import { t } from "../../i18n";
+import { usePortalGuidance } from "./guidance";
 
 // Кадр PT6: тема выбирается карточкой с мини-превью на цветах манифеста. Ни
 // названия, ни описания, ни цвета в UI не придумываются — всё из манифеста
@@ -41,6 +42,7 @@ export function PortalAppearanceSettings({
   portal: SupportPortal;
   onChanged: (portal: SupportPortal) => void;
 }) {
+  const guidance = usePortalGuidance();
   const [theme, setTheme] = useState(portal.theme);
   const [scheme, setScheme] = useState<PortalThemeSchemeSetting>(portal.themeScheme);
   const [busy, setBusy] = useState(false);
@@ -100,7 +102,7 @@ export function PortalAppearanceSettings({
             // не подменило её молча.
             <span className="portal-theme-card is-missing">
               <span className="portal-theme-name"><strong>{theme}</strong><small>{t("portals.unavailable")}</small></span>
-              <small className="portal-theme-desc">{t("portals.theme_not_installation_build_pick")}</small>
+              <small className="portal-theme-desc">{guidance.missingTheme}</small>
             </span>
           )}
         </div>

@@ -15,6 +15,7 @@ import { skillTemplatesRu } from "./skill-templates.ru";
 // переименовывают, и «conversations.assign_to_me» переживает смену текста.
 
 import type { Message } from "@chatballs/shared";
+import { portalGuidanceRu } from "./portal-guidance.ru";
 import { navigationRu } from "./navigation.ru";
 import { pageTitlesRu } from "./page-titles.ru";
 import { handlingRulesRu } from "./handling-rules.ru";
@@ -55,6 +56,7 @@ export const ru = {
   ...snapshotsRu,
   ...skillsRu,
   ...skillTemplatesRu,
+  ...portalGuidanceRu,
   ...navigationRu,
   ...pageTitlesRu,
   ...handlingRulesRu,
@@ -914,9 +916,6 @@ export const ru = {
   "portals.add_section": "Добавить раздел",
   "portals.address": "Адрес:",
   "portals.address_domain": "Адрес и домен",
-  "portals.address_installation": "Адрес на этой установке",
-  "portals.address_installation_2": "адрес на этой установке",
-  "portals.administrator_has_not_set_installation": "IP этой установки не задан администратором",
   "portals.all_material": "Все материалы",
   "portals.all_sections": "Все разделы",
   "portals.archive_note": "Архивный портал перестаёт открываться по публичному адресу, а его материалы исчезают из ответов агента. Ничего не удаляется: портал можно вернуть из архива.",
@@ -945,7 +944,6 @@ export const ru = {
   "portals.articles_match_address_creates_new": "статей. Совпадение по адресу создаст новую версию.",
   "portals.articles_must_non_empty_list": "articles должен быть непустым списком",
   "portals.back_knowledge_base": "Вернуться в базу знаний",
-  "portals.base_domain_hint": "задан администратором при установке и одинаков для всех порталов этой инсталляции. Адрес входит в ссылки на статьи — после смены старые ссылки перестанут работать.",
   "portals.base_help_center_look_light": "Базовое оформление Help Center: светлая подложка, чернильный акцент.",
   "portals.basics": "Основные",
   "portals.change": "изменить",
@@ -1007,7 +1005,6 @@ export const ru = {
   "portals.do_not_show": "Не показывать",
   "portals.domain": "Домен",
   "portals.domain_has_not_been_checked": "Домен ещё не проверялся",
-  "portals.domain_no_extra_setup": "Больше ничего добавлять не нужно: домен ваш, установка ваша — проверка лишь смотрит, ведёт ли запись на этот сервер, и выписывает сертификат.",
   "portals.domain_points_here": "Домен ведёт сюда",
   "portals.domain_points_here_checked": "Домен ведёт сюда · проверено {date}",
   "portals.domain_saved_add_record_check": "Домен сохранён. Добавьте A-запись и проверьте DNS.",
@@ -1032,12 +1029,10 @@ export const ru = {
   "portals.import_2": "Импорт",
   "portals.import_articles_from_yaml": "Импорт статей из YAML",
   "portals.importing": "Импорт…",
-  "portals.installation_domain_missing": "Адрес установки задан без домена — размещать портал негде. Укажите домен установки в «Настройках», затем вернитесь сюда.",
   "portals.insert_image": "Вставить изображение",
   "portals.insert_into_text": "Вставить в текст",
   "portals.inserted_into_text": "· вставлен в текст",
   "portals.invalid_yaml": "Невалидный YAML",
-  "portals.ip_of_installation": "{value} · IP этой установки",
   "portals.knowledge_base_support": "База знаний и поддержка",
   "portals.powered_by": "Работает на",
   "portals.language": "Язык",
@@ -1075,7 +1070,6 @@ export const ru = {
   "portals.portal_public_help_centre_with": "Портал — это публичный центр помощи с инструкциями и ответами для клиентов.",
   "portals.portal_public_page_with_instructions": "Портал — публичная страница с инструкциями и ответами на частые вопросы. Клиент читает статью и, если не нашёл ответ, пишет в чат прямо со страницы.",
   "portals.portal_s_name_public_address": "Название, публичный адрес и язык материалов портала.",
-  "portals.portal_will_open_at_company": "Портал будет открываться по адресу вашей компании. Адрес установки продолжит работать.",
   "portals.portals_note": "{count} · архивные показываются последними",
   "portals.preview_theme": "ПРЕДПРОСМОТР · ТЕМА ПОРТАЛА {theme}",
   "portals.primary_language": "Основной язык",
@@ -1136,8 +1130,6 @@ export const ru = {
   "portals.template_title_return": "Как оформить возврат",
   "portals.template_title_warranty": "Гарантия",
   "portals.thank_feedback": "Спасибо за отзыв",
-  "portals.theme_colour_scheme_public_pages": "Тема публичных страниц и цветовая схема. Применяется до первого кадра — посетитель не видит смены оформления. Список тем — из сборки установки.",
-  "portals.theme_not_installation_build_pick": "Темы нет в этой сборке установки. Выберите другую, чтобы сохранить оформление.",
   "portals.there_unsaved_edits_they_not": "Есть несохранённые правки — их ещё нет на портале",
   "portals.too_many_requests_try_again": "Слишком много запросов. Повторите позже",
   "portals.top_level_object_with_articles": "Ожидается объект верхнего уровня с ключом articles",

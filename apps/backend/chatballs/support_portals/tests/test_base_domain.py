@@ -14,6 +14,7 @@ from django.apps import apps as django_apps
 from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 
+from chatballs.i18n import t
 from chatballs.identity.instance_settings import InstanceSettings, invalidate_cache
 from chatballs.support_portals.addressing import help_base_domain, hosted_domain
 from chatballs.support_portals.models import SupportPortal
@@ -49,8 +50,13 @@ class HelpBaseDomainTests(TestCase):
         self._set_host("203.0.113.10")
 
         self.assertEqual(help_base_domain(), "")
-        with self.assertRaises(ValidationError):
-            hosted_domain("help")
+        for mode, message in (
+            ("CLOUD", "portals.cloud_domain_missing"),
+            ("SELF_HOSTED", "portals.installation_domain_missing"),
+        ):
+            with self.subTest(mode=mode), self.settings(CHATBALLS_DELIVERY_MODE=mode):
+                with self.assertRaisesMessage(ValidationError, t(message)):
+                    hosted_domain("help")
 
 
 class PortalCreationWithoutDomainTests(SupportPortalTestCase):

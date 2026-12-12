@@ -5,6 +5,7 @@ import { AgentsPage } from "../features/agents/AgentsPage";
 import { AgentDetailPage } from "../features/agents/AgentDetailPage";
 import { EmployeeDetailPage, EmployeesPage } from "../features/employees/EmployeesPage";
 import { ProfilePage } from "../features/profile/ProfilePage";
+import { PortalDeliveryContext } from "../features/support-portals/guidance";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { RuleJournalPage } from "../features/handling-rules/RuleJournalPage";
 import { ReplyTemplateLibrary } from "../features/reply-templates/ReplyTemplateLibrary";
@@ -132,19 +133,21 @@ export function ShellRouteContent({ settingsSection, openSettings, chatScope, se
           <KnowledgeImportPage canManage={hasCapability(user, "ai.manage")} setRoute={setRoute} />
         </Suspense>
       )}
-      {route === "supportPortals" && <Suspense fallback={<LoadingState />}><SupportPortalsPage user={user} openPortal={openSupportPortal} openPortalSettings={openPortalSettings} /></Suspense>}
-      {(route === "supportPortalDetail" || route === "supportPortalSettings") && (
-        <Suspense fallback={<LoadingState />}>
-          <SupportPortalDetailPage
-            portalId={selectedSupportPortalId}
-            section={route === "supportPortalSettings" ? portalSettingsSection : null}
-            user={user}
-            openPortals={() => setRoute("supportPortals")}
-            openPortalContent={openSupportPortal}
-            openPortalSettings={openPortalSettings}
-          />
-        </Suspense>
-      )}
+      <PortalDeliveryContext.Provider value={user.deliveryMode}>
+        {route === "supportPortals" && <Suspense fallback={<LoadingState />}><SupportPortalsPage user={user} openPortal={openSupportPortal} openPortalSettings={openPortalSettings} /></Suspense>}
+        {(route === "supportPortalDetail" || route === "supportPortalSettings") && (
+          <Suspense fallback={<LoadingState />}>
+            <SupportPortalDetailPage
+              portalId={selectedSupportPortalId}
+              section={route === "supportPortalSettings" ? portalSettingsSection : null}
+              user={user}
+              openPortals={() => setRoute("supportPortals")}
+              openPortalContent={openSupportPortal}
+              openPortalSettings={openPortalSettings}
+            />
+          </Suspense>
+        )}
+      </PortalDeliveryContext.Provider>
     </>
   );
 }

@@ -6,6 +6,7 @@ import { Button, CopyButton } from "../../shared/ui-controls";
 import { PORTAL_STATUS_LABEL, type PortalStatus, type SupportPortal } from "./model";
 import { contentSummary, hostedHost, localeName, publicHost } from "./portalText";
 import { t } from "../../i18n";
+import { usePortalGuidance } from "./guidance";
 
 // Шапка карточки портала (дизайн-базлайн v2, кадр PT3): публичный адрес —
 // постоянный элемент, а не текст в подзаголовке: копирование, открытие,
@@ -36,6 +37,7 @@ export function PortalHeader({
   onCreateArticle: () => void;
   onChangeStatus: (status: PortalStatus) => void;
 }) {
+  const guidance = usePortalGuidance();
   const ownDomain = Boolean(portal.customDomain);
   const domainLive = ownDomain && Boolean(portal.customDomainVerifiedAt);
   const archived = portal.status === "ARCHIVED";
@@ -99,7 +101,7 @@ export function PortalHeader({
                 </a>
               </span>
               {ownDomain && (
-                <span className="portal-hosted-note">{t("portals.address_installation_2")}<code>{hostedHost(portal)}</code>
+                <span className="portal-hosted-note">{guidance.addressNote}<code>{hostedHost(portal)}</code>
                 </span>
               )}
             </div>

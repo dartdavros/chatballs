@@ -11,6 +11,7 @@ import {
   type SupportPortal,
 } from "./model";
 import { t } from "../../i18n";
+import { usePortalGuidance } from "./guidance";
 
 function configuredAddress(config: PortalAddressConfig, slug: string): string {
   const port = config.port ? `:${config.port}` : "";
@@ -41,6 +42,7 @@ export function PortalCreateDialog({
   onCreated: (portal: SupportPortal) => void;
   address: PortalAddressConfig;
 }) {
+  const guidance = usePortalGuidance();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [locale, setLocale] = useState("ru");
@@ -97,7 +99,7 @@ export function PortalCreateDialog({
             {slug.trim() && <code>{configuredAddress(address, slug.trim())}</code>}
           </label>
         ) : (
-          <div className="portal-form-error" role="alert">{t("portals.installation_domain_missing")}</div>
+          <div className="portal-form-error" role="alert">{guidance.missingDomain}</div>
         )}
         <SelectField
           label={t("portals.primary_language")}
