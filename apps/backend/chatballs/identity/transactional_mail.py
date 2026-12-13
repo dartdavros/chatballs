@@ -15,6 +15,10 @@ def require_cloud_smtp(connection, sender):
         raise ImproperlyConfigured("Cloud account mail requires SMTP")
     if not (connection.use_tls or connection.use_ssl):
         raise ImproperlyConfigured("Cloud account mail requires encrypted SMTP")
+    # Django skips SMTP AUTH if either credential is empty. NOOP alone would
+    # then succeed even when a mounted password file could not be read.
+    if not (connection.username and connection.username.strip() and connection.password):
+        raise ImproperlyConfigured("Cloud account mail requires SMTP credentials")
     address = parseaddr(sender)[1]
     if address.lower().endswith("@localhost"):
         raise ImproperlyConfigured("Missing Cloud mail sender")

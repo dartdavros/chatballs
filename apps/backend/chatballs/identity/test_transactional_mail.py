@@ -12,9 +12,15 @@ class AccountTransportTests(SimpleTestCase):
             with self.subTest(backend=type(backend)), self.assertRaises(ImproperlyConfigured):
                 require_cloud_smtp(backend, "mail@example.org")
 
+    def test_missing_or_unreadable_secret_cannot_pass_an_unauthenticated_noop(self):
+        for username, password in (("", ""), ("mail", ""), ("", "value")):
+            backend = SMTP(host="localhost", use_ssl=True, use_tls=False, username=username, password=password)
+            with self.subTest(username=username), self.assertRaisesMessage(ImproperlyConfigured, "credentials"):
+                require_cloud_smtp(backend, "mail@example.org")
+
     def test_both_encrypted_modes_require_a_real_sender(self):
         for tls in (True, False):
-            backend = SMTP(host="localhost", use_tls=tls, use_ssl=not tls)
+            backend = SMTP(host="localhost", use_tls=tls, use_ssl=not tls, username="mail", password="value")
             with self.subTest(tls=tls):
                 with self.assertRaises(ImproperlyConfigured):
                     require_cloud_smtp(backend, "Chatballs <no-reply@localhost>")
