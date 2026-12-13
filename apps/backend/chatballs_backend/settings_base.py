@@ -7,6 +7,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from chatballs.i18n.languages import DEFAULT_LANGUAGE
 from chatballs.i18n.languages import LANGUAGES as CHATBALLS_LANGUAGES
+from chatballs_backend.settings_channels import channel_layers
 from chatballs_backend.settings_database import build_databases
 from chatballs_backend.settings_email import *  # noqa: F403
 from chatballs_backend.settings_env import env_bool, env_list, env_secret
@@ -136,18 +137,9 @@ CACHES = {
     }
 }
 
-# Signaling звонков: Redis только fan-out/presence, source of truth lifecycle —
-# PostgreSQL (SPEC-CHATBALLS-0013 §9). В тестах — InMemory layer.
-CHANNEL_LAYERS = {
-    "default": {
-        "BACKEND": "channels.layers.InMemoryChannelLayer",
-    }
-    if TESTING
-    else {
-        "BACKEND": "chatballs.realtime_channels.RealtimeChannelLayer",
-        "CONFIG": {"hosts": [os.environ.get("REDIS_URL", "redis://redis:6379/0")]},
-    }
-}
+CHANNEL_LAYERS = channel_layers(
+    CACHES["default"]["LOCATION"], cloud=CHATBALLS_DELIVERY_MODE == "CLOUD", testing=TESTING,
+)
 
 DATABASE_ROUTERS = ["chatballs.tenancy.routing.ForcedAliasRouter"]
 
