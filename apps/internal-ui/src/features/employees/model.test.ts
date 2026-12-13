@@ -22,6 +22,12 @@ const baseEmployee: Employee = {
 };
 
 describe("employee list model", () => {
+  it("edits the membership requirement independently of personal 2FA", () => {
+    expect(employeeForm({ ...baseEmployee, totpEnabled: true }).totpRequired).toBe(false);
+    expect(employeeForm({ ...baseEmployee, totpRequired: true }).totpRequired).toBe(true);
+    expect(employeeForm(baseEmployee)).not.toHaveProperty("totpEnabled");
+  });
+
   it("keeps ordinary membership separate from the supervisor control area", () => {
     const supervisor = { ...baseEmployee, role: "SUPERVISOR" as const, supervisedGroups: [{ id: 20, name: "Support" }] };
     expect(employeeForm(supervisor).groupIds).toEqual([10]);

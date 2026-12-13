@@ -9,6 +9,7 @@ foundation → channels/ai → support → conversations → operations.
 from __future__ import annotations
 
 from chatballs.i18n import customer_language
+from chatballs.identity.demo_seed.access import require_demo
 from chatballs.identity.demo_seed.loaders import (
     channels_ai as channels_ai_loader,
 )
@@ -44,6 +45,7 @@ def run_demo_seed(
     установленных записей (``registry.DemoRecorder``) для точного удаления;
     loaders обращаются к нему только для записей, созданных без сигналов.
     """
+    require_demo()
     refs = refs or DemoRefs()
     refs.organization = context.organization
     refs.recorder = recorder

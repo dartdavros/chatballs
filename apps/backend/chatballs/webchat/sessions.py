@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from chatballs.conversations.models import ConnectionIdentity, Contact
 from chatballs.i18n import customer_language, t
+from chatballs.identity.operation_modes import lock_organization
 from chatballs.integrations.models import Integration, IntegrationProvider
 from chatballs.tenancy.context import TenantContext
 from chatballs.webchat.models import WebChatWidget, WebSession
@@ -77,6 +78,13 @@ def issue_session(
         return None
     from chatballs.identity.demo_seed.north_wind.storefront_artifacts import storefront_artifacts
 
+    # Recheck after the same organization lock used by widget retirement.
+    lock_organization(context.organization_id)
+    if not Integration.objects.filter(
+        pk=integration.pk, organization_id=context.organization_id, is_active=True,
+        web_chat_widget__pk=widget.pk, channel_id=integration.channel_id,
+    ).exists():
+        return None
     with storefront_artifacts(integration) as current:
         if not current:
             return None

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { t } from "../../../i18n";
-import { Button } from "../../../shared/ui-controls";
 import type { Integration } from "../model";
 import { ContactFieldsTable } from "./ContactFieldsTable";
 import { CustomFieldsTable } from "./CustomFieldsTable";
@@ -18,22 +17,21 @@ export function SiteFieldsSection({ integration, onSaved, onCount }: {
   onSaved: (integration: Integration) => void;
   onCount: (count: number) => void;
 }) {
-  const { fields, change, save, busy, error, dirty } = useSiteFields(integration, onSaved);
+  const { fields, change, busy, error, clearError } = useSiteFields(integration, onSaved);
   const [editing, setEditing] = useState<Editing>();
   useEffect(() => onCount(fields.length), [fields.length, onCount]);
   const optionField = editing?.kind === "option" ? fields.find((field) => field.key === editing.key) : undefined;
-  function confirmField(field: SiteField) {
-    change(editing?.kind === "field" && editing.field
-      ? fields.map((item) => item.key === field.key ? field : item) : [...fields, field]);
-    setEditing(undefined);
+  function close() { if (!busy) { clearError(); setEditing(undefined); } }
+  async function confirmField(field: SiteField) {
+    if (await change(editing?.kind === "field" && editing.field
+      ? fields.map((item) => item.key === field.key ? field : item) : [...fields, field])) setEditing(undefined);
   }
-  function confirmOption(option?: FieldOption) {
+  async function confirmOption(option?: FieldOption) {
     if (editing?.kind !== "option" || !optionField) return;
     const options = [...(optionField.options ?? [])];
     if (editing.index === undefined && option) options.push(option);
     else if (editing.index !== undefined) options.splice(editing.index, 1, ...(option ? [option] : []));
-    change(fields.map((field) => field.key === optionField.key ? { ...field, options } : field));
-    setEditing(undefined);
+    if (await change(fields.map((field) => field.key === optionField.key ? { ...field, options } : field))) setEditing(undefined);
   }
   return <div className="site-fields-section">
     <div className="portal-settings-heading"><h3>{t("settings.site_data")}</h3><p>{t("site_fields.description")}</p></div>
@@ -42,12 +40,9 @@ export function SiteFieldsSection({ integration, onSaved, onCount }: {
       onRename={(field) => setEditing({ kind: "field", field })}
       onOption={(key, index) => setEditing({ kind: "option", key, index })} />
     <FieldsCode fields={fields} />
-    {error && <div className="integration-form-error" role="alert">{error}</div>}
-    <div className="portal-settings-actions"><Button variant="primary" disabled={busy || !dirty} onClick={() => void save()}>
-      {busy ? t("ai.saving") : t("common.save")}
-    </Button></div>
-    {editing?.kind === "field" && <FieldDialog initial={editing.field} fields={fields} onClose={() => setEditing(undefined)} onConfirm={confirmField} />}
+    {!editing && error && <div className="integration-form-error" role="alert">{error}</div>}
+    {editing?.kind === "field" && <FieldDialog initial={editing.field} fields={fields} busy={busy} saveError={error} onClose={close} onConfirm={confirmField} />}
     {editing?.kind === "option" && optionField && <OptionDialog options={optionField.options ?? []} index={editing.index}
-      onClose={() => setEditing(undefined)} onConfirm={confirmOption} onDelete={() => confirmOption()} />}
+      busy={busy} saveError={error} onClose={close} onConfirm={confirmOption} onDelete={() => confirmOption()} />}
   </div>;
 }

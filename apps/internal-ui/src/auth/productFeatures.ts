@@ -10,6 +10,10 @@ export function hasProductFeature(user: ProductAccess, feature: Feature): boolea
   return user.deliveryMode === "SELF_HOSTED" || user.productFeatures?.includes(feature) === true;
 }
 
+export function useCloud() {
+  return useContext(ProductAccessContext).deliveryMode === "CLOUD";
+}
+
 export function useProductFeature(feature: Feature) {
   return hasProductFeature(useContext(ProductAccessContext), feature);
 }

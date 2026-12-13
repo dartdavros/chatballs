@@ -34,10 +34,13 @@ def update_employee(context, user_id, body, *, request=None):
     cloud = settings.CHATBALLS_DELIVERY_MODE == "CLOUD"
     full_name = str(body.get("fullName", profile.user.full_name if cloud else "")).strip()
     email = HumanUser.objects.normalize_email(str(body.get("email", profile.user.email if cloud else "")).strip())
-    phone = str(body.get("phone", "")).strip()
-    position_title, position_error = clean_position_title(
-        body.get("positionTitle", profile.position_title)
-    )
+    totp_required = body.get("totpRequired", profile.totp_required)
+    if type(totp_required) is not bool:
+        return rejected(t("api.boolean_required"), "invalid")
+    phone = str(body.get("phone", profile.phone)).strip()
+    position_title, position_error = profile.position_title, None
+    if "positionTitle" in body:
+        position_title, position_error = clean_position_title(body["positionTitle"])
     requested_role = str(body.get("role", profile.role))
 
     if cloud and (full_name != profile.user.full_name or email != profile.user.email):
@@ -87,13 +90,15 @@ def update_employee(context, user_id, body, *, request=None):
         profile.user.save(update_fields=["full_name", "email"])
     profile.phone = phone
     profile.position_title = position_title
-    profile.save(update_fields=["phone", "position_title"])
+    profile.totp_required = totp_required
+    profile.save(update_fields=["phone", "position_title", "totp_required"])
     update_employee_access(request, profile, requested_role, supervised_groups, actor=context.actor_user)
     if groups is not None:
         set_groups(profile, groups)
 
     record_audit_event(
         action="identity.employee_updated",
+        payload={"totpRequired": totp_required},
         actor=context.actor_user,
         organization=profile.organization,
         object_type="HumanUser",

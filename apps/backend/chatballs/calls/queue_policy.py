@@ -20,8 +20,11 @@ class CallQueuePolicy:
     group_ids: tuple[int, ...]
     ring_seconds: int
     wait_seconds: int
+    groups_enabled: bool = True
 
     def routing_groups(self, channel_group):
+        if not self.groups_enabled:
+            return ()
         return self.group_ids or ((channel_group,) if channel_group else ())
 
     def payload(self):
@@ -30,13 +33,15 @@ class CallQueuePolicy:
 
 def call_queue_policy(integration):
     data = (integration.config or {}).get("callQueue") or {}
-    ids = data.get("groupIds", []) if feature_enabled(integration.organization_id, "group_queues") else []
+    enabled = feature_enabled(integration.organization_id, "group_queues")
+    ids = data.get("groupIds", []) if enabled else []
     existing = set(EmployeeGroup.objects.filter(organization_id=integration.organization_id, pk__in=ids)
                    .values_list("pk", flat=True)) if ids else set()
     return CallQueuePolicy(
         tuple(group for group in ids if group in existing),
         data.get("ringSeconds", DEFAULT_RING_SECONDS),
         data.get("waitSeconds", DEFAULT_WAIT_SECONDS),
+        groups_enabled=enabled,
     )
 
 

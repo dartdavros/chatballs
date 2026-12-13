@@ -2,6 +2,7 @@
 
 from datetime import datetime
 
+from django.conf import settings
 from django.utils import timezone as django_timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
@@ -81,6 +82,7 @@ def onboarding_steps(organization_id: int) -> dict[str, bool]:
         ),
         # Шаг про саму установку, а не про организацию: домен и исходящая почта
         # общие для всех организаций на сервере.
-        "platformConfigured": bool(instance_settings.public_host()) and instance_settings.email_is_configured(),
+        "platformConfigured": settings.CHATBALLS_DELIVERY_MODE == "SELF_HOSTED"
+        and bool(instance_settings.public_host()) and instance_settings.email_is_configured(),
         "firstConversation": Conversation.objects.filter(organization_id=organization_id).exists(),
     }

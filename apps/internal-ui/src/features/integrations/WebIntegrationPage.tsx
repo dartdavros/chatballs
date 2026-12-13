@@ -32,6 +32,7 @@ export function WebIntegrationPage({ integrationId, onBack }: {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [section, setSection] = useState<Section>("basics");
   const [fieldCount, setFieldCount] = useState<number>();
+  const [visited, setVisited] = useState<Partial<Record<Section, boolean>>>({});
   const [formEnabled, setFormEnabled] = useState<boolean>();
 
   if (loading) return <LoadingState />;
@@ -50,7 +51,11 @@ export function WebIntegrationPage({ integrationId, onBack }: {
         })}
         activeKey={section}
         note={t("settings.web_changes_apply_after_save")}
-        onSelect={(next) => { if (next === "danger") setConfirmingDelete(true); else setSection(next); }}
+        onSelect={(next) => {
+          if (next === "danger") return setConfirmingDelete(true);
+          setVisited((seen) => ({ ...seen, [next]: true }));
+          setSection(next);
+        }}
       >
         <div className="portal-settings-inner" hidden={section !== "basics"}>
           <div className="portal-settings-heading">
@@ -64,8 +69,8 @@ export function WebIntegrationPage({ integrationId, onBack }: {
         <div hidden={section !== "form"}>
           <PreChatSection key={integration.id} integration={integration} onSaved={setIntegration} onEnabled={setFormEnabled} />
         </div>
-        {section === "look" && <WebIntegrationAppearance key={integration.id} integration={integration} onSaved={setIntegration} />}
-        {section === "events" && <SiteEventSection key={integration.id} integration={integration} onSaved={setIntegration} />}
+        {visited.look && <div hidden={section !== "look"}><WebIntegrationAppearance key={integration.id} integration={integration} onSaved={setIntegration} /></div>}
+        {visited.events && <div hidden={section !== "events"}><SiteEventSection key={integration.id} integration={integration} onSaved={setIntegration} /></div>}
       </IntegrationPageLayout>
       {confirmingDelete && <DeleteIntegrationDialog integration={integration} onClose={() => setConfirmingDelete(false)} onDeleted={onBack} />}
     </>

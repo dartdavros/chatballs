@@ -33,7 +33,7 @@ class ProductFeatureTests(TermsTestBase):
             validated_call_queue(queue, self.second.pk)
         self.assertEqual(call_queue_policy(connection).group_ids, ())
         self.assertFalse(routable_groups(connection).exists())
-        self.assertEqual(call_queue_policy(connection).routing_groups(group.pk), (group.pk,))
+        self.assertEqual(call_queue_policy(connection).routing_groups(group.pk), ())
         edited = {**call_queue_policy(connection).payload(), "waitSeconds": 90}
         connection.config["callQueue"] = stored_call_queue(connection, edited)
         self.assertEqual(call_queue_policy(connection).group_ids, ())
@@ -43,6 +43,46 @@ class ProductFeatureTests(TermsTestBase):
         self.assertEqual(validated_call_queue(queue, self.second.pk), queue)
         self.assertEqual(call_queue_policy(connection).group_ids, (group.pk,))
         self.assertEqual(stored_call_queue(connection, edited)["groupIds"], [])
+
+    def test_organization_totp_policy_does_not_change_personal_credentials(self):
+        from chatballs.identity.employee_updates import update_employee
+        from chatballs.identity.models import EmployeeRole, OrganizationMembership
+
+        self.assertEqual(self.deliver().status_code, 200)
+        actor = self.second_membership
+        target = OrganizationMembership.objects.create(
+            user=self.person,
+            organization=self.second, role=EmployeeRole.EMPLOYEE,
+        )
+        context = TenantContext.for_membership(actor)
+        for required in (True, False):
+            outcome = update_employee(context, target.user_id, {"totpRequired": required})
+            self.assertFalse(outcome.problem, outcome.data)
+            target.refresh_from_db()
+            self.assertIs(target.totp_required, required)
+            self.assertFalse(target.user.totp_enabled)
+            self.assertFalse(self.person.memberships.get(organization=self.first).totp_required)
+
+    def test_supervisor_scope_tracks_plan_without_erasing_stored_links(self):
+        from chatballs.identity.models import (
+            EmployeeGroupSupervision,
+            EmployeeRole,
+            OrganizationMembership,
+        )
+        from chatballs.identity.policy import conversation_visibility
+
+        member = OrganizationMembership.objects.create(
+            user=self.person, organization=self.second, role=EmployeeRole.SUPERVISOR,
+        )
+        EmployeeGroupSupervision.objects.create(organization=self.second, employee=member, group=self.group)
+        self.snapshot["features"]["reports"] = True
+        for version, enabled in enumerate((True, False, True), 1):
+            self.snapshot["features"]["supervisors"] = enabled
+            self.assertEqual(self.deliver(version).status_code, 200)
+            access = get_effective_access(member)
+            self.assertEqual(bool(access["supervisedGroups"]), enabled)
+            self.assertEqual(bool(access["reportCapabilities"]), enabled)
+            self.assertEqual(bool(conversation_visibility(member)["supervised_group_ids"]), enabled)
 
     def test_session_follows_terms_without_changing_other_memberships(self):
         def access():

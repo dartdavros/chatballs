@@ -30,7 +30,7 @@ export function useRuleEditor(integration: Integration, onSaved: (next: Integrat
     setBusy(true); setError("");
     try {
       const response = await api<{ integration: Integration }>(`/api/v1/integrations/${integration.id}/`, {
-        method: "PATCH", body: JSON.stringify({ config: { ...integration.config, siteEvent: value } }),
+        method: "PATCH", body: JSON.stringify({ config: { siteEvent: value } }),
       });
       setDraft(draftOf(response.integration.config.siteEvent)); setSaved(true); onSaved(response.integration);
     } catch { setError(t("site_events.invalid")); }

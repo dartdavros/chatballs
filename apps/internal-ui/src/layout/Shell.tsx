@@ -129,7 +129,7 @@ export function Shell({ navigationVersion, route, setRoute, settingsSection, ope
             <Sidebar route={route} user={user} setRoute={setRoute} onLogout={onLogout} onSwitchOrganization={onSwitchOrganization} waitingCount={waitingCount} chatScope={chatScope.scope} setChatScope={chatScope.setScope} chatCounters={chatScope.counters} unreadCount={notifications.unreadCount} onOpenNotifications={notifications.showDrawer} expanded={sidebar.expanded} setExpanded={sidebar.setExpanded}
               compact={sidebar.compact} collapsed={sidebar.collapsed} onCollapse={sidebar.collapse} onExpand={sidebar.expand} />
             <div className="hub-main">
-              {manager && <DemoInstallBanner reload={reload} />}
+              {manager && user.deliveryMode === "SELF_HOSTED" && <DemoInstallBanner reload={reload} />}
               <UpdateBanner enabled={canManagePlatform(user)} />
               {/* Верхней панели нет ни у одной роли (дизайн-базлайн v2): заголовок и
                   «назад» живут в самой странице, уведомления — в меню профиля сайдбара. */}

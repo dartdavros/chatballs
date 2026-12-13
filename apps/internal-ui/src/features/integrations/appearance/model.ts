@@ -92,6 +92,6 @@ export function whiteContrast(hex: string): number {
   return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
 }
 
-export function appearanceConfig<T extends { accent: string }>(config: T, appearance: WidgetAppearance) {
-  return { ...config, accent: appearance.accent, appearance };
+export function appearanceConfig(appearance: WidgetAppearance) {
+  return { accent: appearance.accent, appearance };
 }

@@ -1,5 +1,6 @@
 """Communication feature matrix shared by HTTP and native settings actions."""
 
+from django.conf import settings
 from django.db import transaction
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
@@ -14,8 +15,9 @@ from chatballs.identity.audit import record_audit_event
 from chatballs.identity.group_models import EmployeeGroup
 from chatballs.identity.operation_modes import lock_organization
 from chatballs.identity.policy import has_capability_any_scope
-from chatballs.integrations.features import features_payload, supports_calls
+from chatballs.integrations.features import CALL_PROVIDERS, features_payload, supports_calls
 from chatballs.integrations.models import Integration, IntegrationKind
+from chatballs.platform.terms_access import feature_enabled
 
 
 def _item(integration: Integration) -> dict[str, object]:
@@ -24,7 +26,7 @@ def _item(integration: Integration) -> dict[str, object]:
         "name": integration.name,
         "provider": integration.provider,
         "isActive": integration.is_active,
-        "agentName": integration.channel.name if integration.channel_id else "",
+        "agentName": integration.channel.name if hasattr(integration.channel, "ai_agent") else "",
         "supportsCalls": supports_calls(integration),
         "callQueue": call_queue_policy(integration).payload() if integration.provider == "WEB" else None,
         "queueGroupIds": list(routable_groups(integration).values_list("id", flat=True)) if integration.provider == "WEB" else [],
@@ -33,11 +35,12 @@ def _item(integration: Integration) -> dict[str, object]:
 
 
 def _entry_points(organization):
-    return (
-        Integration.objects.filter(organization=organization, kind=IntegrationKind.MESSENGER)
-        .select_related("channel")
-        .order_by("channel__name", "provider", "name", "id")
-    )
+    rows = Integration.objects.filter(organization=organization, kind=IntegrationKind.MESSENGER)
+    if settings.CHATBALLS_DELIVERY_MODE == "CLOUD":
+        rows = rows.filter(provider__in=CALL_PROVIDERS, is_active=True).exclude(
+            config__contains={"purpose": "notifications"},
+        )
+    return rows.select_related("channel__ai_agent").order_by("channel__name", "provider", "name", "id")
 
 
 def read_communication(context):
@@ -49,7 +52,8 @@ def read_communication(context):
 def _payload(organization):
     return {
         "items": [_item(i) for i in _entry_points(organization)],
-        "groups": list(EmployeeGroup.objects.filter(organization=organization).values("id", "name")),
+        "groups": list(EmployeeGroup.objects.filter(organization=organization).values("id", "name"))
+        if feature_enabled(organization.pk, "group_queues") else [],
     }
 
 
@@ -79,7 +83,9 @@ def update_communication(context, body, *, request=None):
             ("videoCalls", "video_calls_enabled"),
         ):
             if key in raw:
-                setattr(integration, attr, bool(raw[key]))
+                if type(raw[key]) is not bool:
+                    raise ValidationError({"detail": t("api.boolean_required")})
+                setattr(integration, attr, raw[key])
                 fields.append(attr)
                 audit_changes[key] = raw[key]
                 if key in ("audioCalls", "videoCalls"):

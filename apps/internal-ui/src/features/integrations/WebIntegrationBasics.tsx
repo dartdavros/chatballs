@@ -41,7 +41,7 @@ export function WebIntegrationBasics({ integration, onSaved }: {
       const response = await api<{ integration: Integration }>(`/api/v1/integrations/${integration.id}/`, {
         method: "PATCH",
         body: JSON.stringify({ name: name.trim(), channelId: channelId ? Number(channelId) : null,
-          ...connectionGroupSettings(integration, channelId, groupId), config: { ...integration.config, allowedOrigins: origins,
+          ...connectionGroupSettings(integration, channelId, groupId), config: { allowedOrigins: origins,
             microphoneMode: recording.microphoneMode, maxRecordingBytes: Number(recording.maxSize) * 1048576, maxDictationSeconds: Number(recording.maxSeconds), answerPlaybackEnabled: recording.answerPlaybackEnabled } }),
       });
       onSaved(response.integration);

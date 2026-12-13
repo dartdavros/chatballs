@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { canAccess, canViewRuleJournal, defaultRoute, hasCapability, isManager, relayAccess } from "./access";
+import { accessChanged } from "./useSessionAccess";
 import type { Role, SessionUser } from "../types";
 
 function userWith(role: Role, capabilities: string[] = []): SessionUser {
@@ -31,11 +32,23 @@ function userWith(role: Role, capabilities: string[] = []): SessionUser {
   };
 }
 
+it("tracks plan and 2FA changes for the same account across distinct membership ids", () => {
+  const member = userWith("OWNER");
+  const account = { ...member, id: 21, memberships: [member] };
+  const upgrade = { ...account, memberships: [{ ...member, productFeatures: ["escalations"] }] };
+  expect(accessChanged(account, upgrade)).toBe(true);
+  expect(accessChanged(account, { ...account, memberships: [{ ...member, totpRequired: true }] })).toBe(true);
+  expect(accessChanged(account, { ...upgrade, id: member.id })).toBe(false);
+  expect(accessChanged(account, { ...account, memberships: [] })).toBe(true);
+  expect(accessChanged(account, { ...account, memberships: [{ ...member }] })).toBe(false);
+});
+
 it.each(["OWNER", "ADMIN"] as const)("separates organization calls from installation relay access for %s", role => {
   const user = userWith(role, ["company.manage"]);
   expect(relayAccess(user)).toBe("hidden");
   expect(relayAccess({ ...user, deliveryMode: "SELF_HOSTED", canManagePlatform: true })).toBe("read");
-  expect(relayAccess({ ...user, isInstanceAdmin: true })).toBe("manage");
+  expect(relayAccess({ ...user, isInstanceAdmin: true })).toBe("hidden");
+  expect(relayAccess({ ...user, deliveryMode: "SELF_HOSTED", isInstanceAdmin: true })).toBe("manage");
   expect(relayAccess({ ...user, isInstanceAdmin: true, canManagePlatform: false })).toBe("hidden");
 });
 
@@ -92,7 +105,9 @@ describe("role-based navigation (SPEC-CHATBALLS-0031 §3)", () => {
     }
     expect(canAccess(user, "settings", "communication")).toBe(true);
     expect(canAccess(user, "settings", "ratings")).toBe(true);
-    expect(canAccess({ ...user, canManagePlatform: true }, "settings", "platform")).toBe(true);
+    for (const section of ["platform", "storage", "demo"] as const) {
+      expect(canAccess({ ...user, isInstanceAdmin: true, canManagePlatform: true }, "settings", section)).toBe(false);
+    }
     expect(canAccess({ ...user, productFeatures: ["escalations"] }, "settings", "queue")).toBe(true);
     expect(canAccess(user, "chat", "platform")).toBe(true);
   });

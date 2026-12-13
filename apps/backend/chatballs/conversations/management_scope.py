@@ -6,8 +6,9 @@ from rest_framework.exceptions import PermissionDenied
 
 from chatballs.conversations.models import Conversation
 from chatballs.i18n import t
-from chatballs.identity.models import EmployeeRole, OrganizationMembership
+from chatballs.identity.models import OrganizationMembership
 from chatballs.identity.policy import MANAGEMENT_ROLES
+from chatballs.identity.supervision_access import can_supervise
 from chatballs.identity.work_status_services import own_membership
 
 
@@ -36,7 +37,7 @@ def management_scope(context, *, forbidden_key):
     actor = own_membership(context=context)
     if actor.role in MANAGEMENT_ROLES:
         return ManagementScope(actor, None)
-    if actor.role == EmployeeRole.SUPERVISOR:
+    if can_supervise(actor):
         groups = tuple(actor.supervision_links.filter(
             organization_id=context.organization_id,
         ).values_list("group_id", flat=True))

@@ -26,13 +26,13 @@ describe("pre-chat settings", () => {
       .toEqual([{ key: "name", required: true }, { key: custom.key, required: false }]);
   });
 
-  it("preserves other settings and leaves consent version advancement to the server", () => {
+  it("sends only the form and consent text and leaves consent version advancement to the server", () => {
     const config = { fields: [custom], allowedOrigins: ["example.com"], title: "Widget", consentVersion: "v3", appearance: { accent: "#1677ff" } } as Integration["config"];
     const result = preChatConfig(config, {
       preChat: { enabled: true, title: " Form ", fields: [{ key: "email", required: true }, { key: "deleted", required: false }] },
       consentText: " Consent ",
     });
-    expect(result).toEqual({ ...config, preChat: { enabled: true, title: "Form", fields: [{ key: "email", required: true }] }, consentText: "Consent" });
+    expect(result).toEqual({ preChat: { enabled: true, title: "Form", fields: [{ key: "email", required: true }] }, consentText: "Consent" });
     expect(config.title).toBe("Widget");
   });
 });

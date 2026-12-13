@@ -14,7 +14,7 @@ export type EmployeeForm = {
   role: Role;
   groupIds: number[];
   supervisedGroupIds: number[];
-  totpEnabled: boolean;
+  totpRequired: boolean;
 };
 
 const AUDIT_LABELS: Record<string, string> = {
@@ -85,7 +85,7 @@ export function employeeForm(employee: Employee): EmployeeForm {
     role: employee.role,
     groupIds: employee.groups.map((group) => group.id),
     supervisedGroupIds: (employee.supervisedGroups ?? []).map((group) => group.id),
-    totpEnabled: employee.totpEnabled,
+    totpRequired: employee.totpRequired,
   };
 }
 

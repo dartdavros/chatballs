@@ -14,7 +14,9 @@ def role_report_actions(actor, supervised_groups=None):
     if actor.role in {EmployeeRole.OWNER, EmployeeRole.ADMIN}:
         return ["reports.view", "reports.export"]
     if actor.role == EmployeeRole.SUPERVISOR:
-        controlled = supervised_groups if supervised_groups is not None else actor.supervision_links.exists()
+        controlled = supervised_groups if supervised_groups is not None else (
+            feature_enabled(actor.organization_id, "supervisors") and actor.supervision_links.exists()
+        )
         if controlled:
             return ["reports.view", "reports.export"]
     return []

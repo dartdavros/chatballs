@@ -3,7 +3,8 @@
 from django.db.models import Q
 
 from chatballs.identity.group_models import member_group_ids
-from chatballs.identity.models import EmployeeRole, OrganizationMembership
+from chatballs.identity.models import OrganizationMembership
+from chatballs.identity.supervision_access import can_supervise
 
 ACTION_CAPABILITIES = {
     "conversations.assign": "conversations.operate",
@@ -45,7 +46,7 @@ def has_independent_work_access(profile, conversation):
 
 def has_control_access(profile, conversation):
     return (
-        profile.role == EmployeeRole.SUPERVISOR
+        can_supervise(profile)
         and conversation.group_id is not None
         and profile.supervision_links.filter(group_id=conversation.group_id).exists()
     )

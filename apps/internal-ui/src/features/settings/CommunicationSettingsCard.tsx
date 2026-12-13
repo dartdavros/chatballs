@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { useCloud } from "../../auth/productFeatures";
 import type { relayAccess } from "../../auth/access";
 import { api } from "../../api/client";
 import { ChannelGlyph } from "../../shared/badges";
@@ -36,6 +37,7 @@ const COLUMNS: Array<[Flag, string]> = [["voiceMessages", t("settings.voice_mess
 export function CommunicationSettingsCard({ canManage, relay }: {
   canManage: boolean; relay: ReturnType<typeof relayAccess>;
 }) {
+  const cloud = useCloud();
   const [data, setData] = useState<Communication | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [errorText, setErrorText] = useState("");
@@ -71,11 +73,11 @@ export function CommunicationSettingsCard({ canManage, relay }: {
 
   return (
     <>
-      {items.length === 0 && <p className="settings-section-note">{t("settings.there_no_entry_points_yet")}</p>}
+      {items.length === 0 && <p className="settings-section-note">{t(cloud ? "settings.cloud_calls_empty" : "settings.there_no_entry_points_yet")}</p>}
       {items.length > 0 && (
         <div className="table-card communication-matrix">
           <div className="communication-row is-head">
-            <span>{t("settings.entry_point")}</span>
+            <span>{t(cloud ? "servers.connection" : "settings.entry_point")}</span>
             {COLUMNS.map(([flag, label]) => <span key={flag}>{label}</span>)}
           </div>
           {items.map((item) => (
@@ -98,7 +100,7 @@ export function CommunicationSettingsCard({ canManage, relay }: {
       )}
       {errorText && <div className="settings-section-error">{errorText}</div>}
       {items.length > 0 && (
-        <p className="settings-section-note">{t("settings.voice_messages_sent_by_customer")}</p>
+        <p className="settings-section-note">{t(cloud ? "settings.cloud_calls_hint" : "settings.voice_messages_sent_by_customer")}</p>
       )}
       <CallQueueSettingsCard entries={items} groups={groups} canManage={canManage} busy={busyId != null}
         save={(id, callQueue) => patch({ id, callQueue })} />

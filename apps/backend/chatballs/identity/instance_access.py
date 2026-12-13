@@ -16,7 +16,8 @@ from chatballs.tenancy.ingress import membership_routes_for_user
 
 def is_instance_admin(user: object) -> bool:
     return (
-        isinstance(user, HumanUser)
+        settings.CHATBALLS_DELIVERY_MODE == "SELF_HOSTED"
+        and isinstance(user, HumanUser)
         and user.is_active
         and bool(getattr(user, "is_instance_admin", False))
     )

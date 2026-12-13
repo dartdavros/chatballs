@@ -1,4 +1,4 @@
-import { useProductFeature } from "../../auth/productFeatures";
+import { useCloud, useProductFeature } from "../../auth/productFeatures";
 import { useState } from "react";
 
 import { t } from "../../i18n";
@@ -19,6 +19,7 @@ type Props = {
 };
 
 export function CallQueueSettingsCard({ entries, groups, canManage, busy, save }: Props) {
+  const cloud = useCloud();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const eligible = entries.filter((entry) => entry.callQueue);
   const selected = eligible.find((entry) => entry.id === selectedId) ?? eligible[0];
@@ -30,7 +31,7 @@ export function CallQueueSettingsCard({ entries, groups, canManage, busy, save }
         <strong>{t("settings.call_queue")}</strong>
         <small>{t("settings.call_queue_help")}</small>
       </div>
-      <SelectField label={t("settings.entry_point")} value={String(selected.id)} disabled={busy}
+      <SelectField label={t(cloud ? "servers.connection" : "settings.entry_point")} value={String(selected.id)} disabled={busy}
         options={eligible.map((entry) => [String(entry.id), entry.name])}
         onChange={(value) => setSelectedId(Number(value))} />
     </div>

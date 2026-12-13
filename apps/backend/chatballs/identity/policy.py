@@ -8,6 +8,7 @@ from chatballs.identity.capabilities import (
     OWNER_ONLY_CAPABILITIES,
 )
 from chatballs.identity.models import EmployeeRole, OrganizationMembership
+from chatballs.identity.supervision_access import can_supervise
 
 # Ролевая авторизация (SPEC-CHATBALLS-0031 §3, ADR-CHATBALLS-0043): OWNER и ADMIN идентичны
 # (кроме ownership.transfer и невозможности удалить/заблокировать владельца —
@@ -124,7 +125,7 @@ def conversation_visibility(actor) -> dict | None:
         "user_id": profile.user_id,
         "membership_id": profile.pk,
         "supervised_group_ids": set(profile.supervision_links.values_list("group_id", flat=True))
-        if profile.role == EmployeeRole.SUPERVISOR else set(),
+        if can_supervise(profile) else set(),
     }
 
 
@@ -142,12 +143,16 @@ def get_effective_access(actor) -> dict[str, object]:
     ]
     groups.sort(key=lambda item: str(item["name"]))
     from chatballs.identity.supervision_models import supervised_groups_payload
+    from chatballs.platform.terms_access import session_features
+
+    features = session_features(profile.organization_id)
 
     access = {
         "capabilities": sorted(_role_capabilities(profile.role)),
         "groups": groups,
         "supervisedGroups": (
-            supervised_groups_payload(profile) if profile.role == EmployeeRole.SUPERVISOR else []
+            supervised_groups_payload(profile)
+            if profile.role == EmployeeRole.SUPERVISOR and "supervisors" in features else []
         ),
     }
     if profile.role == EmployeeRole.SUPERVISOR:
@@ -155,9 +160,6 @@ def get_effective_access(actor) -> dict[str, object]:
 
         access["supervisionCapabilities"] = sorted(SUPERVISION_CAPABILITIES) if access["supervisedGroups"] else []
     from chatballs.identity.report_access import role_report_actions
-    from chatballs.platform.terms_access import session_features
-
-    features = session_features(profile.organization_id)
     access["productFeatures"] = features
     access["reportCapabilities"] = (
         role_report_actions(profile, access["supervisedGroups"]) if "reports" in features else []

@@ -18,5 +18,11 @@ export function useWebIntegration(id: number) {
   }, [id]);
 
   useEffect(() => { reload(); }, [reload]);
-  return { integration, loading, failed, reload, setIntegration };
+  const acceptSaved = useCallback((next: Integration) => {
+    setIntegration((current) => {
+      if (!current || current.id !== next.id || current.updatedAt > next.updatedAt) return current;
+      return next;
+    });
+  }, []);
+  return { integration, loading, failed, reload, setIntegration: acceptSaved };
 }

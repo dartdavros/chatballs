@@ -23,7 +23,8 @@ describe("settings navigation", () => {
     expect(keys).not.toContain("queue");
     const enabled = visibleSettingsSections({ ...cloud, productFeatures: ["quality_reviews", "escalations"] });
     expect(enabled.map(item => item.key)).toEqual(expect.arrayContaining(["quality", "queue"]));
-    expect(visibleSettingsSections({ ...user, deliveryMode: "SELF_HOSTED" })).toEqual(enabled);
+    expect(keys).not.toContain("demo");
+    expect(visibleSettingsSections({ ...user, deliveryMode: "SELF_HOSTED" }).filter(item => item.key !== "demo")).toEqual(enabled);
   });
 
   it.each([false, true])("keeps every permitted section exactly once (instance admin: %s)", isInstanceAdmin => {

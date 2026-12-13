@@ -1,3 +1,4 @@
+import { useCloud } from "../../auth/productFeatures";
 import type { FormEvent } from "react";
 
 import { FormField, SelectField } from "../../shared/form-controls";
@@ -38,6 +39,7 @@ export function OrganizationSettingsForm({
   onUploadLogo: (file: File) => void;
   onRemoveLogo: () => void;
 }) {
+  const cloud = useCloud();
   function submit(event: FormEvent) {
     event.preventDefault();
     onSave();
@@ -76,7 +78,7 @@ export function OrganizationSettingsForm({
           value={organization.language}
           disabled={!canManage}
           onChange={(language) => onChange({ ...organization, language })}
-          options={[["", t("settings.language_as_installation")], ...languages.map((item): [string, string] => [item.code, item.label])]}
+          options={[["", t(cloud ? "settings.default_language_option" : "settings.language_as_installation")], ...languages.map((item): [string, string] => [item.code, item.label])]}
         />
         <SelectField
           label={t("admin.operation_mode")}

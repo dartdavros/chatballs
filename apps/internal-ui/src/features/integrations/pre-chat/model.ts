@@ -25,7 +25,6 @@ export function selectField(fields: PreChatField[], key: string, selected: boole
 
 export function preChatConfig(config: Integration["config"], draft: PreChatDraft) {
   return {
-    ...config,
     preChat: { ...draft.preChat, title: draft.preChat.title.trim(), fields: availableFields(draft.preChat.fields, config.fields ?? []) },
     consentText: draft.consentText.trim(),
   };

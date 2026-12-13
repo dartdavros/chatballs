@@ -125,9 +125,9 @@ export function ChangePlanDialog({ open, subscription, openCancellation, onClose
         </Button>
         <Button variant="secondary" disabled={busy} onClick={onClose}>{t("subscription.plan_keep_plan")}</Button>
       </div>
-      <p className="plan-change-pilot">
+      {!first && <p className="plan-change-pilot">
         <button type="button" className="link" onClick={openCancellation}>{t("subscription.plan_pilot_link")}</button>
-      </p>
+      </p>}
     </div>
   </Modal>;
 }

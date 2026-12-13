@@ -9,6 +9,7 @@ import { SeatSummary } from "./SeatSummary";
 // действия (смена тарифа, мест, продление и отмена) — отдельные срезы; здесь
 // только условия, которые владелец видит сейчас.
 export function SubscriptionTerms({ subscription }: { subscription: Subscription }) {
+  const pilot = subscription.plan === "pilot";
   const next = nextTerms(subscription);
   return <article className="administration-card subscription-terms" aria-labelledby="subscription-plan-heading">
     <div className="subscription-card-heading">
@@ -23,13 +24,13 @@ export function SubscriptionTerms({ subscription }: { subscription: Subscription
     </div>
     <dl className="billing-period">
       <div>
-        <dt>{t("subscription.paid_period")}</dt>
+        <dt>{t(pilot ? "admin.period" : "subscription.paid_period")}</dt>
         <dd>{t("subscription.period_range", {
           start: fmt.fullDate(subscription.period_start),
           end: fmt.fullDate(subscription.period_end),
         })}</dd>
       </div>
-      <div>
+      {!pilot && <div>
         <dt>{subscription.cancel_scheduled ? t("subscription.after_paid_period") : t("subscription.next_payment")}</dt>
         <dd>
           <time dateTime={subscription.period_end}>{fmt.fullDate(subscription.period_end)}</time>
@@ -42,8 +43,8 @@ export function SubscriptionTerms({ subscription }: { subscription: Subscription
               <small>{t(subscription.autopay?.enabled ? "subscription.autopay_enabled" : "subscription.manual_renewal")}</small>
             </>}
         </dd>
-      </div>
+      </div>}
     </dl>
-    <SeatSummary />
+    <SeatSummary key={`${subscription.plan}:${subscription.seats}`} pilot={pilot} />
   </article>;
 }

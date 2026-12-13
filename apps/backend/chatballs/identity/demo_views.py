@@ -4,7 +4,7 @@
 from django.core.exceptions import ValidationError
 from django.http import FileResponse
 from rest_framework import serializers
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, BasePermission
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 from chatballs.api.permissions import HasCapability
 from chatballs.identity.demo_media import open_avatar
 from chatballs.identity.demo_seed import service
+from chatballs.identity.demo_seed.access import demo_available
 from chatballs.identity.demo_seed.reinstallation import request_reinstall
 
 
@@ -25,8 +26,13 @@ def _error(error: ValidationError, status: int) -> Response:
     return Response({"detail": detail}, status=status)
 
 
+class SelfHostedDemo(BasePermission):
+    def has_permission(self, request, view):
+        return demo_available()
+
+
 class DemoDataView(APIView):
-    permission_classes = [HasCapability]
+    permission_classes = [SelfHostedDemo, HasCapability]
     required_capabilities = {
         "GET": "settings.view",
         "POST": "company.manage",
@@ -62,7 +68,7 @@ class DemoReinstallInput(serializers.Serializer):
 
 
 class DemoReinstallView(APIView):
-    permission_classes = [HasCapability]
+    permission_classes = [SelfHostedDemo, HasCapability]
     required_capabilities = {"POST": "company.manage"}
 
     def post(self, request: Request) -> Response:

@@ -30,9 +30,9 @@ describe("widget appearance", () => {
   it("saves a reset icon as empty and a removed header icon as null", () => {
     const config = { accent: "#1677ff", appearance: { launcherIcon: "/launcher.svg", headerIcon: "/header.png" } };
     const reset = { ...readAppearance(config), launcherIcon: "", headerIcon: "" };
-    expect(appearanceConfig(config, reset).appearance).toMatchObject({ launcherIcon: "", headerIcon: "" });
+    expect(appearanceConfig(reset).appearance).toMatchObject({ launcherIcon: "", headerIcon: "" });
     expect(headerIconUrl(reset)).toBe("");
-    expect(appearanceConfig(config, { ...reset, headerIcon: null }).appearance.headerIcon).toBeNull();
+    expect(appearanceConfig({ ...reset, headerIcon: null }).appearance.headerIcon).toBeNull();
   });
 
   it("calculates white text contrast with the WCAG luminance formula", () => {
@@ -49,8 +49,7 @@ describe("widget appearance", () => {
     for (const value of ["", "#abc", "1677ff", "#abcdefg", "#zzzzzz", "#abcdef;"]) expect(validHex(value)).toBe(false);
   });
 
-  it("updates appearance and legacy accent without losing other configuration", () => {
-    const config = { accent: "", fields: [{ key: "order" }], form: { enabled: true }, allowedOrigins: ["example.com"] };
-    expect(appearanceConfig(config, DEFAULT_APPEARANCE)).toEqual({ ...config, accent: DEFAULT_APPEARANCE.accent, appearance: DEFAULT_APPEARANCE });
+  it("sends only appearance and legacy accent", () => {
+    expect(appearanceConfig(DEFAULT_APPEARANCE)).toEqual({ accent: DEFAULT_APPEARANCE.accent, appearance: DEFAULT_APPEARANCE });
   });
 });

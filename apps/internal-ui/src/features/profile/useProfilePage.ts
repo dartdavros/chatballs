@@ -81,7 +81,7 @@ export function useProfilePage({ user, onUserUpdated, reload }: { user: SessionU
         setTotpMessage(payload.revoked > 0 ? t("profile.totp_off_sessions", { count: payload.revoked }) : t("profile.totp_turned_off"));
       } else {
         const payload = await api<UserPayload>("/api/v1/auth/profile/totp/start/", { method: "POST" });
-        onUserUpdated(payload.user);
+        onUserUpdated({ ...payload.user, totpSetupRequested: true });
       }
     } catch (error) {
       setTotpMessage(error instanceof Error ? error.message : t("profile.could_not_change_totp"));

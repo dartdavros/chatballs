@@ -1,4 +1,5 @@
-import { useProductFeature } from "../../auth/productFeatures";
+import { useContext } from "react";
+import { ProductAccessContext, useProductFeature } from "../../auth/productFeatures";
 import type { Employee, EmployeeGroup, Role } from "../../types";
 import { Icon } from "../../shared/icons";
 import { EmployeeGroupPicks } from "./EmployeeGroupPicks";
@@ -23,6 +24,8 @@ export function EmployeeIdentitySections({ groups, employee, form, updateForm }:
   updateForm: (field: keyof EmployeeForm, value: string | boolean | number[]) => void;
 }) {
   const canProfile = employee.permissions?.canUpdateProfile ?? false;
+  const { deliveryMode } = useContext(ProductAccessContext);
+  const canEditIdentity = canProfile && deliveryMode === "SELF_HOSTED";
   const canGroups = employee.permissions?.canChangeGroups ?? false;
   const canRole = employee.permissions?.canChangeRole ?? false;
   const isOwner = employee.role === "OWNER";
@@ -33,9 +36,9 @@ export function EmployeeIdentitySections({ groups, employee, form, updateForm }:
       <section className="employee-card">
         <h3>{t("admin.main_details")}</h3>
         <div className="employee-field-grid">
-          <EmployeeField label={t("common.name")} value={form.fullName} readOnly={!canProfile} onChange={(value) => updateForm("fullName", value)} />
+          <EmployeeField label={t("common.name")} value={form.fullName} readOnly={!canEditIdentity} onChange={(value) => updateForm("fullName", value)} />
           <EmployeeField label={t("common.phone")} value={form.phone} readOnly={!canProfile} onChange={(value) => updateForm("phone", value)} />
-          <EmployeeField className="is-wide" label={t("profile.email_used_sign")} value={form.email} readOnly={!canProfile} mono onChange={(value) => updateForm("email", value)} />
+          <EmployeeField className="is-wide" label={t("profile.email_used_sign")} value={form.email} readOnly={!canEditIdentity} mono onChange={(value) => updateForm("email", value)} />
         </div>
       </section>
 

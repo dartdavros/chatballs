@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { ProductAccessContext } from "../../../auth/productFeatures";
 import { t } from "../../../i18n";
 import { Button } from "../../../shared/ui-controls";
 import { connectionsOf } from "./model";
@@ -10,6 +12,7 @@ export function ServiceCatalog({ adapters, connections, onConnect }: {
   connections: ServiceConnection[];
   onConnect: (adapter: ServiceAdapter) => void;
 }) {
+  const { deliveryMode } = useContext(ProductAccessContext);
   return (
     <section className="service-catalog">
       <div>
@@ -33,7 +36,7 @@ export function ServiceCatalog({ adapters, connections, onConnect }: {
           })}
         </div>
       )}
-      <p className="service-catalog-note"><strong>{t("services.not_found_title")}</strong> {t("services.not_found_text")}</p>
+      {deliveryMode === "SELF_HOSTED" && <p className="service-catalog-note"><strong>{t("services.not_found_title")}</strong> {t("services.not_found_text")}</p>}
     </section>
   );
 }

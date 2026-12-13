@@ -5,8 +5,9 @@ from rest_framework.exceptions import NotFound, PermissionDenied
 
 from chatballs.api.pagination import page_payload, paginate
 from chatballs.i18n import t
-from chatballs.identity.models import EmployeeRole, OrganizationMembership
+from chatballs.identity.models import OrganizationMembership
 from chatballs.identity.policy import can_administer_access, has_capability_any_scope
+from chatballs.identity.supervision_access import can_supervise
 from chatballs.identity.supervision_models import EmployeeGroupSupervision
 from chatballs.identity.work_status_models import WorkStatusOperation
 from chatballs.identity.work_status_payloads import operation_payload
@@ -36,7 +37,7 @@ def readable_membership(*, context, user_id=None):
     if user_id is None or user_id == actor.user_id:
         return actor
     targets = OrganizationMembership.objects.filter(organization_id=context.organization_id)
-    if actor.role == EmployeeRole.SUPERVISOR:
+    if can_supervise(actor):
         groups = EmployeeGroupSupervision.objects.filter(
             organization_id=context.organization_id, employee=actor,
         ).values("group_id")

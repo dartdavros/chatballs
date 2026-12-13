@@ -12,6 +12,7 @@ from chatballs.i18n import t
 from chatballs.identity.audit import record_audit_event
 from chatballs.identity.audit_models import AuditResult
 from chatballs.identity.demo_models import DemoDataset, DemoDatasetStatus
+from chatballs.identity.demo_seed.access import require_demo
 from chatballs.identity.demo_seed.conflicts import DemoWorkingReference
 from chatballs.identity.demo_seed.north_wind.executor_reset import (
     enqueue_executor_reset,
@@ -29,6 +30,7 @@ logger = logging.getLogger(__name__)
 
 
 def request_reinstall(*, context, actor, request_id, generation, previous_request_id):
+    require_demo()
     with transaction.atomic():
         dataset = DemoDataset.objects.select_for_update().filter(
             organization_id=context.organization_id,
@@ -63,6 +65,7 @@ def request_reinstall(*, context, actor, request_id, generation, previous_reques
 
 
 def reinstall(*, context, dataset):
+    require_demo()
     recorder = None
     error_code = ""
     actor_id = dataset.requested_by_id

@@ -2,6 +2,7 @@
 
 from django.core.exceptions import ValidationError
 
+from chatballs.identity.operation_modes import lock_organization
 from chatballs.integrations import services
 from chatballs.integrations.chatrouter_balance import chatrouter_connection, read_balance
 from chatballs.integrations.checking import check_chatrouter, finish_integration_check
@@ -58,6 +59,9 @@ def create(context, body, *, request=None):
 def update(context, integration_id, body, *, request=None):
     with tenant_atomic(context):
         row = load(context, integration_id)
+        if row.provider == IntegrationProvider.WEB:
+            lock_organization(context.organization_id)
+            row = Integration.objects.select_for_update().get(pk=row.pk, organization_id=context.organization_id)
         row = services.update_integration(context=context, integration=row,
             data=integration_input(body, current=row))
         audit(context, "integrations.integration_updated", row.pk, request=request)

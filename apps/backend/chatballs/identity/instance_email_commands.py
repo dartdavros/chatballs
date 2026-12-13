@@ -1,7 +1,7 @@
 """Explicit SMTP test; raw provider exceptions may contain credentials."""
 from chatballs.i18n import t
 from chatballs.identity.command_outcomes import CommandOutcome
-from chatballs.identity.instance_settings import email_connection, email_from_address
+from chatballs.identity.instance_mail import email_connection, email_from_address
 from chatballs.integrations.action_catalog.authority import require_platform_settings
 
 

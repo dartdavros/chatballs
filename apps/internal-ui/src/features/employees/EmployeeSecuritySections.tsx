@@ -37,10 +37,10 @@ export function EmployeeSecuritySections({ blocked, employee, form, busy, update
         </div>
         <div className="employee-security-row">
           <div>
-            <strong>{t("admin.two_factor_authentication_totp")}</strong>
-            <small>{form.totpEnabled ? t("admin.required_at_every_sign") : t("admin.off_operator")}</small>
+            <strong>{t("admin.require_organization_2fa")}</strong>
+            <small>{t(employee.totpEnabled ? "admin.employee_2fa_enabled" : "admin.employee_2fa_disabled")}</small>
           </div>
-          <SwitchButton checked={form.totpEnabled} className="ui-switch is-large" label={t("admin.toggle_totp")} disabled={!permissions?.canUpdateProfile} onClick={() => updateForm("totpEnabled", !form.totpEnabled)} />
+          <SwitchButton checked={form.totpRequired} className="ui-switch is-large" label={t("admin.require_organization_2fa")} disabled={!permissions?.canUpdateProfile} onClick={() => updateForm("totpRequired", !form.totpRequired)} />
         </div>
         <div className="employee-security-row is-last">
           <div>

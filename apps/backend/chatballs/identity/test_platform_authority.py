@@ -49,6 +49,27 @@ class PlatformAuthorityTests(TestCase):
                 "externalChecksEnabled": False,
             }, format="json").status_code, 403)
 
+    @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD")
+    def test_cloud_instance_flag_cannot_expose_installation_or_demo(self):
+        self.user.is_instance_admin = True
+        self.user.save(update_fields=["is_instance_admin"])
+        self.assertFalse(can_manage_platform(self.user))
+        for path in ("instance/settings/", "instance/storage/", "company/demo/"):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get("/api/v1/" + path).status_code, 403)
+        self.assertEqual(self.client.post("/api/v1/company/demo/").status_code, 403)
+        self.assertEqual(self.client.delete("/api/v1/company/demo/").status_code, 403)
+        self.assertEqual(self.client.post("/api/v1/company/demo/reinstall/").status_code, 403)
+
+    @override_settings(CHATBALLS_DELIVERY_MODE="CLOUD", EMAIL_HOST="smtp.example.org",
+                       DEFAULT_FROM_EMAIL="notifications@example.org")
+    def test_cloud_sender_uses_deployment_configuration(self):
+        from chatballs.identity.transactional_mail import account_transport
+
+        InstanceSettings.objects.filter(pk=1).update(email_host="old.invalid", email_from="stale@example.org")
+        _, sender = account_transport()
+        self.assertEqual(sender, "notifications@example.org")
+
     def test_employee_has_no_platform_authority(self):
         self.membership.role = "EMPLOYEE"
         self.membership.save(update_fields=["role"])

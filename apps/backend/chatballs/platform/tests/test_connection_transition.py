@@ -30,6 +30,29 @@ class ConnectionTransitionTests(TermsTestBase):
         return list(Integration.objects.filter(pk__in=[row.pk for row in rows]).order_by("pk")
                     .values_list("is_active", "suspended_by_subscription"))
 
+    def test_only_active_customer_entry_points_offer_calls_and_disabled_widgets_free_capacity(self):
+        from chatballs.integrations.communication_settings import (
+            read_communication,
+            update_communication,
+        )
+
+        self.deliver_as_platform(1)
+        context = TenantContext.for_membership(self.second_membership)
+        self.create("Alerts", config={"purpose": "notifications"})
+        self.create("Support", provider="EMAIL")
+        self.create("Disabled", provider="WEB", is_active=False)
+        widget = create_integration(context=context, data=IntegrationInput(
+            provider="WEB", name="Live", config={"allowedOrigins": ["example.test"]},
+        ))
+        matrix = read_communication(context)
+        self.assertEqual(matrix["groups"], [])
+        item, = matrix["items"]
+        self.assertEqual(item["id"], widget.pk)
+        self.assertEqual(item["agentName"], "")
+        queue = {"groupIds": [], "ringSeconds": 25, "waitSeconds": 90}
+        result = update_communication(context, {"items": [{"id": widget.pk, "callQueue": queue}]})
+        self.assertEqual(result["items"][0]["callQueue"], queue)
+
     def test_retains_chosen_bot_and_single_email_without_touching_settings(self):
         a = self.create("Nord", config={"custom": "keep"}, poll_lease_owner="pending")
         b = self.create("Support")

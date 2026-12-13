@@ -26,8 +26,9 @@ from chatballs.conversations.rules.models import (
 )
 from chatballs.conversations.rules.scheduler import SkipAction
 from chatballs.i18n import customer_language, t
-from chatballs.identity.models import EmployeeRole, OrganizationMembership
+from chatballs.identity.models import OrganizationMembership
 from chatballs.identity.policy import MANAGEMENT_ROLES, roles_with_capability
+from chatballs.identity.supervision_access import supervisors_of
 from chatballs.identity.work_status_codes import WorkStatus
 from chatballs.notifications.models import (
     NotificationAudience,
@@ -51,7 +52,7 @@ def _circle(rule: HandlingRule, conversation: Conversation) -> Q | None:
         # Диалог без группы виден всем, кто работает с диалогами.
         parts.append(Q(group_links__group_id=group_id) if group_id else Q(pk__isnull=False))
     if RuleRecipient.GROUP_SUPERVISORS in codes and group_id:
-        parts.append(Q(role=EmployeeRole.SUPERVISOR, supervision_links__group_id=group_id))
+        parts.append(supervisors_of(conversation.organization_id, group_id))
     if RuleRecipient.MANAGEMENT in codes:
         parts.append(Q(role__in=MANAGEMENT_ROLES))
     if not parts:

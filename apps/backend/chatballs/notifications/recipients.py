@@ -15,8 +15,9 @@ from __future__ import annotations
 
 from django.db.models import Q
 
-from chatballs.identity.models import EmployeeRole, OrganizationMembership
+from chatballs.identity.models import OrganizationMembership
 from chatballs.identity.policy import MANAGEMENT_ROLES, roles_with_capability
+from chatballs.identity.supervision_access import supervisors_of
 from chatballs.notifications.models import Notification, NotificationAudience
 
 # Аудитория — это право её читать. Зеркало notifications.selectors.visible_for:
@@ -61,7 +62,7 @@ def audience_user_ids(
         # группу (chatballs.identity.policy.conversation_visibility).
         memberships = memberships.filter(
             Q(role__in=MANAGEMENT_ROLES) | Q(group_links__group_id=group_id)
-            | Q(role=EmployeeRole.SUPERVISOR, supervision_links__group_id=group_id)
+            | supervisors_of(organization_id, group_id)
         ).distinct()
     return list(memberships.values_list("user_id", flat=True))
 

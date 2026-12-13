@@ -123,6 +123,11 @@ def validate_settings(kind: str, values: dict, *, organization_id: int) -> None:
         raise _invalid("delay_minutes", "settings.queue_minutes_range")
     _check_conditions(spec, values["conditions"], organization_id)
     _check_recipients(spec, values["recipients"])
+    if RuleRecipient.GROUP_SUPERVISORS in values["recipients"]:
+        from chatballs.platform.terms_access import feature_enabled
+
+        if not feature_enabled(organization_id, "supervisors"):
+            raise _invalid("recipients", "identity.cloud_supervisor_unavailable")
     _check_text(spec, values["text"])
     if not values["enabled"]:
         return

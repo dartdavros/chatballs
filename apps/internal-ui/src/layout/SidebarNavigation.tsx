@@ -2,7 +2,6 @@ import type { RouteKey, SessionUser } from "../types";
 import { Icon } from "../shared/icons";
 import { SkillGlyph } from "../features/skills/SkillGlyph";
 import { canAccess, canViewReports, isManager } from "../auth/access";
-import { useSupervision } from "../auth/useSupervision";
 import type { TourTarget } from "../features/onboarding/steps";
 import type { DialogScope } from "../features/conversations/ConversationWorkspace";
 import type { ConversationCounters } from "../features/conversations/model";
@@ -56,7 +55,6 @@ export function SidebarNavigation({ route, user, setRoute, waitingCount, chatSco
   collapsed?: boolean;
 }) {
   const manager = isManager(user);
-  const supervision = useSupervision(user);
   return (
     manager ? (<>
         <nav className="hub-nav">
@@ -92,9 +90,9 @@ export function SidebarNavigation({ route, user, setRoute, waitingCount, chatSco
         null
       ) : (<>
         <ChatScopeTree
-          supervision={supervision}
+          supervision={user}
           collapsed={collapsed}
-          footer={canViewReports(supervision) ? <>
+          footer={canViewReports(user) ? <>
             <div className="hub-nav-divider" aria-hidden="true" />
             <SidebarLink collapsed={collapsed} activeRoutes={["supportReports", "qualityAnalysis"]} icon="stats" label={t("reports.title")} route={route} routeKey="supportReports" setRoute={setRoute} />
           </> : undefined}

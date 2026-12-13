@@ -27,6 +27,13 @@ function render(target = employee) {
 
 beforeEach(() => setCurrentLanguage("ru"));
 
+it("separates the organization's 2FA requirement from the account setup", () => {
+  const required = render({ ...employee, totpRequired: true });
+  expect(required).toContain("Требовать 2FA для входа в организацию");
+  expect(required).toContain("Сотрудник ещё не подключил 2FA");
+  expect(render({ ...employee, totpEnabled: true })).toContain("Сотрудник подключил 2FA");
+});
+
 describe("employee dismissal access", () => {
   it("places dismissal in the existing danger zone for active and blocked employees", () => {
     for (const isBlocked of [false, true]) {

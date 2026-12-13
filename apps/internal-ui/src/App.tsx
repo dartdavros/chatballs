@@ -2,35 +2,31 @@ import { requestNavigation } from "./shared/navigationGuard";
 import { ConfigProvider } from "antd";
 import enUS from "antd/locale/en_US";
 import ruRU from "antd/locale/ru_RU";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { buildTheme } from "@chatballs/ui";
 
 import { applyAppearance, DEFAULT_ACCENT, subscribeToSystemTheme, systemThemeIsDark } from "./shared/appearance";
 
-import { acceptServerLanguage, language } from "./i18n";
-import { api, setActiveOrganization } from "./api/client";
-import { fetchAgentDirectory } from "./features/agents/model";
-import { canAccess, defaultRoute, hasCapability, isManager } from "./auth/access";
-import { activateOrganization, clearOrganizationPreference } from "./auth/session";
+import { language } from "./i18n";
+import { canAccess, defaultRoute } from "./auth/access";
+import { useWorkspaceSession } from "./auth/useWorkspaceSession";
+import { Workspace } from "./layout/Workspace";
 import { AuthChangePassword, AuthChooseOrganization, AuthJoin, AuthJoinGuest, AuthLogin, AuthPasswordRecovery, AuthResetPassword, AuthSetup, AuthTotpCode, AuthTotpSetup } from "./features/auth/AuthScreens";
 import { CloudRegistration } from "./features/cloud-registration/CloudRegistration";
 import { CloudRegistrationContinue } from "./features/cloud-registration/CloudRegistrationContinue";
 import { registrationLink } from "./features/cloud-registration/model";
-import { RealtimeProvider } from "./features/realtime/RealtimeProvider";
-import { IncomingCall } from "./features/conversations/IncomingCall";
-import { QueueDockProvider } from "./features/call-queue/QueueDock";
-import { Shell } from "./layout/Shell";
-import { pathFromRoute, routeFromPath } from "./router";
-import { ErrorScreen, LoadingScreen, PermissionScreen } from "./shared/ui";
-import { useSessionNavigation } from "./auth/useSessionNavigation";
-import { useRouteNavigation } from "./useRouteNavigation";
-import type { AgentRef } from "./features/agents/model";
-import type { AppData, AuthChallenge, AuthenticatedUser, EmployeeGroup, SessionUser } from "./types";
+import { pathFromRoute } from "./router";
+import { LoadingScreen, PermissionScreen } from "./shared/ui";
+import type { AuthChallenge, AuthenticatedUser } from "./types";
 
 export function App() {
-  const initialRoute = useMemo(() => routeFromPath(window.location.pathname, window.location.search), []);
-  const [identity, setIdentity] = useState<AuthenticatedUser | null>(null);
+  const {
+    identity, user, navigation, sessionLoading, needsSetup, setNeedsSetup, activate, signOut,
+    organizationChoice, chooseOrganization, landAfterAuth, refreshIdentity, openOrganization,
+    switchOrganization, finishOrganizationCreate,
+  } = useWorkspaceSession();
+  const { navigate } = navigation;
   const appearanceTheme = identity?.uiTheme ?? "SYSTEM";
   const appearanceAccent = identity?.uiAccent || DEFAULT_ACCENT;
   const systemDark = useSyncExternalStore(subscribeToSystemTheme, systemThemeIsDark);
@@ -46,12 +42,7 @@ export function App() {
   // собственных каталогов, и без locale остаётся английским посреди русского
   // экрана. Язык здесь уже окончательный: смена приходит перезагрузкой.
   const antdLocale = language() === "en" ? enUS : ruRU;
-  const [user, setUser] = useState<SessionUser | null>(null);
-  const [organizationPublicId, setOrganizationPublicId] = useState<string | null>(initialRoute.organizationPublicId);
   const [totpChallenge, setTotpChallenge] = useState<AuthChallenge | null>(null);
-  // Учётная запись с несколькими организациями после входа выбирает, с какой
-  // начать. Ссылка на конкретную организацию экран выбора минует.
-  const [organizationChoice, setOrganizationChoice] = useState<AuthenticatedUser | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [resetting, setResetting] = useState(() => window.location.pathname === "/reset-password");
   // Ссылка из письма-приглашения (/join?token=…): токен запоминается до входа
@@ -68,88 +59,11 @@ export function App() {
   const registration = useMemo(() => registrationLink(window.location.hash), []);
   const [registrationNeedsLogin, setRegistrationNeedsLogin] = useState(false);
   const [registrationConfirmed, setRegistrationConfirmed] = useState(false);
-  const [data, setData] = useState<AppData>({ groups: [], agents: [] });
-  const [dataError, setDataError] = useState(false);
-  const navigation = useRouteNavigation(initialRoute, organizationPublicId);
-  const { navigate } = navigation;
 
-  const useIdentity = useCallback((nextIdentity: AuthenticatedUser, requestedId: string | null) => {
-    // Язык приходит уже разрешённым сервером. Если он разошёлся с тем, на
-    // котором отрисован экран, страница перезагрузится — иначе половина
-    // подписей осталась бы на прежнем языке (см. комментарий в src/i18n).
-    acceptServerLanguage(nextIdentity.language);
-    const activeUser = activateOrganization(nextIdentity, requestedId);
-    setIdentity(nextIdentity);
-    setUser(activeUser);
-    setOrganizationPublicId(activeUser?.organizationPublicId ?? null);
-    setActiveOrganization(activeUser?.organizationPublicId ?? null);
-    return activeUser;
-  }, []);
-
-  const loadData = useCallback(async () => {
-    setDataError(false);
-    try {
-      // Списки сотрудников и агентов грузят сами страницы — постранично.
-      // Здесь остаются только группы: их немного, и они нужны формам и фильтрам
-      // по всему приложению.
-      const manager = Boolean(user && isManager(user));
-      const groups = manager
-        ? await api<{ items: EmployeeGroup[] }>("/api/v1/company/groups/")
-        : { items: [] };
-      let agents: AgentRef[] = [];
-      if (user && canAccess(user, "agents")) {
-        agents = (await fetchAgentDirectory()).items;
-      }
-      setData({ groups: groups.items, agents });
-    } catch {
-      setDataError(true);
-    }
-  }, [user]);
-
-  const { sessionLoading, needsSetup, setNeedsSetup } = useSessionNavigation({
-    initialRoute, identity, organizationPublicId, activate: useIdentity, applyRouteState: navigation.applyRouteState,
-  });
-
-  useEffect(() => {
-    if (user) void loadData();
-  }, [loadData, user]);
-
-  const landAfterAuth = useCallback((nextIdentity: AuthenticatedUser) => {
-    if (!initialRoute.organizationPublicId && nextIdentity.memberships.length > 1) {
-      acceptServerLanguage(nextIdentity.language);
-      setOrganizationChoice(nextIdentity);
-      return;
-    }
-    const activeUser = useIdentity(nextIdentity, initialRoute.organizationPublicId);
-    if (activeUser) {
-      navigate(defaultRoute(activeUser), null, true, activeUser.organizationPublicId);
-    }
-  }, [initialRoute.organizationPublicId, navigate, useIdentity]);
-
-  const refreshIdentity = useCallback((nextIdentity: AuthenticatedUser) => {
-    useIdentity(nextIdentity, organizationPublicId);
-  }, [organizationPublicId, useIdentity]);
-
-  // Переключатель в сайдбаре: другая организация открывается со своего
-  // стартового экрана, Shell пересобирается по key — состояние страниц
-  // прежней организации в новую не переезжает.
-  const switchOrganization = useCallback((nextOrganizationId: string) => {
-    if (!identity) return;
-    requestNavigation(() => {
-    const activeUser = useIdentity(identity, nextOrganizationId);
-    if (activeUser) {
-      navigate(defaultRoute(activeUser), null, false, activeUser.organizationPublicId);
-    }
-    });
-  }, [identity, navigate, useIdentity]);
-
-  const finishJoin = useCallback((nextIdentity: AuthenticatedUser, organizationId: string) => {
+  const finishJoin = useCallback((next: AuthenticatedUser, organizationId: string) => {
     setJoinToken(null);
-    const activeUser = useIdentity(nextIdentity, organizationId);
-    if (activeUser) {
-      navigate(defaultRoute(activeUser), null, true, activeUser.organizationPublicId);
-    }
-  }, [navigate, useIdentity]);
+    openOrganization(next, organizationId);
+  }, [openOrganization]);
 
   const joinUseLogin = useCallback(() => setJoinNeedsLogin(true), []);
 
@@ -158,63 +72,31 @@ export function App() {
   // служебный модуль, когда условия организации будут применены.
   const registrationUseLogin = useCallback(() => setRegistrationNeedsLogin(true), []);
   const registrationSignedIn = useCallback((nextIdentity: AuthenticatedUser) => {
-    useIdentity(nextIdentity, null);
-  }, [useIdentity]);
+    activate(nextIdentity, null);
+  }, [activate]);
   const registrationSignedUp = useCallback((nextPath: string | null) => {
     if (nextPath) { window.location.assign(nextPath); return; }
     setRegistrationConfirmed(true);
   }, []);
-  const registrationSignIn = useCallback(() => { void registrationSignOut(); }, []);
-  // Чужая сессия регистрацию не подтверждает: владелец входит под своим адресом.
-  async function registrationSignOut() {
-    await api("/api/v1/auth/logout/", { method: "POST" }).catch(() => undefined);
-    setIdentity(null);
-    setUser(null);
-    setOrganizationPublicId(null);
-    setActiveOrganization(null);
-    clearOrganizationPreference();
+  const registrationSignIn = useCallback(async () => {
+    await signOut();
     setRegistrationConfirmed(false);
     setRegistrationNeedsLogin(true);
-  }
+  }, [signOut]);
   const registrationFinished = useCallback((nextPath: string) => { window.location.assign(nextPath); }, []);
-
-  const chooseOrganization = useCallback((organizationId: string) => {
-    if (!organizationChoice) return;
-    setOrganizationChoice(null);
-    const activeUser = useIdentity(organizationChoice, organizationId);
-    if (activeUser) {
-      navigate(defaultRoute(activeUser), null, true, activeUser.organizationPublicId);
-    }
-  }, [navigate, organizationChoice, useIdentity]);
-
-  // Новая организация создана: сервер вернул учётную запись с обновлённым
-  // списком членств — переключаемся в неё сразу, как после приглашения.
-  const finishOrganizationCreate = useCallback((nextIdentity: AuthenticatedUser, organizationId: string) => {
-    const activeUser = useIdentity(nextIdentity, organizationId);
-    if (activeUser) {
-      navigate(defaultRoute(activeUser), null, false, activeUser.organizationPublicId);
-    }
-  }, [navigate, useIdentity]);
 
   const cancelJoin = useCallback(() => {
     setJoinToken(null);
     if (user) navigate(defaultRoute(user), null, true, user.organizationPublicId);
   }, [navigate, user]);
 
-  async function logout() {
-    requestNavigation(() => { void performLogout(); });
-  }
-  async function performLogout() {
-    await api("/api/v1/auth/logout/", { method: "POST" }).catch(() => undefined);
-    setOrganizationChoice(null);
-    setIdentity(null);
-    setUser(null);
-    setOrganizationPublicId(null);
-    setActiveOrganization(null);
-    clearOrganizationPreference();
-    setTotpChallenge(null);
-    navigate("chat", null, true, null);
-    setData({ groups: [], agents: [] });
+  function logout() {
+    requestNavigation(() => {
+      void signOut().then(() => {
+        setTotpChallenge(null);
+        navigate("chat", null, true, null);
+      });
+    });
   }
 
   if (resetting) {
@@ -276,19 +158,15 @@ export function App() {
         <PermissionScreen onReturn={logout} />
       ) : user.mustChangePassword ? (
         <AuthChangePassword user={user} onChanged={landAfterAuth} />
-      ) : user.totpRequired && !user.totpEnabled ? (
-        <AuthTotpSetup user={user} onConfirmed={landAfterAuth} />
-      ) : dataError ? (
-        <ErrorScreen retry={loadData} />
+      ) : (user.totpRequired || user.totpSetupRequested) && !user.totpEnabled ? (
+        <AuthTotpSetup onConfirmed={refreshIdentity}
+          onCancel={user.totpRequired ? logout : () => refreshIdentity({ ...identity, totpSetupRequested: false })} />
       ) : !canAccess(user, navigation.route, navigation.selectedSettingsSection) ? (
         <PermissionScreen onReturn={() => navigate(defaultRoute(user), null, true)} />
       ) : (
-        // Ключ организации — на провайдере: при переключении сокет обязан
-        // переоткрыться на адрес новой, а не остаться на прежней.
-        <RealtimeProvider key={user.organizationPublicId}><QueueDockProvider>
-          <Shell key={user.organizationPublicId} navigationVersion={navigation.navigationVersion} route={navigation.route} setRoute={(nextRoute) => navigate(nextRoute)} selectedEmployeeId={navigation.selectedEmployeeId} selectedAgentId={navigation.selectedAgentId} selectedKnowledgeId={navigation.selectedKnowledgeId} selectedConversationId={navigation.selectedConversationId} selectedClientId={navigation.selectedClientId} openClientRoute={(clientId) => navigate("salesClientDetail", clientId)} selectedChannelId={navigation.selectedChannelId} openChannelRoute={(channelId) => navigate("agentDetail", channelId)} selectedIntegrationId={navigation.selectedIntegrationId} openWebIntegrationRoute={(id) => navigate("webIntegrationSettings", id)} openServerRoute={(id) => navigate("externalServerSettings", id)} openScenarioRoute={(id) => navigate("scenarios", null, false, user.organizationPublicId, new URLSearchParams({ scenario: id }).toString())} resolveLegacyIntegrationRoute={(route, id) => navigate(route, id, true, user.organizationPublicId, window.location.search)} openServiceConnectionRoute={(id) => navigate("serviceConnection", id)} selectedSupportPortalId={navigation.selectedSupportPortalId} selectedOrderId={navigation.selectedOrderId} openSupportPortalRoute={(portalId) => navigate("supportPortalDetail", portalId)} portalSettingsSection={navigation.selectedPortalSection} openPortalSettingsRoute={(portalId, section) => navigate("supportPortalSettings", `${portalId}/${section ?? ""}`)} settingsSection={navigation.selectedSettingsSection} openSettingsRoute={(section) => navigate("settings", section)} openEmployeeRoute={(employeeId) => navigate("employeeDetail", employeeId)} openAgentRoute={(agentId) => navigate("agentDetail", agentId)} openKnowledgeRoute={(knowledgeId) => navigate("knowledgeDetail", knowledgeId)} openKnowledgeEditorRoute={(knowledgeId) => (knowledgeId === null ? navigate("knowledgeCreate") : navigate("knowledgeEdit", knowledgeId))} openSubscriptionOrder={(orderId) => navigate("subscriptionOrder", orderId)} openConversationRoute={(conversationId) => navigate("chat", conversationId)} user={user} data={data} reload={loadData} onUserUpdated={refreshIdentity} onLogout={logout} onSwitchOrganization={switchOrganization} onOrganizationCreated={finishOrganizationCreate} />
-          {hasCapability(user, "conversations.call") && <IncomingCall viewerId={user.id} />}
-        </QueueDockProvider></RealtimeProvider>
+        <Workspace key={user.organizationPublicId} user={user} navigation={navigation} logout={logout}
+          refreshIdentity={refreshIdentity} switchOrganization={switchOrganization}
+          finishOrganizationCreate={finishOrganizationCreate} />
       )}
     </ConfigProvider>
   );

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 
-import { api } from "../../api/client";
+import { api, ApiError } from "../../api/client";
 import { Icon } from "../../shared/icons";
 import type { Employee, EmployeeGroup, RouteKey } from "../../types";
 import { blockEmployee, resetEmployeePassword, terminateEmployeeSessions, type IssuedPassword } from "./api";
@@ -13,7 +13,7 @@ import { EmployeeSecuritySections } from "./EmployeeSecuritySections";
 import { OwnershipTransferModal } from "./OwnershipTransferModal";
 import { employeeForm, employeeStatusKey, type EmployeeForm } from "./model";
 import { t } from "../../i18n";
-import { ApiError } from "../../api/client";
+import { ProductAccessContext } from "../../auth/productFeatures";
 
 // Карточка сотрудника (дизайн-базлайн v2, кадры E3/E4).
 
@@ -24,6 +24,7 @@ export function EmployeeDetailPage({ groups, employeeId, setRoute }: {
   employeeId: number;
   setRoute: (route: RouteKey) => void;
 }) {
+  const { deliveryMode } = useContext(ProductAccessContext);
   const [currentEmployee, setCurrentEmployee] = useState<Employee | null>(null);
   const [form, setForm] = useState<EmployeeForm | null>(null);
   const [saving, setSaving] = useState(false);
@@ -57,7 +58,9 @@ export function EmployeeDetailPage({ groups, employeeId, setRoute }: {
     setSaveFailed(false);
     setMessage("");
     try {
-      await api(`/api/v1/employees/${employeeId}/update/`, { method: "POST", body: JSON.stringify(form) });
+      await api(`/api/v1/employees/${employeeId}/update/`, { method: "POST", body: JSON.stringify(deliveryMode === "CLOUD"
+        ? { ...form, fullName: undefined, email: undefined,
+            positionTitle: form?.positionTitle === currentEmployee?.positionTitle ? undefined : form?.positionTitle } : form) });
       await refresh();
     } catch (reason) {
       setSaveFailed(!(reason instanceof ApiError) || reason.status >= 500);

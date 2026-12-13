@@ -7,7 +7,7 @@ from django.core.mail import get_connection, send_mail
 from django.core.mail.backends.smtp import EmailBackend
 from django.core.validators import validate_email
 
-from chatballs.identity.instance_settings import email_connection, email_from_address
+from chatballs.identity.instance_mail import email_connection, email_from_address
 
 
 def require_cloud_smtp(connection, sender):
@@ -26,9 +26,13 @@ def require_cloud_smtp(connection, sender):
 
 
 def account_transport():
-    connection = email_connection() or get_connection()
-    sender = email_from_address()
-    if settings.CHATBALLS_DELIVERY_MODE == "CLOUD":
+    cloud = settings.CHATBALLS_DELIVERY_MODE == "CLOUD"
+    if cloud and settings.EMAIL_HOST:
+        connection, sender = get_connection(), settings.DEFAULT_FROM_EMAIL
+    else:
+        connection = email_connection() or get_connection()
+        sender = email_from_address()
+    if cloud:
         # Django's isolated test runner owns its mailbox. Never allow console output.
         if not (settings.TESTING and settings.EMAIL_BACKEND == "django.core.mail.backends.locmem.EmailBackend"):
             require_cloud_smtp(connection, sender)

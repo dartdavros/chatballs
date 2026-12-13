@@ -5,8 +5,9 @@ from django.db.models.functions import Cast
 
 from chatballs.conversations.models import Conversation
 from chatballs.conversations.selectors import visible_conversations_for
-from chatballs.identity.models import EmployeeRole, OrganizationMembership
+from chatballs.identity.models import OrganizationMembership
 from chatballs.identity.policy import MANAGEMENT_ROLES, roles_with_capability
+from chatballs.identity.supervision_access import supervisors_of
 
 
 def filter_notification_sources(queryset, context):
@@ -42,7 +43,7 @@ def notification_recipient_ids(notification, audience_ids):
         profiles = profiles.filter(
             Q(role__in=MANAGEMENT_ROLES)
             | Q(group_links__group_id=conversation.group_id)
-            | Q(role=EmployeeRole.SUPERVISOR, supervision_links__group_id=conversation.group_id)
+            | supervisors_of(notification.organization_id, conversation.group_id)
             | Q(user_id=conversation.assigned_operator_id)
             | Q(conversation_participations__conversation_id=conversation.pk,
                 conversation_participations__left_at__isnull=True)

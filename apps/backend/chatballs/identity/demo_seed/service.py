@@ -19,6 +19,7 @@ from chatballs.events.services import DomainEvent, enqueue_event
 from chatballs.identity.audit import record_audit_event
 from chatballs.identity.avatars import user_avatar_url_in
 from chatballs.identity.demo_models import DemoDataset, DemoDatasetStatus
+from chatballs.identity.demo_seed.access import require_demo
 from chatballs.identity.demo_seed.north_wind.executor_reset import (
     enqueue_executor_reset,
     executor_reset_scope,
@@ -137,6 +138,7 @@ def _busy(dataset: DemoDataset | None) -> bool:
 def request_install(*, context: TenantContext, actor: HumanUser | None) -> DemoDataset:
     """Ставит установку в очередь. Повторный запрос при установленном наборе —
     ошибка: сначала удаление."""
+    require_demo()
     with transaction.atomic():
         dataset = (
             DemoDataset.objects.select_for_update()
@@ -175,6 +177,7 @@ def request_install(*, context: TenantContext, actor: HumanUser | None) -> DemoD
 
 
 def request_remove(*, context: TenantContext, actor: HumanUser | None) -> DemoDataset:
+    require_demo()
     with transaction.atomic():
         dataset = (
             DemoDataset.objects.select_for_update()
@@ -211,6 +214,7 @@ def request_remove(*, context: TenantContext, actor: HumanUser | None) -> DemoDa
 
 def install(*, context: TenantContext, dataset: DemoDataset) -> DemoDataset:
     """Выполняет сид под записью в реестр. Вызывается внутри tenant_atomic."""
+    require_demo()
     recorder = None
     try:
         # Savepoint: при сбое откатываются и данные, и их записи в реестре —
@@ -246,6 +250,7 @@ def install(*, context: TenantContext, dataset: DemoDataset) -> DemoDataset:
 
 def remove(*, context: TenantContext, dataset: DemoDataset) -> None:
     """Удаляет записи по реестру и сам дата-сет. Вызывается внутри tenant_atomic."""
+    require_demo()
     if dataset.status != DemoDatasetStatus.REMOVING:
         if _busy(dataset):
             raise DemoBusy({"demo": "Демо-данные сейчас устанавливаются или удаляются"})

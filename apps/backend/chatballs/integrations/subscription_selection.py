@@ -47,8 +47,11 @@ def apply_connection_selection(organization_id, snapshot):
 
 
 def connection_suspended(connection):
-    if settings.CHATBALLS_DELIVERY_MODE != "CLOUD" or connection.kind != IntegrationKind.MESSENGER:
+    if connection.kind != IntegrationKind.MESSENGER:
+        return False
+    if settings.CHATBALLS_DELIVERY_MODE != "CLOUD" and connection.provider != "WEB":
         return False
     with tenant_atomic(connection.organization_id):
-        return Integration.objects.filter(pk=connection.pk, organization_id=connection.organization_id,
-                                          suspended_by_subscription=True).exists()
+        return not Integration.objects.filter(
+            pk=connection.pk, organization_id=connection.organization_id, suspended_by_subscription=False,
+        ).exists()

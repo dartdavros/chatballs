@@ -1,3 +1,4 @@
+import { useProductFeature } from "../../auth/productFeatures";
 import { Dropdown } from "antd";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -45,6 +46,7 @@ export function DialogControls({
   assignmentTimeoutMinutes?: number;
   afterDialog?: ReactNode;
 }) {
+  const groupQueues = useProductFeature("group_queues");
   const directory = useEmployeeDirectory();
   const [busy, setBusy] = useState(false);
   const [errorText, setErrorText] = useState("");
@@ -91,7 +93,7 @@ export function DialogControls({
             {detail.access?.supervised && <p className="supervision-control-note">{t("supervision.control_hint", { group: detail.group?.name ?? "" })}</p>}
             <ParticipantsSection key={detail.id} detail={detail} viewerId={viewerId} />
 
-            <label className="ctx-label">{t("common.group")}</label>
+            {groupQueues && <><label className="ctx-label">{t("common.group")}</label>
             <Dropdown
               disabled={!canEdit || busy || groups.length === 0}
               trigger={["click"]}
@@ -114,7 +116,7 @@ export function DialogControls({
                 <span>{detail.group?.name ?? t("common.no_group")}</span>
                 {canEdit && <Icon name="chevron" size={14} />}
               </button>
-            </Dropdown>
+            </Dropdown></>}
 
             <DialogPriorityField priority={detail.priority} busy={busy || !canOperate} onPick={(value) => void run(() => setConversationPriority(detail.id, value))} />
 

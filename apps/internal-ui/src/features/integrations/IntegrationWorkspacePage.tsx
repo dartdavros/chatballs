@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { isManager } from "../../auth/access";
 import { t } from "../../i18n";
+import { ListEmptyState } from "../../shared/ListEmptyState";
 import { EmptyState } from "../../shared/ui";
 import { Button, UnderlineTabs } from "../../shared/ui-controls";
 import type { SessionUser } from "../../types";
@@ -19,6 +20,8 @@ import { useChatRouterBalances } from "./useChatRouterBalances";
 import { WORKSPACE_PROVIDERS, workspaceItems, workspaceLabels, type IntegrationWorkspaceMode, type ServerFilter } from "./workspaceModel";
 import "./styles.css";
 import "./integrations-tabs.css";
+
+const channelIcons = { widgets: "messageCircle", messengers: "messagesSquare", mail: "mail" } as const;
 
 type Props = {
   mode: IntegrationWorkspaceMode;
@@ -70,7 +73,9 @@ function WorkspaceContent({ mode, openWebIntegration, openServer, createServer }
           loading={integrations.loading} failed={integrations.failed}
           empty={mode === "servers"
             ? <ServerListEmptyState filter={serverFilter} title={labels.empty} createServer={createServer} />
-            : <EmptyState title={labels.empty} />}
+            : mode === "providers" ? <EmptyState title={labels.empty} />
+            : <ListEmptyState icon={channelIcons[mode]} title={labels.empty} text={labels.lead}
+              action={<Button variant="primary" icon="plus" onClick={newForm}>{labels.add}</Button>} />}
           reload={integrations.reload} onEdit={onEdit} />
       </>}
     {form && form.kind !== "SPEECH_PROVIDER" && <IntegrationForm key={form.initial?.id ?? form.provider ?? "new"}

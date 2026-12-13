@@ -13,7 +13,7 @@ const EMPLOYEE_ROUTES: ReadonlySet<RouteKey> = new Set<RouteKey>([
 ]);
 
 export function canManagePlatform(user: SessionUser): boolean {
-  return user.canManagePlatform ?? user.isInstanceAdmin;
+  return user.deliveryMode !== "CLOUD" && (user.canManagePlatform ?? user.isInstanceAdmin);
 }
 
 export function relayAccess(user: SessionUser): "hidden" | "read" | "manage" {
@@ -43,7 +43,8 @@ export function canCreateOrganization(user: SessionUser): boolean {
 
 export function canOpenSettingsSection(user: SessionUser, section: SettingsSectionKey): boolean {
   if (section === "platform") return canManagePlatform(user);
-  if (section === "storage") return user.isInstanceAdmin;
+  if (section === "storage") return user.deliveryMode !== "CLOUD" && user.isInstanceAdmin;
+  if (section === "demo") return user.deliveryMode !== "CLOUD";
   if (section === "queue") return hasProductFeature(user, "escalations");
   if (section === "quality") return hasProductFeature(user, "quality_reviews");
   return true;

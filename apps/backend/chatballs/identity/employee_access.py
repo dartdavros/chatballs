@@ -6,6 +6,7 @@ from chatballs.identity.employee_validation import resolve_groups
 from chatballs.identity.group_models import EmployeeGroupMember
 from chatballs.identity.models import EmployeeRole
 from chatballs.identity.supervision_models import EmployeeGroupSupervision
+from chatballs.platform.terms_access import feature_enabled
 
 
 def set_groups(profile, groups) -> None:
@@ -29,6 +30,10 @@ def resolve_supervised_groups(profile, role, body):
             return None, error
         if groups and role != EmployeeRole.SUPERVISOR:
             return None, t("admin.supervised_groups_require_supervisor")
+        if role == EmployeeRole.SUPERVISOR and not feature_enabled(profile.organization_id, "supervisors"):
+            if set(raw) != set(profile.supervision_links.values_list("group_id", flat=True)):
+                return None, t("identity.cloud_supervisor_unavailable")
+            return None, None
         return groups, None
     # No stale control area survives removal of the supervisor role.
     if role != EmployeeRole.SUPERVISOR:

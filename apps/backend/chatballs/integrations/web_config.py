@@ -14,10 +14,10 @@ def normalized_web_config(config: dict, previous: dict | None = None) -> dict:
     consent = normalize_consent(config, previous)
     previous = previous or {}
     appearance = normalize_appearance(config, previous)
-    allowed = config.get("allowedOrigins", config.get("allowed_domains", []))
+    allowed = config.get("allowedOrigins", config.get("allowed_domains", previous.get("allowed_domains", [])))
     if not isinstance(allowed, list) or not all(isinstance(item, str) for item in allowed):
         raise ValidationError({"config": t("settings.allowed_origins_list")})
-    quick_replies = config.get("quickReplies", config.get("quick_replies", []))
+    quick_replies = config.get("quickReplies", config.get("quick_replies", previous.get("quick_replies", [])))
     if not isinstance(quick_replies, list) or not all(isinstance(item, str) for item in quick_replies):
         raise ValidationError({"config": t("settings.quick_replies_list")})
     # Старые формы, не знающие о схеме, не должны её удалять.
@@ -27,10 +27,10 @@ def normalized_web_config(config: dict, previous: dict | None = None) -> dict:
     fields = normalize_fields(config["fields"], previous_fields) if "fields" in config else previous_fields
     return {
         "allowed_domains": [item.strip() for item in allowed if item.strip()],
-        "title": str(config.get("title", "")).strip(),
+        "title": str(config.get("title", previous.get("title", ""))).strip(),
         "accent": appearance["accent"],
         "appearance": appearance,
-        "greeting": str(config.get("greeting", "")).strip(),
+        "greeting": str(config.get("greeting", previous.get("greeting", ""))).strip(),
         "quick_replies": quick_replies,
         **({"callQueue": previous["callQueue"]} if "callQueue" in previous else {}),
         **consent,

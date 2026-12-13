@@ -36,7 +36,7 @@ export function useAppearance(integration: Integration, onSaved: (integration: I
     setError("");
     try {
       const { integration: updated } = await api<{ integration: Integration }>(`/api/v1/integrations/${integration.id}/`, {
-        method: "PATCH", body: JSON.stringify({ config: appearanceConfig(integration.config, appearance) }),
+        method: "PATCH", body: JSON.stringify({ config: appearanceConfig(appearance) }),
       });
       const normalized = readAppearance(updated.config);
       setSaved(normalized);

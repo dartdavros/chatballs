@@ -21,7 +21,7 @@ from chatballs.webchat.consent import current_version
 from chatballs.webchat.testing import create_web_widget
 
 
-class WidgetHandoffTests(TestCase):
+class WidgetHandoffBase(TestCase):
     def setUp(self):
         bootstrap_owner(email="handoff-owner@example.com", password="temporary-password")
         self.organization = Organization.objects.get(slug="demo")
@@ -49,6 +49,8 @@ class WidgetHandoffTests(TestCase):
         change_work_status(context=context, status=WorkStatus.READY, expected_version=0, operation_id=uuid4())
         return employee, context
 
+
+class WidgetHandoffTests(WidgetHandoffBase):
     def test_message_reply_is_persisted_and_other_sessions_cannot_reference_it(self):
         url = "/api/v1/webchat/messages/"
         token = self.session_token()

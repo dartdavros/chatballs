@@ -6,7 +6,7 @@ import { fetchSeatUsage } from "./seats";
 // «Операторские места» кадра 20 макета «Подписка»: оплачено, занято,
 // зарезервировано, свободно. Числа приходят из открытого Chatballs; пока их
 // нет (нет применённых условий), блок не показывается.
-export function SeatSummary() {
+export function SeatSummary({ pilot = false }: { pilot?: boolean }) {
   const [usage, setUsage] = useState<SeatUsage | null>(null);
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export function SeatSummary() {
       </button>
     </h3>
     <dl className="management-seat-counts">
-      <div><dt>{t("subscription.seats_paid")}</dt><dd>{usage.paid}</dd></div>
+      <div><dt>{t(pilot ? "reports.total" : "subscription.seats_paid")}</dt><dd>{usage.paid}</dd></div>
       <div><dt>{t("subscription.seats_occupied")}</dt><dd>{usage.occupied}</dd></div>
       <div><dt>{t("subscription.seats_reserved")}</dt><dd>{usage.reserved}</dd></div>
       <div><dt>{t("subscription.seats_free")}</dt><dd>{usage.free}</dd></div>

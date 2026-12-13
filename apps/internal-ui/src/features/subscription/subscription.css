@@ -103,7 +103,7 @@
 }
 
 .billing-period small,
-.billing-payment small,
+.billing-payment small:not(.billing-author),
 .billing-invoices p {
   display: block;
   margin: 3px 0 0;
@@ -160,6 +160,7 @@
 /* Автор изменения — кто и когда подтвердил: аватар и время из журнала сценариев. */
 .billing-author {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 7px;
   color: var(--n-4);

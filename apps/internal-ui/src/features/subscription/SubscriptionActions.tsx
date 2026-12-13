@@ -47,14 +47,15 @@ export function SubscriptionActions({ subscription, onChanged, onUpgrade, onPort
   const keptFree = kept === null ? 0 : Math.max(0, nextSeats - kept.length);
 
   const currentPlan = plans.find((plan) => plan.code === subscription.plan) ?? null;
+  const paid = subscription.plan !== "pilot";
   const blocked = Boolean(subscription.order_id) || subscription.cancel_scheduled;
   const scheduled = subscription.pending_plan !== null || subscription.pending_seats !== null;
 
   return <>
     <div className="order-actions subscription-actions">
       <Button variant="primary" disabled={blocked} onClick={() => setOpened("plan")}>{t("subscription.change_plan")}</Button>
-      <Button variant="secondary" disabled={blocked} onClick={() => setOpened("seats")}>{t("subscription.change_seats")}</Button>
-      <Button variant="secondary" onClick={() => setOpened("renewal")}>{t("subscription.renewal")}</Button>
+      {paid && <Button variant="secondary" disabled={blocked} onClick={() => setOpened("seats")}>{t("subscription.change_seats")}</Button>}
+      {paid && <Button variant="secondary" onClick={() => setOpened("renewal")}>{t("subscription.renewal")}</Button>}
       {onPilotConnections && <Button variant="secondary" onClick={onPilotConnections}>
         {pilotConnectionsLabel ?? t("pilot_connections.choose")}
       </Button>}
@@ -81,10 +82,10 @@ export function SubscriptionActions({ subscription, onChanged, onUpgrade, onPort
       onPortalDowngrade={onPortalDowngrade}
       onClose={() => setOpened(null)}
       onUpgrade={(orderId) => { setOpened(null); onUpgrade(orderId); }} onScheduled={() => { setOpened(null); onChanged(); }} />
-    <ChangeSeatsDialog open={opened === "seats"} subscription={subscription} plan={currentPlan} occupants={occupants}
+    <ChangeSeatsDialog open={paid && opened === "seats"} subscription={subscription} plan={currentPlan} occupants={occupants}
       onClose={() => setOpened(null)}
       onUpgrade={(orderId) => { setOpened(null); onUpgrade(orderId); }} onScheduled={onChanged} />
-    <RenewalDialog open={opened === "renewal"} subscription={subscription} onClose={() => setOpened(null)}
+    <RenewalDialog open={paid && opened === "renewal"} subscription={subscription} onClose={() => setOpened(null)}
       onChanged={() => { setOpened(null); onChanged(); }} />
   </>;
 }

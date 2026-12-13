@@ -73,7 +73,14 @@ PROVIDER_KIND = {
 }
 
 
+class LiveIntegrations(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(retired_at__isnull=True)
+
+
 class Integration(models.Model):
+    retired_at = models.DateTimeField(null=True, editable=False)
+
     organization = models.ForeignKey("identity.Organization", on_delete=models.PROTECT, related_name="integrations")
     kind = models.CharField(max_length=16, choices=IntegrationKind.choices)
     provider = models.CharField(max_length=16, choices=IntegrationProvider.choices)
@@ -128,10 +135,16 @@ class Integration(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    # Historical conversation FKs still resolve through Django's unfiltered base manager.
+    objects = LiveIntegrations()
+
     class Meta:
         ordering = ["provider", "name"]
         constraints = [
-            models.UniqueConstraint(fields=["organization", "provider", "name"], name="uniq_integration_org_provider_name"),
+            models.UniqueConstraint(
+                fields=["organization", "provider", "name"], condition=models.Q(retired_at__isnull=True),
+                name="uniq_integration_org_provider_name",
+            ),
         ]
         indexes = [
             models.Index(fields=["poll_due_at"], name="integration_poll_due_idx"),

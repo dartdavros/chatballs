@@ -1,7 +1,7 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { api } from "../../api/client";
-import type { AuthenticatedUser, SessionUser } from "../../types";
+import type { AuthenticatedUser } from "../../types";
 import { Icon, LogoSpinner } from "../../shared/icons";
 import { Button } from "../../shared/ui-controls";
 import { AuthCodeInput } from "./AuthCodeInput";
@@ -9,7 +9,14 @@ import { AuthFrame } from "./AuthFrame";
 import { TotpQr } from "./TotpQr";
 import { t } from "../../i18n";
 
-export function AuthTotpSetup({ user: _user, onConfirmed }: { user: SessionUser; onConfirmed: (user: AuthenticatedUser) => void }) {
+type Setup = { secret: string; otpauthUrl: string };
+
+export function AuthTotpSetup({ onCancel, onConfirmed }: {
+  onCancel: () => void;
+  onConfirmed: (user: AuthenticatedUser) => void;
+}) {
+  const request = useRef<Promise<Setup> | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [secret, setSecret] = useState("");
   const [otpauthUrl, setOtpauthUrl] = useState("");
   const [code, setCode] = useState("");
@@ -18,16 +25,19 @@ export function AuthTotpSetup({ user: _user, onConfirmed }: { user: SessionUser;
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    api<{ secret: string; otpauthUrl: string }>("/api/v1/auth/totp/setup/")
-      .then((payload) => {
-        setSecret(payload.secret);
-        setOtpauthUrl(payload.otpauthUrl);
-      })
-      .catch(() => setError(true));
+    let active = true;
+    request.current ??= api<Setup>("/api/v1/auth/totp/setup/");
+    request.current.then((payload) => {
+      if (!active) return;
+      setSecret(payload.secret);
+      setOtpauthUrl(payload.otpauthUrl);
+    }).catch(() => { if (active) setLoadFailed(true); });
+    return () => { active = false; };
   }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!secret || code.length !== 6 || submitting) return;
     setSubmitting(true);
     setError(false);
     try {
@@ -58,19 +68,20 @@ export function AuthTotpSetup({ user: _user, onConfirmed }: { user: SessionUser;
     <AuthFrame title={t("admin.setting_up_two_factor_authentication")} subtitle={t("admin.scan_qr_code_authenticator_app")} logo="shield" width={440}>
       <form className="auth-card auth-totp-setup-card" onSubmit={submit}>
         <div className="auth-totp-step"><span>1</span><strong>{t("admin.scan_qr_code")}</strong></div>
-        <TotpQr value={otpauthUrl || secret} />
+        {loadFailed ? <div className="auth-qr-shell" role="alert">{t("admin.could_not_load_data")}</div>
+          : <TotpQr value={otpauthUrl} />}
         <p className="auth-secret-caption">{t("admin.cannot_scan_enter_key_manually")}</p>
         <div className="auth-secret-row">
-          <code>{secret || <LogoSpinner size={16} />}</code>
+          <code>{secret || (!loadFailed && <LogoSpinner size={16} />)}</code>
           <button type="button" onClick={copySecret} aria-label={t("common.copy_clipboard")} data-tip={t("common.copy_clipboard")} disabled={!secret}><Icon name={copied ? "check" : "copy"} size={15} /></button>
         </div>
         <div className="auth-totp-divider" />
         <div className="auth-totp-step second"><span>2</span><strong>{t("admin.enter_code_from_app")}</strong></div>
         <AuthCodeInput value={code} onChange={(nextCode) => { setCode(nextCode); setError(false); }} error={error} autoFocus />
         {error && <div className="auth-inline-error setup-error"><Icon name="warning" size={14} />{t("admin.code_did_not_match_try")}</div>}
-        <Button className="auth-submit" type="submit" variant="primary" disabled={code.length !== 6 || submitting}>{t("admin.activate")}</Button>
+        <Button className="auth-submit" type="submit" variant="primary" disabled={!secret || code.length !== 6 || submitting}>{t("admin.activate")}</Button>
       </form>
-      <div className="auth-cancel-link"><button className="link is-muted" type="button">{t("common.cancel")}</button></div>
+      <div className="auth-cancel-link"><button className="link is-muted" type="button" onClick={onCancel} disabled={submitting}>{t("common.cancel")}</button></div>
     </AuthFrame>
   );
 }
