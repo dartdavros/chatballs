@@ -16,11 +16,16 @@ export function registrationLink(hash: string): RegistrationLink | null {
 
 export type RegistrationPreview = { email: string; loginRequired: boolean };
 
+// Входные поля Link и Signup в API используют snake_case, ответы — camelCase.
+export function registrationBody({ registrationId, token }: RegistrationLink, password?: string): string {
+  return JSON.stringify({ registration_id: registrationId, token, password });
+}
+
 /** Проверка ссылки без погашения: адрес регистрации и наличие учётной записи. */
 export function previewRegistration(link: RegistrationLink): Promise<RegistrationPreview> {
   return api<RegistrationPreview>("/api/v1/auth/registration/preview/", {
     method: "POST",
-    body: JSON.stringify(link),
+    body: registrationBody(link),
   });
 }
 
@@ -30,7 +35,7 @@ export type RegistrationStep = { registrationId: string; nextPath: string | null
 export function signUpRegistration(link: RegistrationLink, password: string): Promise<RegistrationStep> {
   return api<RegistrationStep>("/api/v1/auth/registration/signup/", {
     method: "POST",
-    body: JSON.stringify({ ...link, password }),
+    body: registrationBody(link, password),
   });
 }
 
@@ -38,7 +43,7 @@ export function signUpRegistration(link: RegistrationLink, password: string): Pr
 export function confirmRegistration(link: RegistrationLink): Promise<RegistrationStep> {
   return api<RegistrationStep>("/api/v1/auth/registration/confirm/", {
     method: "POST",
-    body: JSON.stringify(link),
+    body: registrationBody(link),
   });
 }
 
@@ -61,7 +66,7 @@ export function resumeRegistration(registrationId: string): Promise<Registration
 export type RegistrationFailure = "invalid" | "unavailable" | "signed_in_as_another";
 
 export function registrationFailure(status: number): RegistrationFailure {
-  if (status === 400 || status === 404) return "invalid";
+  if (status === 404) return "invalid";
   if (status === 409) return "signed_in_as_another";
   return "unavailable";
 }
