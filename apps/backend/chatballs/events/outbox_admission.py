@@ -4,7 +4,6 @@ from uuid import UUID
 
 from django.db import connections, transaction
 
-
 SETTING = "chatballs.outbox_consumer_release"
 
 

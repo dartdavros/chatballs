@@ -1,11 +1,11 @@
 import uuid
 
-from django.core.exceptions import ValidationError
 from django.contrib.postgres.indexes import GinIndex
+from django.core.exceptions import ValidationError
 from django.db import models
 from pgvector.django import VectorField
-from chatballs.ai.search_fields import indexed_content, vector_dimensions
 
+from chatballs.ai.search_fields import indexed_content, vector_dimensions
 from chatballs.tenancy.models import TenantRelationModel
 
 # Один основной агент на канал обработки (ADR-CHATBALLS-0023).

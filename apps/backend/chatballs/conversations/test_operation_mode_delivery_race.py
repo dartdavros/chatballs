@@ -4,7 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 from unittest.mock import patch
 
-from django.db import close_old_connections, connection as database, transaction
+from django.db import close_old_connections, transaction
+from django.db import connection as database
 from django.test import TransactionTestCase
 
 from chatballs.ai.models import AIAgent
@@ -12,7 +13,11 @@ from chatballs.channels.models import Channel
 from chatballs.conversations.ai_reply_delivery import deliver_saved
 from chatballs.conversations.models import Contact, Conversation, Message
 from chatballs.identity.models import HumanUser, Organization, OrganizationMembership
-from chatballs.identity.operation_modes import change_operation_mode, lock_organization, organization_for_delivery
+from chatballs.identity.operation_modes import (
+    change_operation_mode,
+    lock_organization,
+    organization_for_delivery,
+)
 from chatballs.integrations.models import Integration
 from chatballs.testing import tenant_context_for
 

@@ -16,11 +16,12 @@ from chatballs.events.cloud_poller import PollerElection
 from chatballs.events.handlers import dispatch
 from chatballs.events.outbox_admission import admission_denied
 from chatballs.events.services import (
-    mark_processed,
     claim_next_outbox_event,
+    mark_processed,
     mark_retry,
     release_stale_processing,
 )
+from chatballs.events.tenant_cycles import for_each_tenant
 from chatballs.integrations.automation_events.fanout import tick as recover_subscribers
 from chatballs.integrations.automation_events.polling import tick as poll_service_events
 from chatballs.integrations.automation_events.scheduler import tick as schedule_scenarios
@@ -31,7 +32,6 @@ from chatballs.integrations.scenarios.synchronization_runtime import (
 from chatballs.notifications.binding import poll_notifier_bots
 from chatballs.platform.history_retention import cleanup as cleanup_history_retention
 from chatballs.ratings.web_delivery import deliver_due_requests
-from chatballs.events.tenant_cycles import for_each_tenant
 from chatballs.updates.announcement_subscriber import ensure_announcement_subscriber
 from chatballs.updates.check_in import check_in_if_due
 from chatballs.updates.services import check_for_updates

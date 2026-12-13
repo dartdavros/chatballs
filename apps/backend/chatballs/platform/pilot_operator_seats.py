@@ -1,7 +1,10 @@
 from chatballs.identity.models import HumanUser
 
 from .membership_selection import (
-    eligible_memberships, operator_invitations, operator_memberships, suspended_at_transition,
+    eligible_memberships,
+    operator_invitations,
+    operator_memberships,
+    suspended_at_transition,
 )
 from .terms_model import OrganizationTerms
 

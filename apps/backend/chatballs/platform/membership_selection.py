@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from chatballs.identity.invitation_models import OrganizationInvitation
 from chatballs.identity.models import EmployeeRole, OrganizationMembership
+
 from .terms_model import OrganizationTerms
 
 SEATED_ROLES = (EmployeeRole.EMPLOYEE, EmployeeRole.SUPERVISOR)

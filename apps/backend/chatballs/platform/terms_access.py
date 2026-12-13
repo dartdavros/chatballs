@@ -6,7 +6,6 @@ from chatballs.i18n import t
 from chatballs.identity.models import Organization
 from chatballs.platform.terms_model import OrganizationTerms
 
-
 SESSION_FEATURES = ("escalations", "group_queues", "quality_reviews", "reports", "supervisors")
 
 

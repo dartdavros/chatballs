@@ -13,9 +13,12 @@ from chatballs.events.models import OutboxEvent
 from chatballs.identity.employee_creation import create_employee
 from chatballs.identity.employee_invitation_commands import resend, revoke
 from chatballs.identity.employee_invitation_queries import pending_invitations_payload
-from chatballs.identity.invitation_service import MEMBERSHIP_INVITATION_REQUESTED, register_and_accept
-from chatballs.identity.seat_access import seat_usage
+from chatballs.identity.invitation_service import (
+    MEMBERSHIP_INVITATION_REQUESTED,
+    register_and_accept,
+)
 from chatballs.identity.models import EmployeeRole, HumanUser, Organization, OrganizationMembership
+from chatballs.identity.seat_access import seat_usage
 from chatballs.integrations.services import IntegrationInput, create_integration
 from chatballs.platform.terms_model import OrganizationTerms
 from chatballs.platform.usage import IncomingUnavailable

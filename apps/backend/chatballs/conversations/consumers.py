@@ -21,9 +21,9 @@ from __future__ import annotations
 import logging
 import uuid
 
-from django.conf import settings
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
+from django.conf import settings
 
 from chatballs.conversations.comment_access import (
     current_comment_actor,
@@ -36,10 +36,10 @@ from chatballs.conversations.realtime import (
     inbox_group,
 )
 from chatballs.identity.models import OrganizationMembership
-from chatballs.platform.membership_selection import can_use_workspace
 from chatballs.identity.work_status_access import may_read_directory, may_receive_change
 from chatballs.identity.work_status_realtime import WORK_STATUS_EVENT, work_status_group
 from chatballs.notifications.realtime import user_group
+from chatballs.platform.membership_selection import can_use_workspace
 from chatballs.presence import touch
 from chatballs.tenancy.database import tenant_atomic
 from chatballs.tenancy.lookup import organization_by_public_id

@@ -4,13 +4,18 @@ from django.test import override_settings
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
-from chatballs.conversations.quality.models import QualityJobState
+from chatballs.calls.queue_policy import (
+    call_queue_policy,
+    routable_groups,
+    stored_call_queue,
+    validated_call_queue,
+)
 from chatballs.conversations.quality.history import visible_snapshot_ids
-from chatballs.calls.queue_policy import call_queue_policy, routable_groups, stored_call_queue, validated_call_queue
-from chatballs.identity.policy import get_effective_access
-from chatballs.integrations.models import Integration
+from chatballs.conversations.quality.models import QualityJobState
 from chatballs.conversations.quality.test_base import QualityTestBase
 from chatballs.conversations.quality.worker import run_quality_analysis
+from chatballs.identity.policy import get_effective_access
+from chatballs.integrations.models import Integration
 from chatballs.platform.terms_model import OrganizationTerms
 from chatballs.tenancy.context import TenantActorKind, TenantContext
 

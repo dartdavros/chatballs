@@ -10,3 +10,6 @@ class RetainedMediaDeletion(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=["organization", "next_attempt_at", "id"], name="retention_media_due")]
+
+    def __str__(self):
+        return f"RetainedMediaDeletion #{self.pk} (organization={self.organization_id})"

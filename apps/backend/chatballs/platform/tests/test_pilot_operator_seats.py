@@ -6,7 +6,13 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from chatballs.identity.invitation_service import accept_invitation, refresh_invitation_token
-from chatballs.identity.models import EmployeeRole, HumanUser, Organization, OrganizationInvitation, OrganizationMembership
+from chatballs.identity.models import (
+    EmployeeRole,
+    HumanUser,
+    Organization,
+    OrganizationInvitation,
+    OrganizationMembership,
+)
 from chatballs.identity.seat_access import seat_denial, seat_usage
 from chatballs.platform.membership_selection import can_use_workspace
 from chatballs.platform.pilot_operator_seats import pilot_operator_roster

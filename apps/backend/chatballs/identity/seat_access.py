@@ -1,9 +1,14 @@
 """Reserve paid roles within the transaction that creates the membership or invitation."""
 
 from django.conf import settings
+
 from chatballs.identity.models import EmployeeRole
 from chatballs.platform.membership_selection import (
-    SEATED_ROLES, eligible_memberships, operator_invitations, operator_memberships, suspended_invitations,
+    SEATED_ROLES,
+    eligible_memberships,
+    operator_invitations,
+    operator_memberships,
+    suspended_invitations,
 )
 from chatballs.platform.terms_access import applied_snapshot, locked_snapshot
 

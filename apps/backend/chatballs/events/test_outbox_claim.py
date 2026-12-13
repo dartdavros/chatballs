@@ -1,7 +1,7 @@
 """Очередь событий: порядок внутри агрегата и возврат зависших."""
 
-from datetime import timedelta
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from unittest import mock
 
 from django.db import connections, transaction
@@ -9,7 +9,12 @@ from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
 from chatballs.events.models import EventOwnership, OutboxEvent, OutboxStatus
-from chatballs.events.services import claim_next_outbox_event, mark_processed, mark_retry, release_stale_processing
+from chatballs.events.services import (
+    claim_next_outbox_event,
+    mark_processed,
+    mark_retry,
+    release_stale_processing,
+)
 from chatballs.identity.bootstrap import bootstrap_owner
 from chatballs.identity.models import Organization
 from chatballs.tenancy.context import TenantActorKind

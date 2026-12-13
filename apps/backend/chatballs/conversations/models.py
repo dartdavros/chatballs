@@ -1,4 +1,3 @@
-from chatballs.conversations.retention_models import RetainedMediaDeletion as RetainedMediaDeletion
 from chatballs.conversations.assignment_policy import AssignmentPolicy as AssignmentPolicy
 from chatballs.conversations.comment_models import (
     ConversationComment as ConversationComment,
@@ -49,6 +48,7 @@ from chatballs.conversations.queue_models import (  # noqa: E402, F401
     QueueEscalationPolicy,
     policy_for,
 )
+from chatballs.conversations.retention_models import RetainedMediaDeletion as RetainedMediaDeletion
 from chatballs.conversations.rules.models import (  # noqa: F401
     HandlingRule,
     RuleExecution,

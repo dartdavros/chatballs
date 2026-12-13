@@ -3,7 +3,12 @@
 from django.db import transaction
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
-from chatballs.calls.queue_policy import call_queue_policy, routable_groups, stored_call_queue, validated_call_queue
+from chatballs.calls.queue_policy import (
+    call_queue_policy,
+    routable_groups,
+    stored_call_queue,
+    validated_call_queue,
+)
 from chatballs.i18n import t
 from chatballs.identity.audit import record_audit_event
 from chatballs.identity.group_models import EmployeeGroup

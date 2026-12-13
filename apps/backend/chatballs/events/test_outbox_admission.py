@@ -11,7 +11,12 @@ from django.test import TestCase
 
 from chatballs.events.models import OutboxEvent, OutboxStatus
 from chatballs.events.outbox_admission import admission_denied
-from chatballs.events.services import DomainEvent, claim_next_outbox_event, enqueue_event, mark_processed
+from chatballs.events.services import (
+    DomainEvent,
+    claim_next_outbox_event,
+    enqueue_event,
+    mark_processed,
+)
 
 
 class OutboxAdmissionTests(TestCase):
