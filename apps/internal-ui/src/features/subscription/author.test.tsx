@@ -61,6 +61,14 @@ const noop = () => {};
 describe("автор изменения в истории платежей", () => {
   beforeEach(() => setCurrentLanguage("ru"));
 
+  it("сохраняет наименование плательщика из проекции счёта в истории", () => {
+    const markup = renderToStaticMarkup(<PaymentHistory subscription={subscription({
+      invoices: [{ id: "1", order_id: payment().order_id, number: "1", payer_display_name: "ООО «А»",
+        amount: 9950, paid_at: null, created_at: "2026-12-03T12:00:00Z", price_revision: "", is_current: true }],
+    })} onRefund={noop} />);
+    expect(markup).toContain("1 · ООО «А»");
+  });
+
   it("показывает, кто и когда подтвердил оплату", () => {
     const markup = renderToStaticMarkup(<PaymentHistory subscription={subscription({
       payments: [payment({ confirmed_by: "Иван Петров", confirmed_at: "2026-12-03T12:05:00Z" })],

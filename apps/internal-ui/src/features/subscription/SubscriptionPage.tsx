@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { canAccess } from "../../auth/access";
 import { t } from "../../i18n";
 import { Button } from "../../shared/ui-controls";
-import { EmptyState, LoadingState, StatusPill } from "../../shared/ui";
+import { EmptyState, LoadingState } from "../../shared/ui";
 import type { SessionUser } from "../../types";
 import { failureOf, fetchSubscription } from "./api";
 import type { Subscription } from "./model";
@@ -9,7 +10,7 @@ import { RefundDialog } from "./RefundDialog";
 import { selectedRequest, type PaymentRefund } from "./refund";
 import { useRefundNavigation } from "./refundNavigation";
 import { PaymentHistory } from "./PaymentHistory";
-import { orderPath } from "./order";
+import { PendingOrder } from "./PendingOrder";
 import { SubscriptionActions } from "./SubscriptionActions";
 import { SubscriptionTerms } from "./SubscriptionTerms";
 import { PortalDowngrade, type DowngradeStep } from "./PortalDowngrade";
@@ -37,9 +38,16 @@ function portalStep(): DowngradeStep | null {
   return value === "quote" || value === "choose" || value === "result" ? value : null;
 }
 
-export function SubscriptionPage({ user, openOrder, openDialogs }: {
+type Props = {
   user: SessionUser; openOrder: (orderId: string) => void; openDialogs?: () => void;
-}) {
+};
+
+export function SubscriptionPage(props: Props) {
+  const { user } = props;
+  return <ScopedSubscription key={[user.id, user.organizationPublicId, user.deliveryMode, user.role].join(":")} {...props} />;
+}
+
+function ScopedSubscription({ user, openOrder, openDialogs }: Props) {
   const [view, setView] = useState<View>({ kind: "loading" });
   const [step, setStep] = useState(portalStep);
   const navigation = useRefundNavigation();
@@ -62,15 +70,22 @@ export function SubscriptionPage({ user, openOrder, openDialogs }: {
 
   const generation = useRef(0);
   const load = useCallback((refresh = false) => {
+    if (!canAccess(user, "subscription")) {
+      setView({ kind: "denied" });
+      return Promise.resolve();
+    }
     const current = ++generation.current;
     if (!refresh) setView({ kind: "loading" });
     return fetchSubscription(user.organizationPublicId)
-      .then(subscription => { if (current === generation.current) setView({ kind: "ready", subscription }); })
+      .then(subscription => {
+        if (current !== generation.current) return;
+        setView(subscription.organization_id === user.organizationPublicId ? { kind: "ready", subscription } : { kind: "denied" });
+      })
       .catch(error => {
         const kind = failureOf(error);
         if (current === generation.current && (!refresh || kind !== "error")) setView({ kind });
       });
-  }, [user.organizationPublicId]);
+  }, [user.organizationPublicId, user.deliveryMode, user.role]);
   const refresh = useCallback(() => load(true), [load]);
 
   useEffect(() => {
@@ -134,28 +149,18 @@ export function SubscriptionPage({ user, openOrder, openDialogs }: {
     });
     void load(true);
   }
+  const waiting = subscription.order_id ?? (!subscription.terms_applied ? subscription.payments[0]?.order_id : null);
   return <div className="subscription-page">
     <header className="settings-head"><div><h2 id="subscription-heading" tabIndex={-1}>{t("subscription.title")}</h2></div></header>
     <SubscriptionTerms subscription={subscription} />
-    <section className="administration-card">
+    {waiting ? <PendingOrder key={waiting} id={waiting} organization={subscription.organization_id}
+      openOrder={openOrder} refresh={refresh} /> : <section className="administration-card">
       <SubscriptionActions subscription={subscription} onChanged={() => void load(true)} onUpgrade={openOrder}
         onPortalDowngrade={openDialogs ? () => navigatePortal("quote") : undefined}
         onPilotConnections={mode === "grace" || mode === "pilot" || connections.result?.selection?.groups.length
           ? () => pilot.navigate("status") : undefined}
         pilotConnectionsLabel={mode === "pilot" ? t("pilot_grace.pilot_title")
           : mode === "grace" ? t(subscription.plan === "base" ? "pilot_grace.base_title" : "pilot_grace.renewal_title") : undefined} />
-    </section>
-    {subscription.order_id && <section className="administration-card order-pending" aria-label={t("subscription.order_pending")}>
-      <div className="subscription-card-heading">
-        <h2>{t("subscription.order_title")}</h2>
-        <StatusPill status="pending" label={t("subscription.order_pending")} />
-      </div>
-      <p className="order-hint">{t("subscription.order_pending_hint")}</p>
-      <div className="order-actions">
-        <a className="primary-button order-download" href={orderPath(subscription.organization_id, subscription.order_id)}>
-          {t("subscription.order_open")}
-        </a>
-      </div>
     </section>}
     <PaymentHistory subscription={subscription}
       onRefund={(p, requestId) => navigation.navigate(requestId ? "refund-status" : "payment", p.id, requestId)} />

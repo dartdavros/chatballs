@@ -2,6 +2,8 @@
 // Backoffice по клиентскому маршруту рабочего пространства; продукт показывает
 // их владельцу и администраторам организации.
 import { fmt, t, tn } from "../../i18n";
+import type { Invitation, NextPayment, Pricing } from "./pricing";
+import type { OrderInvoice } from "./order";
 import type { PaymentRefund } from "./refund";
 
 export type SubscriptionPayment = {
@@ -26,16 +28,19 @@ export type SubscriptionPayment = {
   confirmed_at: string | null;
 };
 
-export type SubscriptionInvoice = {
-  id: string;
-  order_id: string;
-  number: string;
-  amount: number;
-  paid_at: string | null;
-  created_at: string;
-};
+export type SubscriptionInvoice = OrderInvoice & { order_id: string };
+
+export function invoiceLabel(invoice: Pick<OrderInvoice, "number" | "payer_display_name">) {
+  return invoice.payer_display_name
+    ? t("subscription.invoice_payer", { number: invoice.number, payer: invoice.payer_display_name })
+    : invoice.number;
+}
 
 export type Subscription = {
+  invitation?: Invitation;
+  pricing?: Pricing | null;
+  next_payment?: NextPayment | null;
+  discount_month?: number | null;
   organization_id: string;
   plan: string;
   plan_name: string;
@@ -68,8 +73,25 @@ export type Subscription = {
 };
 
 /** «9 950 ₽»: разряды — по языку, знак рубля — из словаря. */
-export function money(value: number): string {
-  return `${fmt.number(value)} ${t("subscription.currency_symbol")}`;
+export function money(value: number | string): string {
+  const format = new Intl.NumberFormat(fmt.tag(), { maximumFractionDigits: 2 });
+  const symbol = t("subscription.currency_symbol");
+  if (typeof value === "string" && /^\d+\.\d{2}$/.test(value)) {
+    const [whole, fraction] = value.split(".");
+    const separator = format.formatToParts(0.1).find(part => part.type === "decimal")?.value ?? ".";
+    return format.format(BigInt(whole)) + (fraction === "00" ? "" : separator + fraction) + " " + symbol;
+  }
+  return new Intl.NumberFormat(fmt.tag(), { minimumFractionDigits: Number.isInteger(Number(value)) ? 0 : 2,
+    maximumFractionDigits: 2 }).format(Number(value)) + " " + symbol;
+}
+
+export function currentPrice(subscription: Subscription) {
+  return subscription.pricing?.due_rub ?? subscription.monthly_price;
+}
+
+export function chargeDate(subscription: Subscription) {
+  const autopay = subscription.autopay;
+  return !subscription.cancel_scheduled && autopay?.enabled ? autopay.next_charge_at : null;
 }
 
 /** «5 мест» / «1 место» — форму выбирает словарь, а не ручное склонение. */
@@ -88,6 +110,8 @@ export function nextTerms(subscription: Subscription) {
     scheduled,
     planName: subscription.pending_plan_name ?? subscription.plan_name,
     seats: subscription.pending_seats ?? subscription.seats,
-    price: subscription.cancel_scheduled ? 0 : (subscription.pending_price ?? subscription.monthly_price),
+    price: subscription.cancel_scheduled ? 0
+      : chargeDate(subscription) ? subscription.autopay!.next_charge_rub
+      : subscription.next_payment?.pricing.due_rub ?? subscription.pending_price ?? subscription.monthly_price,
   };
 }

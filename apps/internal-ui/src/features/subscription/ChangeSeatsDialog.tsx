@@ -8,6 +8,7 @@ import { keptIds, toggleSeat } from "./keptSeats";
 import { changeSubscription, withdrawChange, type CloudPlan } from "./management";
 import { money, seatsLabel, type Subscription } from "./model";
 import { SeatQuote } from "./SeatQuote";
+import { PriceChange } from "./PriceChange";
 import { QuotePending } from "./QuotePending";
 import { useChangeQuote } from "./useChangeQuote";
 import { SeatSelection } from "./SeatSelection";
@@ -55,7 +56,7 @@ export function ChangeSeatsDialog({ open, subscription, plan, occupants, onClose
   const preview = useChangeQuote(subscription.organization_id,
     open && !result && valid && changed ? new URLSearchParams({seats: String(seats)}) : undefined);
   async function submit() {
-    if (!preview.quote) return;
+    if (!preview.quote || preview.comparison || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -63,9 +64,9 @@ export function ChangeSeatsDialog({ open, subscription, plan, occupants, onClose
         { seats, quote_revision: preview.quote.revision, ...(decrease ? {memberships: kept} : {}) });
       if (outcome.outcome === "upgrade" && outcome.order_id) onUpgrade(outcome.order_id);
       else { setResult(true); onScheduled(); }
-    } catch {
+    } catch (error) {
       setError(t("subscription.manage_failed"));
-      preview.refresh();
+      preview.refresh(error);
     }
     setBusy(false);
   }
@@ -86,19 +87,21 @@ export function ChangeSeatsDialog({ open, subscription, plan, occupants, onClose
   }
 
   return <Modal className="subscription-dialog" open={open} onCancel={onClose} footer={null}
-    title={t("subscription.change_seats")} width={560} destroyOnHidden>
+    title={t("subscription.change_seats")} width={increase ? 520 : 560} destroyOnHidden>
     <div className="subscription-dialog-body">
       {result && <SeatsScheduledResult subscription={subscription} occupants={occupants} />}
       {!result && <>
-        <header className="seats-current">
+        {increase ? <header className="seats-current">{t("subscription.quote_plan", {
+          plan: subscription.plan_name, seats: seatsLabel(subscription.seats),
+        })}</header> : <header className="seats-current">
           <h3>{t("subscription.plan_heading", { plan: subscription.plan_name })}</h3>
           <p>{plan && t("subscription.seats_current", {
             seats: seatsLabel(subscription.seats), price: money(plan.seat_price),
           })}</p>
-        </header>
-        <div className="seats-help-row">
+        </header>}
+        <div className={increase ? undefined : "seats-help-row"}>
           <SeatCountField value={value} onChange={setValue} error={valid ? undefined : t("subscription.seats_invalid")} />
-          <button type="button" className="ui-icon-button is-bare management-help"
+          {!increase && <button type="button" className="ui-icon-button is-bare management-help"
             aria-label={t("subscription.seats_panel_help_label")} data-tip={t("subscription.seats_panel_help")}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -106,9 +109,9 @@ export function ChangeSeatsDialog({ open, subscription, plan, occupants, onClose
               <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
               <path d="M12 17h.01" />
             </svg>
-          </button>
+          </button>}
         </div>
-        <p className="seats-note">{t("subscription.seats_note")}</p>
+        {!increase && <p className="seats-note">{t("subscription.seats_note")}</p>}
         {scheduled && <p className="seats-scheduled-note" role="note">
           {t("subscription.seats_scheduled_note", {
             date: fmt.fullDate(subscription.period_end),
@@ -139,10 +142,13 @@ export function ChangeSeatsDialog({ open, subscription, plan, occupants, onClose
           </Button>
         </div>
       </section>}
-      {error && <p className="order-error" role="alert">{error}</p>}
-      {!confirm && <footer className="seats-footer">
-        <p className="seats-action-note">{increase ? t("subscription.seats_action_note_add")
-          : decrease ? t("subscription.seats_action_note_cut") : t("subscription.seats_action_note_none")}</p>
+      {preview.comparison && <PriceChange {...preview.comparison} blocked={busy} later={onClose}
+        accept={() => { preview.comparison?.accept(); setError(""); }} />}
+      {error && !preview.comparison && <p className="order-error" role="alert">{error}</p>}
+      {!confirm && !preview.comparison && <footer className="seats-footer">
+        {!increase && <p className="seats-action-note">
+          {t(decrease ? "subscription.seats_action_note_cut" : "subscription.seats_action_note_none")}
+        </p>}
         <div className="order-actions">
           {result
             ? <>
@@ -153,10 +159,10 @@ export function ChangeSeatsDialog({ open, subscription, plan, occupants, onClose
             </>
             : <Button variant="primary" disabled={busy || !changed || tooMany || unknownPeople || !preview.quote}
               onClick={() => void submit()}>
-              {increase ? t("subscription.manage_submit_upgrade") : t("subscription.manage_submit_schedule")}
+              {increase ? t("subscription.quote_pay") : t("subscription.manage_submit_schedule")}
             </Button>}
           {!result && <Button variant="secondary" disabled={busy} onClick={onClose}>
-            {t("subscription.seats_keep_nothing")}
+            {t(increase ? "common.cancel" : "subscription.seats_keep_nothing")}
           </Button>}
           {scheduled && <Button variant="secondary" disabled={busy} onClick={() => setConfirm(true)}>
             {t("subscription.scheduled_withdraw")}

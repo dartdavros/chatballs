@@ -2,12 +2,14 @@
 //
 // Русский — оригинал: он задаёт набор ключей, английский обязан его повторить.
 // Ключ собран из смысла, а не из самой фразы.
+import { orderPricing } from "./order-pricing.ru";
 import { subscriptionTransitionRu } from "./subscription-transition.ru";
 import { portalDowngradeRu } from "./portal-downgrade.ru";
 import { pilotConnectionsRu } from "./pilot-connections.ru";
 import { pilotGraceRu } from "./pilot-grace.ru";
 
 export const subscriptionRu = {
+  ...orderPricing,
   ...subscriptionTransitionRu,
   ...portalDowngradeRu,
   ...pilotConnectionsRu,
@@ -41,7 +43,7 @@ export const subscriptionRu = {
   "plural.seats": { one: "{count} место", few: "{count} места", many: "{count} мест", other: "{count} мест" },
   "subscription.title": "Подписка",
   "subscription.order_title": "Оплата подписки",
-  "subscription.order_change_title": "Доплата за изменение подписки",
+  "subscription.order_change_title": "Изменение подписки",
   "subscription.order_initial_title": "Заказ на подписку",
   "subscription.order_seat_line": "{seats} × {price}",
   "subscription.order_per_month": "в месяц",

@@ -2,7 +2,7 @@ import { fmt, t } from "../../i18n";
 import { StatusPill } from "../../shared/ui";
 import type { SeatOccupant } from "../../types";
 import { keptNames } from "./keptSeats";
-import { money, seatsLabel, type Subscription } from "./model";
+import { money, nextTerms, seatsLabel, type Subscription } from "./model";
 
 // «Уменьшение мест запланировано» кадра 22: что вступит в силу, кто сохранит
 // место и что действует до границы периода.
@@ -11,7 +11,7 @@ export function SeatsScheduledResult({ subscription, occupants }: {
   occupants: SeatOccupant[] | null;
 }) {
   const seats = subscription.pending_seats ?? subscription.seats;
-  const price = subscription.pending_price ?? subscription.monthly_price;
+  const price = nextTerms(subscription).price;
   const kept = occupants === null ? null : keptNames(occupants, subscription.pending_memberships);
   const free = kept === null ? 0 : Math.max(0, seats - kept.length);
   return <>

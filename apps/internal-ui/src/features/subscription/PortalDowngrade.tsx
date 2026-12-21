@@ -6,6 +6,7 @@ import { SelectField } from "../../shared/form-controls";
 import { EmptyState, LoadingState } from "../../shared/ui";
 import { Button } from "../../shared/ui-controls";
 import { failureOf } from "./api";
+import { validPrice } from "./pricing";
 import type { ChangeQuote } from "./useChangeQuote";
 import { changeSubscription, fetchPlans, type CloudPlan } from "./management";
 import type { Subscription } from "./model";
@@ -57,6 +58,10 @@ export function PortalDowngrade({ subscription, organizationName, accountId, ste
       api<{ items: Portal[] }>("/api/v1/organizations/" + organization + "/management-session/portals/"),
     ]).then(([plans, quote, portals]) => {
       if (!active) return;
+      if (quote && (!validPrice(quote.pricing) || quote.revision !== quote.pricing.revision)) {
+        setView({ error: "error" });
+        return;
+      }
       const base = plans.items.find(plan => plan.code === "base");
       setView(base ? { data: { base, portals: portals.items, quote } } : { error: "missing" });
     }).catch(error => { if (active) setView({ error: failureOf(error) }); });
@@ -117,9 +122,9 @@ export function PortalDowngrade({ subscription, organizationName, accountId, ste
         : step === "result" || !available || !view.data.quote ? <><EmptyState title={t("subscription.not_found")} />
           <Button variant="secondary" onClick={() => navigate(null)}>{t("subscription.portal_back_subscription")}</Button></>
         : step === "quote" ? <DowngradeQuote subscription={subscription} base={view.data.base} count={view.data.portals.length}
-          seats={seats} amount={view.data.quote.monthly_price} busy={busy} error={error} back={() => navigate(null)}
+          seats={seats} amount={view.data.quote.next_payment?.pricing.due_rub ?? view.data.quote.monthly_price} busy={busy} error={error} back={() => navigate(null)}
           next={() => view.data.portals.length > 1 ? navigate("choose") : void schedule(view.data.portals[0])} />
-        : <><DowngradeSummary plan={view.data.base} seats={seats} amount={view.data.quote.monthly_price} starts={end}
+        : <><DowngradeSummary plan={view.data.base} seats={seats} amount={view.data.quote.next_payment?.pricing.due_rub ?? view.data.quote.monthly_price} starts={end}
           note={t("subscription.portal_choice_note")} />
           <div className="order-payment">
             <SelectField label={t("subscription.portal_field")} value={selected ? draft : ""}

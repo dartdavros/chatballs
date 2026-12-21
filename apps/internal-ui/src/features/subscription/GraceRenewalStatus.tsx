@@ -3,7 +3,7 @@ import { fmt, t, tn } from "../../i18n";
 import { LoadingState } from "../../shared/ui";
 import { Button } from "../../shared/ui-controls";
 import { money, type Subscription } from "./model";
-import { fetchOrder, hasPendingPayment, orderStage, type Order } from "./order";
+import { fetchOrder, paymentStep, type Order } from "./order";
 import { PaymentChoice } from "./PaymentChoice";
 import { billingDate } from "./TransitionSummary";
 import type { ConnectionSelection } from "./pilotConnections";
@@ -73,8 +73,8 @@ export function GraceRenewalStatus({ subscription, selection, openChoice, openOr
           <dd>{range}<small>{t("pilot_grace.renewal_dates")}</small></dd></div>}
       </dl>
     </div>
-    {order && orderStage(order) === "pending" && !hasPendingPayment(order) && !order.invoices.length
-      ? <PaymentChoice order={order} onChanged={() => setAttempt(value => value + 1)}
+    {order && paymentStep(order) === "open" && !order.invoices.length
+      ? <PaymentChoice order={order} onChanged={() => { setOrder(null); setAttempt(value => value + 1); }}
         openSubscription={() => setAttempt(value => value + 1)}
         grace={{ secondary: choiceAction, autopayEnabled: Boolean(subscription.autopay?.enabled) }} />
       : <div className="order-actions pilot-connection-actions">

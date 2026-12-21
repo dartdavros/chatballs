@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { fmt, t, tn } from "../../i18n";
 import { Button } from "../../shared/ui-controls";
 import { type CloudPlan } from "./management";
-import { money, seatsLabel, type Subscription } from "./model";
+import { currentPrice as periodPrice, money, nextTerms, seatsLabel, type Subscription } from "./model";
 import { historyFrom } from "./quote";
 import { billingDate, DowngradeSummary } from "./TransitionSummary";
 
@@ -34,10 +34,10 @@ export function PortalEffects({ count, names, context = "scheduled" }: {
 }
 
 export function DowngradeQuote({ subscription, base, count, seats, amount, busy, error, back, next }: {
-  subscription: Subscription; base: CloudPlan; count: number; seats: number; amount: number; busy: boolean; error: ReactNode;
+  subscription: Subscription; base: CloudPlan; count: number; seats: number; amount: number | string; busy: boolean; error: ReactNode;
   back: () => void; next: () => void;
 }) {
-  const currentPrice = money(subscription.monthly_price).replaceAll(" ", "\u00a0");
+  const currentPrice = money(periodPrice(subscription)).replaceAll(" ", "\u00a0");
   return <>
     <DowngradeSummary plan={base} seats={seats} amount={amount} />
     <dl className="billing-period">
@@ -73,11 +73,11 @@ export function DowngradeResult({ subscription, base, portalName, otherCount, ap
 }) {
   const seats = applied ? subscription.seats : subscription.pending_seats ?? subscription.seats;
   const periodStart = applied ? subscription.period_start : subscription.period_end;
-  const price = applied ? subscription.monthly_price : subscription.pending_price!;
+  const price = applied ? periodPrice(subscription) : nextTerms(subscription).price;
   return <>
     <DowngradeSummary current plan={applied ? base : { name: subscription.plan_name,
       seat_price: subscription.monthly_price / subscription.seats }} seats={subscription.seats}
-      amount={subscription.monthly_price} note={applied ? undefined : t("subscription.portal_schedule_note")} />
+      amount={periodPrice(subscription)} note={applied ? undefined : t("subscription.portal_schedule_note")} />
     <section className="scheduled-terms">
       {!applied && <h2>{t("subscription.portal_base_from", { date: billingDate(periodStart) })}</h2>}
       <dl className="billing-period">

@@ -19,7 +19,7 @@ export function DowngradeSummary({ plan, seats, starts, note, current, amount }:
   starts?: string;
   note?: string;
   current?: boolean;
-  amount: number;
+  amount: number | string;
 }) {
   const heading = current ? t("subscription.portal_current", { plan: plan.name })
     : starts ? t("subscription.portal_plan_from", { date: billingDate(starts) })

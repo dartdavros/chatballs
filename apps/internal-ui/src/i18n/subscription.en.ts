@@ -1,12 +1,14 @@
 // English catalogue for the Subscription section.
 //
 // Typed against the Russian one: a missing key fails `tsc`.
+import { orderPricing } from "./order-pricing.en";
 import { subscriptionTransitionEn } from "./subscription-transition.en";
 import { portalDowngradeEn } from "./portal-downgrade.en";
 import { pilotConnectionsEn } from "./pilot-connections.en";
 import { pilotGraceEn } from "./pilot-grace.en";
 
 export const subscriptionEn = {
+  ...orderPricing,
   ...subscriptionTransitionEn,
   ...portalDowngradeEn,
   ...pilotConnectionsEn,
@@ -40,7 +42,7 @@ export const subscriptionEn = {
   "plural.seats": { one: "{count} seat", other: "{count} seats" },
   "subscription.title": "Subscription",
   "subscription.order_title": "Subscription payment",
-  "subscription.order_change_title": "Top-up for a subscription change",
+  "subscription.order_change_title": "Subscription change",
   "subscription.order_initial_title": "Subscription order",
   "subscription.order_seat_line": "{seats} × {price}",
   "subscription.order_per_month": "per month",

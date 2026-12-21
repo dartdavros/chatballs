@@ -2,7 +2,7 @@ import { fmt, t } from "../../i18n";
 import { Fragment } from "react";
 import { Avatar } from "../../shared/ui";
 import { Button } from "../../shared/ui-controls";
-import { money, seatsLabel, type Subscription, type SubscriptionPayment } from "./model";
+import { invoiceLabel, money, seatsLabel, type Subscription, type SubscriptionPayment } from "./model";
 import { customerRequests, paymentTitle, type PaymentRefund } from "./refund";
 
 function requestStatus(r: PaymentRefund) {
@@ -55,7 +55,7 @@ export function PaymentHistory({ subscription, onRefund }: {
         : invoices.map((invoice) => (
           <div className="billing-payment" key={invoice.id}>
             <div>
-              <strong>{invoice.number}</strong>
+              <strong>{invoiceLabel(invoice)}</strong>
               <small><time dateTime={invoice.created_at}>{fmt.fullDate(invoice.created_at)}</time></small>
             </div>
             <strong className="paid-amount">{money(invoice.amount)}</strong>

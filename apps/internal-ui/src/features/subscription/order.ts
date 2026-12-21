@@ -2,6 +2,7 @@
 // рабочего пространства; служебные счета и подтверждения остаются в закрытом
 // модуле Backoffice.
 import { api } from "../../api/client";
+import { validPrice, type Invitation, type InvitationStatus, type NextPayment, type Pricing } from "./pricing";
 
 export type OrderPayment = {
   id: number;
@@ -13,6 +14,9 @@ export type OrderPayment = {
 };
 
 export type OrderInvoice = {
+  payer_display_name: string | null;
+  price_revision: string;
+  is_current: boolean;
   id: string;
   number: string;
   amount: number;
@@ -20,7 +24,19 @@ export type OrderInvoice = {
   created_at: string;
 };
 
+export type InvoiceStatus = "none" | "confirm_price" | "issuing" | "unknown" | "details_required" | "issued";
+
 export type Order = {
+  invoice_status: InvoiceStatus;
+  invitation: Invitation;
+  pricing: Pricing;
+  replacement_pricing: Pricing | null;
+  next_payment: NextPayment | null;
+  price_current: boolean;
+  can_accept_price: boolean;
+  can_retry_payment: boolean;
+  price_change_reason: "invitation_expired" | "price_changed" | null;
+  outstanding_rub: string;
   order_id: string;
   organization_id: string;
   plan: string;
@@ -57,17 +73,40 @@ export function fetchOrder(organizationId: string, orderId: string): Promise<Ord
   return api<Order>(`${base(organizationId, orderId)}/`);
 }
 
-export function startCheckout(organizationId: string, orderId: string, renewMonthly = false): Promise<{ confirmation_url: string }> {
-  return api<{ confirmation_url: string }>(`${base(organizationId, orderId)}/checkout/`, {
-    method: "POST", body: JSON.stringify({ renewMonthly }),
+export function applyCode(order: Order, code: string) {
+  return api<{ status: InvitationStatus; order: Order }>(`${base(order.organization_id, order.order_id)}/invitation/`, {
+    method: "POST", body: JSON.stringify({ code: code.trim() }),
   });
 }
 
-export function createInvoice(
-  organizationId: string, orderId: string, buyer: InvoiceBuyer,
-): Promise<{ invoice_id: string; number: string }> {
-  return api<{ invoice_id: string; number: string }>(`${base(organizationId, orderId)}/invoice/`, {
-    method: "POST", body: JSON.stringify(buyer),
+export function acceptanceBody(order: Order) {
+  const replacement = order.replacement_pricing;
+  if (paymentStep(order) !== "changed" || !replacement) throw new Error("price_unavailable");
+  return JSON.stringify({ quote_revision: replacement.revision });
+}
+
+export function acceptPrice(order: Order) {
+  return api<Order>(`${base(order.organization_id, order.order_id)}/price/`, {
+    method: "POST", body: acceptanceBody(order),
+  });
+}
+
+export function paymentBody(order: Order, fields: InvoiceBuyer | { renewMonthly: boolean }) {
+  const step = paymentStep(order);
+  const manualInvoice = step === "details" && "inn" in fields;
+  if (!manualInvoice && step !== "open" && step !== "failed") throw new Error("payment_unavailable");
+  return JSON.stringify({ ...fields, quote_revision: order.pricing.revision });
+}
+
+export function startCheckout(order: Order, renewMonthly = false) {
+  return api<{ confirmation_url: string }>(`${base(order.organization_id, order.order_id)}/checkout/`, {
+    method: "POST", body: paymentBody(order, { renewMonthly }),
+  });
+}
+
+export function createInvoice(order: Order, buyer: InvoiceBuyer) {
+  return api<{ invoice_id: string; number: string }>(`${base(order.organization_id, order.order_id)}/invoice/`, {
+    method: "POST", body: paymentBody(order, buyer),
   });
 }
 
@@ -92,4 +131,30 @@ export function orderStage(order: Order): OrderStage {
 /** Оплата картой начата, но провайдер ещё не подтвердил её. */
 export function hasPendingPayment(order: Order): boolean {
   return order.payments.some((payment) => payment.status === "pending");
+}
+
+export function currentInvoice(order: Order) {
+  if (order.invoice_status !== "issued" || !order.price_current) return undefined;
+  if (!order.paid_at && order.outstanding_rub !== order.pricing.due_rub) return undefined;
+  return order.invoices.find(invoice => invoice.is_current &&
+    (!invoice.price_revision || invoice.price_revision === order.pricing.revision));
+}
+
+export function paymentStep(order: Order) {
+  const stage = orderStage(order);
+  if (stage !== "pending") return stage;
+  const invoice = order.invoice_status;
+  if (invoice === "issuing" || invoice === "unknown") return "reprice";
+  if (!validPrice(order.pricing) || hasPendingPayment(order)) return "pending";
+  if (!order.price_current) {
+    if ((invoice === "confirm_price" || invoice === "none") &&
+      order.can_accept_price && validPrice(order.replacement_pricing)) return "changed";
+    return order.invoices.length ? "reprice" : "pending";
+  }
+  if (invoice === "issued") return currentInvoice(order) ? "invoice" : "pending";
+  if (order.outstanding_rub !== order.pricing.due_rub || order.replacement_pricing) return "pending";
+  if (invoice === "details_required") return "details";
+  if (invoice !== "none" || !order.can_retry_payment || order.invoices.length) return "pending";
+  if (order.payments[0]?.status === "canceled") return "failed";
+  return "open";
 }
