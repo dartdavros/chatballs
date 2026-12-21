@@ -37,6 +37,7 @@ from chatballs.integrations.external_check import check_timeout
 from chatballs.integrations.external_tools import call_tool
 from chatballs.integrations.models import Integration, IntegrationProvider
 from chatballs.integrations.read_only import server_tools
+from chatballs.integrations.telegram_sender import conversation_telegram_sender
 from chatballs.integrations.tool_client import ToolResponseRejected
 from chatballs.integrations.tool_network import ToolAddressRejected
 
@@ -139,13 +140,14 @@ def _http_input(config: dict[str, Any]) -> TypeSpec:
     return TypeSpec("object", properties=properties)
 
 
-def bound_inputs(integration, conversation, test_contact=None):
+def bound_inputs(integration, conversation, test_contact=None, *, telegram_sender_id=""):
     if integration.provider != IntegrationProvider.HTTP:
         return {}
     from chatballs.ai.tool_bindings import conversation_client_data
 
     client = http_tool.ClientData(**test_contact) if test_contact else conversation_client_data(conversation)
-    return http_tool.bound_arguments(integration.config, client)
+    sender = conversation_telegram_sender(conversation, telegram_sender_id)
+    return http_tool.bound_arguments(integration.config, replace(client, telegram_sender_id=sender))
 
 
 def _result(text: str):

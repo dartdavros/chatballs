@@ -1,5 +1,6 @@
 """Ход AI как отдельная работа: приём не ждёт модель, ответ считается событием."""
 
+from dataclasses import replace
 from unittest import mock
 
 from django.test import TestCase, override_settings
@@ -81,6 +82,18 @@ class AiTurnQueueTests(TestCase):
                 event_type=AI_TURN_REQUESTED, aggregate_id=str(message.conversation_id)
             ).exists()
         )
+
+    def test_telegram_sender_is_captured_from_each_private_update(self) -> None:
+        private = replace(self.inbound, user_id="123", chat_id="123")
+        group = replace(private, external_id="ext-group", chat_id="-100467")
+        ingest_inbound(self.integration, private)
+        ingest_inbound(self.integration, group)
+
+        events = OutboxEvent.objects.filter(event_type=AI_TURN_REQUESTED).order_by("created_at")
+        self.assertEqual(events.count(), 2)
+        self.assertEqual(events[0].payload["telegramSenderId"], "123")
+        self.assertNotIn("telegramSenderId", events[1].payload)
+
 
     def test_turn_answers_and_closes_the_message(self) -> None:
         with (

@@ -17,6 +17,10 @@ export function serverHost(address: string): string {
   try { return new URL(address).host; } catch { return ""; }
 }
 
+export function isTelegramSenderHeader(name: string): boolean {
+  return name.trim().toLowerCase().replace(/_/g, "-") === "x-chatballs-telegram-sender";
+}
+
 export function sourceKey(source: ParameterSource): string {
   if (source.type === "contact") return `contact:${source.field}`;
   if (source.type === "web_field") return `web:${source.integrationId}:${source.key}`;

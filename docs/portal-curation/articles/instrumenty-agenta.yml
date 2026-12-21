@@ -92,6 +92,16 @@ articles:
 
       При выборе **AI заполняет сам** модель берёт значение из разговора по описанию параметра. Для номера заказа укажите описание: «Номер заказа, который назвал клиент». Клиент может назвать любой номер, поэтому этот способ также требует проверки доступа на стороне вашего API.
 
+      ## Отправитель в Telegram: как API узнаёт клиента
+
+      Если клиенты пишут вам в Telegram, добавьте в HTTP-запрос заголовок `X-Chatballs-Telegram-Sender`. Chatballs передаст в нём идентификатор клиента в Telegram, и ваш API сопоставит обращение с заказом этого клиента, не спрашивая номер.
+
+      Заголовок заполняет Chatballs, а не посетитель и не модель. Значение приходит только из личного чата: в групповом чате, в диалоге с сайта или по почте его нет, и тогда инструмент агенту не предлагается. Значение, указанное в форме подключения, не отправляется — заголовок лишь объявляет, что инструменту нужен отправитель; как пометку удобно вписать `{telegram_sender_id}`.
+
+      Запрос с этим заголовком уходит только на адрес, заданный в подключении.
+
+      Идентификатор подтверждает, кто из клиентов пишет, но не право на конкретный заказ: принадлежность заказа проверяйте на своей стороне — см. раздел ниже.
+
       ## Данные с сайта подменяемы: проверяйте владельца заказа
 
       Посетитель может изменить значения, которые сайт передаёт в виджет, в том числе номер заказа, e-mail и идентификатор клиента. Привязка параметра к полю защищает его от замены моделью, но не подтверждает личность посетителя и не даёт ему права читать заказ.
@@ -208,6 +218,16 @@ articles:
       You can instead choose the contact's name, email, or phone. These sources work in conversations from any connection. Custom fields work only in conversations from the corresponding web widget. If a required bound value is missing, the tool is not offered to the agent; for example, a web field's order number is unavailable in a Telegram conversation.
 
       With **AI fills it in**, the model takes the value from the conversation using the parameter's description. For an order number, enter “The order number provided by the customer”. A customer can provide any number, so your API must check access for this option too.
+
+      ## Telegram sender: how your API identifies the customer
+
+      If your customers write in Telegram, add the `X-Chatballs-Telegram-Sender` header to the HTTP request. Chatballs passes the customer's Telegram identifier in it, and your API can match the message to that customer's order without asking for an order number.
+
+      Chatballs fills this header, not the visitor and not the model. The value arrives only from a private chat: a group chat, a website conversation or email has none, and the tool is then not offered to the agent. The value entered in the connection form is not sent — the header only declares that the tool needs the sender; use `{telegram_sender_id}` as a marker.
+
+      A request carrying this header goes only to the address configured in the connection.
+
+      The identifier shows which customer is writing, not a right to a specific order: verify order ownership on your side — see the section below.
 
       ## Website data can be tampered with: check order ownership
 
